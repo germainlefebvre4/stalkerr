@@ -139,6 +139,24 @@
       "queued": "✓ Téléchargement mis en file d'attente",
       "errorPrefix": "✕ Échec :",
       "genericError": "Une erreur inattendue est survenue."
+    },
+    "ratings": {
+      "title": "Notes",
+      "tomatometer": "Tomatometer",
+      "popcornmeter": "Popcornmeter",
+      "tmdb": "Note TMDB",
+      "accessibleName": "{{source}} : {{score}} %",
+      "fresh": "Frais",
+      "rotten": "Pourri",
+      "tomatometerVotes_one": "{{count, number}} critique",
+      "tomatometerVotes_other": "{{count, number}} critiques",
+      "popcornmeterVotes_one": "{{count, number}}+ note du public",
+      "popcornmeterVotes_other": "{{count, number}}+ notes du public",
+      "tmdbVotes_one": "{{count, number}} vote",
+      "tmdbVotes_other": "{{count, number}} votes",
+      "attribution": "Données via MDBList",
+      "attributionTitle": "Scores Rotten Tomatoes fournis par MDBList (mdblist.com)",
+      "loading": "Chargement des notes…"
     }
   }
 }

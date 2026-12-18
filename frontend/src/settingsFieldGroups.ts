@@ -29,6 +29,12 @@ export const TMDB_FIELDS: SettingsGroupFieldSpec[] = [
   { key: 'tmdb.requests_per_second', label: 'tmdb.requestsPerSecond', type: 'number' },
 ];
 
+// Optional: enables the Rotten Tomatoes scores in the track details panel.
+// Read per request by the backend, so it never requires a restart.
+export const MDBLIST_FIELDS: SettingsGroupFieldSpec[] = [
+  { key: 'mdblist.api_key', label: 'mdblist.apiKey' },
+];
+
 export const JELLYFIN_FIELDS: SettingsGroupFieldSpec[] = [
   { key: 'jellyfin.enabled', label: 'jellyfin.enabled', type: 'boolean' },
   { key: 'jellyfin.url', label: 'jellyfin.url' },
@@ -95,7 +101,7 @@ export const BANDWIDTH_THROTTLE_FIELDS: SettingsGroupFieldSpec[] = [
 ];
 
 export const INTEGRATIONS_SETTINGS_KEYS: string[] = [
-  ...RADARR_FIELDS, ...SONARR_FIELDS, ...TMDB_FIELDS, ...JELLYFIN_FIELDS,
+  ...RADARR_FIELDS, ...SONARR_FIELDS, ...TMDB_FIELDS, ...MDBLIST_FIELDS, ...JELLYFIN_FIELDS,
 ].map(f => f.key);
 
 export const NOTIFICATIONS_SETTINGS_KEYS: string[] = NOTIFICATIONS_FIELDS.map(f => f.key);

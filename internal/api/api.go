@@ -14,6 +14,7 @@ import (
 	"github.com/glefebvre/stalkeer/internal/external/httpclient"
 	"github.com/glefebvre/stalkeer/internal/external/tmdb"
 	"github.com/glefebvre/stalkeer/internal/metrics"
+	"github.com/glefebvre/stalkeer/internal/ratings"
 	"github.com/glefebvre/stalkeer/internal/settings"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
@@ -29,6 +30,7 @@ type Server struct {
 	sonarrBreaker   *circuitbreaker.CircuitBreaker
 	downloader      *downloader.Downloader
 	metricsRegistry *prometheus.Registry
+	ratings         *ratings.Service
 }
 
 // newServiceBreaker builds a circuit breaker for a Radarr/Sonarr client with
@@ -86,6 +88,15 @@ func NewServer() *Server {
 		),
 		metricsRegistry: metricsRegistry,
 	}
+
+	// Ratings read the TMDB client through the server so a nil client (TMDB
+	// disabled or keyless) simply drops the TMDB score.
+	s.ratings = ratings.NewService(func() ratings.TMDBSource {
+		if s.tmdbClient == nil {
+			return nil
+		}
+		return s.tmdbClient
+	})
 
 	s.setupRoutes()
 
@@ -170,6 +181,7 @@ func (s *Server) setupRoutes() {
 			items.POST("/search", s.searchItems)
 			items.POST("/:id/override", s.overrideItem)
 			items.POST("/:id/force-download", s.forceDownloadItem)
+			items.GET("/:id/ratings", s.getItemRatings)
 		}
 
 		// Movies endpoints

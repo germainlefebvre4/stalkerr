@@ -1,0 +1,134 @@
+# Spec Delta
+
+## Purpose
+
+Resolves, caches and serves the TMDB user score and the Rotten Tomatoes critic and audience scores for the movie or series a playlist item is matched to, so the UI can display them without per-view upstream calls and without requiring any credential beyond the existing TMDB key.
+
+## ADDED Requirements
+
+### Requirement: Item Ratings Endpoint
+The system SHALL expose `GET /api/v1/items/:id/ratings`, returning the TMDB user score, the Rotten Tomatoes Tomatometer (critics) and the Rotten Tomatoes Popcornmeter (audience) of the movie or TV show the item is matched to. Each score is optional and SHALL be omitted when unknown. Scores are expressed as integer percentages (0-100) with an optional vote count.
+
+#### Scenario: Ratings for a matched TV show
+- **WHEN** a client requests the ratings of an item matched to a TV show for which TMDB and MDBList both provide data
+- **THEN** the response SHALL contain the TMDB score, the Tomatometer and the Popcornmeter, each with its percentage and vote count
+
+#### Scenario: Ratings for a matched movie
+- **WHEN** a client requests the ratings of an item matched to a movie
+- **THEN** the lookup SHALL use the movie's TMDB id and the response SHALL have the same shape as for a TV show
+
+#### Scenario: Unmatched item
+- **WHEN** a client requests the ratings of an item with no associated movie or TV show
+- **THEN** the system SHALL respond with a not-found error and SHALL NOT call any upstream service
+
+#### Scenario: Unknown item
+- **WHEN** a client requests the ratings of an item id that does not exist
+- **THEN** the system SHALL respond with a not-found error
+
+### Requirement: Ratings Shared Across Episodes of a Series
+Ratings SHALL be resolved and cached per movie or per series (`media type` plus TMDB id), not per playlist item or per episode. All episodes of the same series SHALL share a single cache entry and a single upstream lookup.
+
+#### Scenario: Two episodes of the same series
+- **WHEN** ratings are requested for two items that are different episodes of the same TV show
+- **THEN** the system SHALL perform at most one upstream lookup per source for the pair and both responses SHALL carry identical scores
+
+#### Scenario: Concurrent requests for the same title
+- **WHEN** several requests for the same uncached title arrive at the same time
+- **THEN** the system SHALL issue a single upstream lookup per source and serve all of them from its result
+
+### Requirement: TMDB Score Source
+The TMDB user score SHALL come from the TMDB API's `vote_average` and `vote_count` for the matched title, converted to a percentage (`vote_average` × 10, rounded), and SHALL NOT depend on the MDBList credential.
+
+#### Scenario: TMDB score without MDBList
+- **WHEN** no MDBList API key is configured and the TMDB lookup succeeds
+- **THEN** the response SHALL include the TMDB score and SHALL omit both Rotten Tomatoes scores
+
+#### Scenario: TMDB unavailable
+- **WHEN** TMDB is disabled, has no API key, or its lookup fails
+- **THEN** the response SHALL omit the TMDB score without failing the request, and any Rotten Tomatoes scores available SHALL still be returned
+
+#### Scenario: Title with no votes
+- **WHEN** TMDB reports a `vote_count` of 0 for the title
+- **THEN** the response SHALL omit the TMDB score rather than report 0%
+
+### Requirement: Rotten Tomatoes Scores via MDBList
+When an MDBList API key is configured, the system SHALL obtain the Tomatometer and Popcornmeter from the MDBList title lookup by TMDB id (movie or show), reading the `tomatoes` and `popcorn` entries of its ratings. An entry whose value is null SHALL be treated as absent. The Tomatometer SHALL carry a fresh/rotten indication, and a Rotten Tomatoes page link SHALL be returned only when MDBList supplies a relative page path, built on the fixed `https://www.rottentomatoes.com` origin.
+
+#### Scenario: Both Rotten Tomatoes scores present
+- **WHEN** MDBList returns non-null `tomatoes` and `popcorn` entries for the title
+- **THEN** the response SHALL include the Tomatometer and Popcornmeter percentages with their vote counts, and a Rotten Tomatoes page link
+
+#### Scenario: Null rating source
+- **WHEN** MDBList returns the `popcorn` entry with a null value
+- **THEN** the response SHALL omit the Popcornmeter and SHALL still include any other available score
+
+#### Scenario: Unsafe page path
+- **WHEN** MDBList returns a page path that is not a relative path starting with `/`
+- **THEN** the response SHALL omit the Rotten Tomatoes link and SHALL NOT use the value in any URL
+
+#### Scenario: API key sent to MDBList only
+- **WHEN** the system queries MDBList
+- **THEN** the API key SHALL be sent only to the MDBList service and SHALL NOT appear in any API response or log line
+
+### Requirement: Optional MDBList Credential
+The MDBList API key SHALL be optional. When no key is configured, the system SHALL NOT call MDBList and SHALL report that Rotten Tomatoes data is not configured, without returning an error.
+
+#### Scenario: No key configured
+- **WHEN** ratings are requested and no MDBList API key resolves from any source
+- **THEN** the system SHALL respond successfully with the available TMDB score only, and the response SHALL indicate that Rotten Tomatoes is not configured
+
+#### Scenario: Key changed at runtime
+- **WHEN** the MDBList API key is added or changed through the settings API
+- **THEN** the next ratings lookup that needs MDBList SHALL use the new key without restarting the application
+
+### Requirement: Ratings Cache Freshness
+Cached ratings SHALL be considered fresh for 72 hours, after which the next request SHALL refresh them from upstream. A cached Rotten Tomatoes value older than 7 days SHALL NOT be served under any circumstance.
+
+#### Scenario: Fresh cache hit
+- **WHEN** ratings are requested for a title whose cache entry is younger than 72 hours
+- **THEN** the system SHALL serve it without any upstream call
+
+#### Scenario: Stale cache refreshed
+- **WHEN** ratings are requested for a title whose cache entry is older than 72 hours and upstream responds successfully
+- **THEN** the system SHALL replace the cached values with the new ones and serve them
+
+#### Scenario: Cache never serves data older than seven days
+- **WHEN** a Rotten Tomatoes cache entry is older than 7 days and the refresh fails
+- **THEN** the response SHALL omit the Rotten Tomatoes scores
+
+### Requirement: Upstream Failure Resilience
+When MDBList is unreachable, times out, rejects the key, or answers with a rate-limit or server error, the ratings request SHALL still succeed. The system SHALL serve any cached Rotten Tomatoes value younger than 7 days, otherwise omit those scores. Transient failures SHALL NOT be cached as "no data", and a rate-limit answer SHALL be honored by not calling MDBList again until its `Retry-After` delay has elapsed.
+
+#### Scenario: MDBList unavailable with a usable cache
+- **WHEN** a refresh of a stale entry fails with a timeout and the entry is younger than 7 days
+- **THEN** the system SHALL serve the cached Rotten Tomatoes scores
+
+#### Scenario: MDBList unavailable without a cache
+- **WHEN** MDBList fails for a title with no cache entry
+- **THEN** the system SHALL respond successfully with the TMDB score only and SHALL NOT store an empty result
+
+#### Scenario: Rate limited
+- **WHEN** MDBList answers 429 with a `Retry-After` delay
+- **THEN** the system SHALL NOT call MDBList again before that delay has elapsed, serving cache or omitting the scores in the meantime
+
+#### Scenario: Invalid key
+- **WHEN** MDBList rejects the configured key as unauthorized
+- **THEN** the response SHALL omit the Rotten Tomatoes scores and the system SHALL log a warning that does not include the key
+
+### Requirement: Negative Results Are Cached
+When MDBList answers successfully that a title is unknown or provides no Rotten Tomatoes rating, the system SHALL cache that outcome for the same freshness period, so a title without Rotten Tomatoes data does not trigger an upstream call on every request.
+
+#### Scenario: Title unknown to MDBList
+- **WHEN** MDBList reports that the title does not exist, and ratings for it are requested again within 72 hours
+- **THEN** the second request SHALL be served from cache without calling MDBList
+
+### Requirement: Bounded Upstream Calls
+The system SHALL call MDBList only when serving a ratings request that needs a refresh. It SHALL NOT call MDBList during playlist processing, enrichment or backfill, and SHALL apply a request timeout so a slow upstream cannot hold a ratings request open indefinitely.
+
+#### Scenario: Enrichment does not call MDBList
+- **WHEN** `stalkeer process` enriches playlist items
+- **THEN** no request SHALL be sent to MDBList
+
+#### Scenario: Slow upstream
+- **WHEN** MDBList does not answer within the request timeout
+- **THEN** the ratings request SHALL complete with the information available without waiting further

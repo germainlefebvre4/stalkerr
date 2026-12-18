@@ -186,6 +186,10 @@ secrets:
   # These should be set via --set or values file, not hardcoded
   databasePassword: ""  # Required
   tmdbApiKey: ""        # Required
+  # Optional: enables the Rotten Tomatoes scores in the track details panel
+  # (https://mdblist.com, free tier). Without it only the TMDB score is shown.
+  # With existingSecret, add a `mdblist-api-key` entry to that secret instead.
+  mdblistApiKey: ""
   radarrApiKey: ""      # Required
   sonarrApiKey: ""      # Required
 

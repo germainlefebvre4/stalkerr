@@ -40,6 +40,7 @@ func setupTestDB(t *testing.T) *gorm.DB {
 		&models.SettingsOverride{},
 		&models.M3USourceConfig{},
 		&models.BandwidthScheduleWindow{},
+		&models.MediaRating{},
 	)
 	if err != nil {
 		t.Fatalf("failed to migrate models: %v", err)

@@ -139,6 +139,24 @@
       "queued": "✓ Download queued",
       "errorPrefix": "✕ Failed:",
       "genericError": "An unexpected error occurred."
+    },
+    "ratings": {
+      "title": "Ratings",
+      "tomatometer": "Tomatometer",
+      "popcornmeter": "Popcornmeter",
+      "tmdb": "TMDB score",
+      "accessibleName": "{{source}}: {{score}}%",
+      "fresh": "Fresh",
+      "rotten": "Rotten",
+      "tomatometerVotes_one": "{{count, number}} critic review",
+      "tomatometerVotes_other": "{{count, number}} critic reviews",
+      "popcornmeterVotes_one": "{{count, number}}+ audience rating",
+      "popcornmeterVotes_other": "{{count, number}}+ audience ratings",
+      "tmdbVotes_one": "{{count, number}} vote",
+      "tmdbVotes_other": "{{count, number}} votes",
+      "attribution": "Data via MDBList",
+      "attributionTitle": "Rotten Tomatoes scores provided by MDBList (mdblist.com)",
+      "loading": "Loading ratings…"
     }
   }
 }

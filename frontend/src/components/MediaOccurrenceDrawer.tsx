@@ -10,6 +10,8 @@ import {
   getDownloadStatusBadgeClass,
 } from '../utils/pipelineState';
 import { api, ApiError } from '../services/api';
+import { useItemRatings } from '../hooks/useItemRatings';
+import { RatingsBadges } from './RatingsBadges';
 
 interface MediaOccurrenceDrawerBodyProps {
   item: PlaylistItem;
@@ -26,6 +28,12 @@ export function MediaOccurrenceDrawerBody({ item, onOpenOverride }: MediaOccurre
   const [copiedText, setCopiedText] = React.useState<'content' | 'url' | null>(null);
   const [forceDownloadStatus, setForceDownloadStatus] = React.useState<'idle' | 'loading' | 'queued' | 'error'>('idle');
   const [forceDownloadError, setForceDownloadError] = React.useState<string | null>(null);
+
+  // Ratings are requested only for an item matched to a movie or TV show, and
+  // load in the background: nothing below waits for them.
+  const isMovieItem = item.content_type === 'movies';
+  const isMatched = !!(isMovieItem ? item.movie : item.tvshow);
+  const { ratings, loading: ratingsLoading } = useItemRatings(item.id, isMatched);
 
   const isForceDownloadEligible = !!(item.movie || item.tvshow)
     && item.state !== 'downloaded'
@@ -148,6 +156,8 @@ export function MediaOccurrenceDrawerBody({ item, onOpenOverride }: MediaOccurre
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 500 }}>
                       <strong>{t('drawer.tmdbId')}</strong> {tmdb.tmdb_id}
                     </div>
+                    {/* No tmdbUrl: the "TMDB" button below is the single link to the TMDB page. */}
+                    <RatingsBadges ratings={ratings} loading={ratingsLoading} />
                   </div>
                 </div>
                 {tmdb.overview && (

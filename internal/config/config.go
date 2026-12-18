@@ -16,6 +16,7 @@ type Config struct {
 	Logging       LoggingConfig       `mapstructure:"logging"`
 	API           APIConfig           `mapstructure:"api"`
 	TMDB          TMDBConfig          `mapstructure:"tmdb"`
+	MDBList       MDBListConfig       `mapstructure:"mdblist"`
 	Radarr        RadarrConfig        `mapstructure:"radarr"`
 	Sonarr        SonarrConfig        `mapstructure:"sonarr"`
 	Jellyfin      JellyfinConfig      `mapstructure:"jellyfin"`
@@ -102,6 +103,11 @@ type TMDBConfig struct {
 	Language          string  `mapstructure:"language"`
 	Enabled           bool    `mapstructure:"enabled"`
 	RequestsPerSecond float64 `mapstructure:"requests_per_second"`
+}
+
+// MDBListConfig holds MDBList API settings (optional, enables Rotten Tomatoes scores)
+type MDBListConfig struct {
+	APIKey string `mapstructure:"api_key"`
 }
 
 // RadarrConfig holds Radarr integration settings
@@ -243,6 +249,8 @@ func Load() error {
 	viper.BindEnv("tmdb.enabled")
 	viper.BindEnv("tmdb.requests_per_second")
 
+	bindEnvWithAlternatives("mdblist.api_key", "MDBLIST_API_KEY")
+
 	bindEnvWithAlternatives("radarr.url", "RADARR_URL")
 	bindEnvWithAlternatives("radarr.api_key", "RADARR_API_KEY")
 	viper.BindEnv("radarr.enabled")
@@ -375,6 +383,9 @@ func setDefaults() {
 	viper.SetDefault("tmdb.enabled", true)
 	viper.SetDefault("tmdb.language", "en-US")
 	viper.SetDefault("tmdb.requests_per_second", 4.0)
+
+	// MDBList defaults (empty key = Rotten Tomatoes data not configured)
+	viper.SetDefault("mdblist.api_key", "")
 
 	// API defaults
 	viper.SetDefault("api.port", 8080)

@@ -95,6 +95,12 @@ tmdb:
   language: en-US  # Language for TMDB metadata (e.g., en-US, fr-FR, es-ES)
   requests_per_second: 4.0  # Max TMDB API requests per second (TMDB limit: ~40/10s). Set to 0 to disable.
 
+# MDBList integration (optional): enables the Rotten Tomatoes Tomatometer and
+# Popcornmeter in the track details panel. Without a key only the TMDB score is shown.
+# Free tier: 1,000 requests/day. Get a key from https://mdblist.com/preferences/
+mdblist:
+  api_key: ""  # Or set MDBLIST_API_KEY. Can also be changed at runtime from the Configuration page.
+
 # Radarr integration (optional)
 radarr:
   enabled: false

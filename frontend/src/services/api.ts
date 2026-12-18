@@ -36,7 +36,8 @@ import {
   EffectivePolicy,
   ResolveDuplicateResponse,
   DuplicateCandidatesResponse,
-  KeepDuplicateResponse
+  KeepDuplicateResponse,
+  ItemRatings
 } from '../types';
 
 export class ApiError extends Error {
@@ -412,6 +413,12 @@ export const api = {
 
   async getItem(id: number): Promise<PlaylistItem> {
     const res = await apiFetch(`/api/v1/items/${id}`);
+    if (!res.ok) return throwApiError(res);
+    return res.json();
+  },
+
+  async getItemRatings(id: number, signal?: AbortSignal): Promise<ItemRatings> {
+    const res = await apiFetch(`/api/v1/items/${id}/ratings`, { signal });
     if (!res.ok) return throwApiError(res);
     return res.json();
   },

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -102,6 +103,7 @@ type MovieDetails struct {
 	BackdropPath  *string `json:"backdrop_path"`
 	Overview      string  `json:"overview"`
 	VoteAverage   float64 `json:"vote_average"`
+	VoteCount     int     `json:"vote_count"`
 	Popularity    float64 `json:"popularity"`
 	Runtime       *int    `json:"runtime"`
 	Genres        []Genre `json:"genres"`
@@ -117,8 +119,20 @@ type TVShowDetails struct {
 	BackdropPath *string `json:"backdrop_path"`
 	Overview     string  `json:"overview"`
 	VoteAverage  float64 `json:"vote_average"`
+	VoteCount    int     `json:"vote_count"`
 	Popularity   float64 `json:"popularity"`
 	Genres       []Genre `json:"genres"`
+}
+
+// UserScorePercent converts TMDB's vote_average (0-10) and vote_count to an
+// integer percentage (0-100), rounded to the nearest unit. ok is false when
+// there are no votes, since a title nobody has rated has no meaningful score
+// (reporting 0% would read as "universally disliked").
+func UserScorePercent(voteAverage float64, voteCount int) (score int, ok bool) {
+	if voteCount <= 0 {
+		return 0, false
+	}
+	return int(math.Round(voteAverage * 10)), true
 }
 
 // Genre represents a TMDB genre

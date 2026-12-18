@@ -461,3 +461,55 @@ func TestValidate_ModularLogLevels(t *testing.T) {
 		})
 	}
 }
+
+func TestLoad_MDBListAPIKeyDefaultsToEmpty(t *testing.T) {
+	withM3USourcesConfig(t)
+
+	os.Setenv("STALKEER_DATABASE_USER", "testuser")
+	os.Setenv("STALKEER_DATABASE_DBNAME", "testdb")
+	os.Unsetenv("MDBLIST_API_KEY")
+	os.Unsetenv("STALKEER_MDBLIST_API_KEY")
+	defer func() {
+		os.Unsetenv("STALKEER_DATABASE_USER")
+		os.Unsetenv("STALKEER_DATABASE_DBNAME")
+	}()
+
+	cfg = nil
+	viper.Reset()
+	if err := Load(); err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+
+	if got := Get().MDBList.APIKey; got != "" {
+		t.Errorf("expected mdblist.api_key to default to empty, got %q", got)
+	}
+}
+
+func TestLoad_MDBListAPIKeyFromEnv(t *testing.T) {
+	for _, envName := range []string{"MDBLIST_API_KEY", "STALKEER_MDBLIST_API_KEY"} {
+		t.Run(envName, func(t *testing.T) {
+			withM3USourcesConfig(t)
+
+			os.Setenv("STALKEER_DATABASE_USER", "testuser")
+			os.Setenv("STALKEER_DATABASE_DBNAME", "testdb")
+			os.Unsetenv("MDBLIST_API_KEY")
+			os.Unsetenv("STALKEER_MDBLIST_API_KEY")
+			os.Setenv(envName, "env-mdblist-key")
+			defer func() {
+				os.Unsetenv("STALKEER_DATABASE_USER")
+				os.Unsetenv("STALKEER_DATABASE_DBNAME")
+				os.Unsetenv(envName)
+			}()
+
+			cfg = nil
+			viper.Reset()
+			if err := Load(); err != nil {
+				t.Fatalf("expected no error, got %v", err)
+			}
+
+			if got := Get().MDBList.APIKey; got != "env-mdblist-key" {
+				t.Errorf("expected mdblist.api_key from %s, got %q", envName, got)
+			}
+		})
+	}
+}

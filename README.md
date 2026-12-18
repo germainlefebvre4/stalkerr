@@ -14,6 +14,7 @@ Parse M3U playlists and download missing media items from Radarr and Sonarr via 
 - 📺 Parse M3U playlist files for movies and TV shows
 - 📥 **M3U Download** - Download and archive M3U playlists from remote URLs with automatic rotation
 - 🎬 **TMDB Integration** - Enrich media metadata with title, year, genres, posters, and more
+- ⭐ **Ratings** - Rotten Tomatoes (via an optional MDBList key) and TMDB scores in the track details panel — see [docs/RATINGS.md](docs/RATINGS.md)
 - 🗄️ Store media information in PostgreSQL database
 - 🔍 Filter playlist items based on configurable patterns
 - 🌍 Multi-language support for TMDB metadata (English, French, Spanish, etc.)
@@ -110,6 +111,9 @@ tmdb:
   enabled: true
   api_key: your_tmdb_api_key  # Get from https://www.themoviedb.org/settings/api
   language: en-US  # Language for metadata (en-US, fr-FR, es-ES, etc.)
+
+mdblist:
+  api_key: ""  # Optional: enables Rotten Tomatoes scores (https://mdblist.com)
 
 api:
   port: 8080
@@ -653,6 +657,12 @@ GET  /api/v1/config/paths      # Get configured download paths
 GET /api/v1/tmdb/search   # Proxy a TMDB search query
 ```
 
+### Item Ratings
+
+```bash
+GET /api/v1/items/:id/ratings   # TMDB score + Rotten Tomatoes Tomatometer/Popcornmeter of the item's movie or series
+```
+
 ## Configuration
 
 ### Database Configuration
@@ -725,6 +735,14 @@ File-based filters applied to `group_title` and `tvg_name` fields (can be overri
 | `tmdb.api_key` | string | - | TMDB API key |
 | `tmdb.language` | string | `en-US` | Language for TMDB metadata |
 | `tmdb.requests_per_second` | float | `4.0` | Max TMDB API requests per second (0 disables rate limiting) |
+
+### MDBList Configuration (optional)
+
+Enables the Rotten Tomatoes scores in the track details panel. Without a key only the TMDB score is shown. Free tier: 1,000 requests/day; scores are cached for 72 hours. For personal, self-hosted use with your own key; the panel shows the required "Data via MDBList" attribution. Details: [docs/RATINGS.md](docs/RATINGS.md).
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `mdblist.api_key` | string | - | MDBList API key (env: `MDBLIST_API_KEY`). Sensitive; can be changed from the Configuration page and applies without a restart |
 
 ### Radarr / Sonarr Configuration
 

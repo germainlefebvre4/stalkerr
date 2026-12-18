@@ -8,6 +8,7 @@ var expectedRegistryKeys = []string{
 	"radarr.url", "radarr.api_key", "radarr.enabled", "radarr.sync_interval", "radarr.quality_profile_id",
 	"sonarr.url", "sonarr.api_key", "sonarr.enabled", "sonarr.sync_interval", "sonarr.quality_profile_id",
 	"tmdb.api_key", "tmdb.language", "tmdb.enabled", "tmdb.requests_per_second",
+	"mdblist.api_key",
 	"jellyfin.url", "jellyfin.api_key", "jellyfin.enabled",
 	"jellyfin.playback_check_enabled", "jellyfin.playback_action", "jellyfin.playback_poll_interval_seconds",
 	"notifications.enabled", "notifications.ntfy.enabled", "notifications.ntfy.server_url",
@@ -72,6 +73,7 @@ func TestRegistry_SensitiveFieldsAreFlagged(t *testing.T) {
 		"radarr.api_key":               true,
 		"sonarr.api_key":               true,
 		"tmdb.api_key":                 true,
+		"mdblist.api_key":              true,
 		"jellyfin.api_key":             true,
 		"notifications.ntfy.auth_token": true,
 	}
