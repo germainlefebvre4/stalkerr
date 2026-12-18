@@ -76,6 +76,7 @@
     "radarr": "Radarr",
     "sonarr": "Sonarr",
     "tmdb": "TMDB",
+    "mdblist": "MDBList",
     "jellyfin": "Jellyfin",
     "downloads": "Downloads",
     "logging": "Logging",
@@ -101,6 +102,9 @@
       "apiKey": "API key",
       "language": "Language",
       "requestsPerSecond": "Requests per second"
+    },
+    "mdblist": {
+      "apiKey": "API key"
     },
     "jellyfin": {
       "enabled": "Enabled",
@@ -217,5 +221,8 @@
       "saturday": "Saturday",
       "sunday": "Sunday"
     }
+  },
+  "groupDescriptions": {
+    "mdblist": "Optional. An MDBList API key enables the Rotten Tomatoes scores (Tomatometer and Popcornmeter) in the track details panel. Without it, only the TMDB score is shown. Free key at mdblist.com."
   }
 }

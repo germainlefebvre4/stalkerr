@@ -377,3 +377,53 @@ func TestSetSettingsField_RejectsEveryBootstrapKey(t *testing.T) {
 		}
 	}
 }
+
+// The MDBList key is sensitive (never echoed back) and takes effect without a
+// restart (restart_required false), per the app-settings spec.
+func TestSettings_MDBListAPIKeyIsMaskedAndNotRestartRequired(t *testing.T) {
+	setupTestDB(t)
+	setupSettingsTestConfig()
+	server := NewServer()
+
+	body, _ := json.Marshal(SetSettingsFieldRequest{Value: json.RawMessage(`"super-secret-mdblist-key"`)})
+	put, _ := http.NewRequest("PUT", "/api/v1/settings/mdblist.api_key", bytes.NewBuffer(body))
+	put.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+	server.router.ServeHTTP(w, put)
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected 200, got %d: %s", w.Code, w.Body.String())
+	}
+	if strings.Contains(w.Body.String(), "super-secret-mdblist-key") {
+		t.Errorf("PUT response must not echo the raw key: %s", w.Body.String())
+	}
+
+	get, _ := http.NewRequest("GET", "/api/v1/settings", nil)
+	w = httptest.NewRecorder()
+	server.router.ServeHTTP(w, get)
+	if strings.Contains(w.Body.String(), "super-secret-mdblist-key") {
+		t.Errorf("settings list must not contain the raw key: %s", w.Body.String())
+	}
+
+	var list struct {
+		Settings []SettingsFieldResponse `json:"settings"`
+	}
+	json.Unmarshal(w.Body.Bytes(), &list)
+	var found *SettingsFieldResponse
+	for i := range list.Settings {
+		if list.Settings[i].Key == "mdblist.api_key" {
+			found = &list.Settings[i]
+		}
+	}
+	if found == nil {
+		t.Fatal("expected mdblist.api_key in settings list")
+	}
+	if !found.Sensitive || found.IsSet == nil || !*found.IsSet || found.Value != nil {
+		t.Errorf("mdblist.api_key must be sensitive, set and valueless, got %+v", found)
+	}
+	if found.RestartRequired {
+		t.Error("mdblist.api_key must not require a restart")
+	}
+	if found.Origin != "interface" {
+		t.Errorf("origin = %q, want interface", found.Origin)
+	}
+}

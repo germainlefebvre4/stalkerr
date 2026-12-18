@@ -273,3 +273,35 @@ func TestEffective_AppliesStoredRadarrAPIKeyOverride(t *testing.T) {
 		t.Errorf("radarr.api_key = %q, want stored override ui-key", got)
 	}
 }
+
+func TestSetOverride_MDBListAPIKey(t *testing.T) {
+	setupTestDB(t)
+	config.SetConfig(baseTestConfig())
+
+	if got := Effective().MDBList.APIKey; got != "" {
+		t.Fatalf("mdblist.api_key = %q, want empty default", got)
+	}
+	if origin := Origin("mdblist.api_key"); origin != OriginConfig {
+		t.Errorf("Origin() = %q, want %q", origin, OriginConfig)
+	}
+
+	if err := SetOverride("mdblist.api_key", json.RawMessage(`"ui-mdblist-key"`)); err != nil {
+		t.Fatalf("SetOverride failed: %v", err)
+	}
+	if got := Effective().MDBList.APIKey; got != "ui-mdblist-key" {
+		t.Errorf("mdblist.api_key = %q, want override applied on next Effective() call", got)
+	}
+	if origin := Origin("mdblist.api_key"); origin != OriginInterface {
+		t.Errorf("Origin() = %q, want %q", origin, OriginInterface)
+	}
+	if field, ok := FieldByKey("mdblist.api_key"); !ok || field.RestartRequired || !field.Sensitive {
+		t.Errorf("mdblist.api_key must be registered as sensitive and not restart-required, got %+v (found=%v)", field, ok)
+	}
+
+	if err := ClearOverride("mdblist.api_key"); err != nil {
+		t.Fatalf("ClearOverride failed: %v", err)
+	}
+	if got := Effective().MDBList.APIKey; got != "" {
+		t.Errorf("mdblist.api_key = %q after clear, want empty", got)
+	}
+}

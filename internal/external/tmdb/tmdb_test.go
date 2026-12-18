@@ -406,3 +406,68 @@ func TestSearchTVShows(t *testing.T) {
 		t.Errorf("unexpected result: %+v", results[0])
 	}
 }
+
+func TestDetailsDecodeVoteAverageAndCount(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/movie/603":
+			fmt.Fprint(w, `{"id":603,"title":"The Matrix","vote_average":8.2,"vote_count":25000}`)
+		case "/tv/247718":
+			fmt.Fprint(w, `{"id":247718,"name":"MobLand","vote_average":8.6,"vote_count":1386}`)
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	defer server.Close()
+
+	origBase := baseURL
+	SetBaseURL(server.URL)
+	defer SetBaseURL(origBase)
+
+	client := NewClient(Config{APIKey: "k", Timeout: 5 * time.Second})
+
+	movie, err := client.GetMovieDetails(603)
+	if err != nil {
+		t.Fatalf("GetMovieDetails: %v", err)
+	}
+	if movie.VoteAverage != 8.2 || movie.VoteCount != 25000 {
+		t.Errorf("movie vote_average/vote_count = %v/%d, want 8.2/25000", movie.VoteAverage, movie.VoteCount)
+	}
+
+	show, err := client.GetTVShowDetails(247718)
+	if err != nil {
+		t.Fatalf("GetTVShowDetails: %v", err)
+	}
+	if show.VoteAverage != 8.6 || show.VoteCount != 1386 {
+		t.Errorf("show vote_average/vote_count = %v/%d, want 8.6/1386", show.VoteAverage, show.VoteCount)
+	}
+}
+
+func TestUserScorePercent(t *testing.T) {
+	tests := []struct {
+		name      string
+		average   float64
+		votes     int
+		wantScore int
+		wantOK    bool
+	}{
+		{"typical", 8.6, 1386, 86, true},
+		{"rounds half up", 7.65, 10, 77, true},
+		{"rounds down", 7.64, 10, 76, true},
+		{"floating point artefact", 5.8, 3, 58, true},
+		{"perfect", 10, 5, 100, true},
+		{"zero average with votes is a real 0", 0, 4, 0, true},
+		{"zero votes means no score", 8.6, 0, 0, false},
+		{"negative votes means no score", 8.6, -1, 0, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			score, ok := UserScorePercent(tt.average, tt.votes)
+			if ok != tt.wantOK || score != tt.wantScore {
+				t.Errorf("UserScorePercent(%v, %d) = (%d, %v), want (%d, %v)",
+					tt.average, tt.votes, score, ok, tt.wantScore, tt.wantOK)
+			}
+		})
+	}
+}

@@ -200,3 +200,41 @@ describe('duplicate keep-one API', () => {
   });
 });
 
+
+describe('api.getItemRatings', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('requests the item ratings endpoint, forwards the abort signal and parses the response', async () => {
+    const payload = {
+      tmdb: { score: 86, votes: 1386 },
+      rotten_tomatoes: {
+        tomatometer: { score: 84, votes: 68, fresh: true },
+        popcornmeter: { score: 76, votes: 1000 },
+        url: 'https://www.rottentomatoes.com/tv/mobland',
+      },
+      rotten_tomatoes_status: 'ok',
+    };
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => payload });
+    vi.stubGlobal('fetch', fetchMock);
+    const controller = new AbortController();
+
+    const result = await api.getItemRatings(42, controller.signal);
+
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/items/42/ratings', { signal: controller.signal });
+    expect(result).toEqual(payload);
+  });
+
+  it('throws an ApiError carrying the server error code on a non-2xx answer', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 404,
+      statusText: 'Not Found',
+      json: async () => ({ error: 'not_matched', message: 'item 7 is not matched' }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(api.getItemRatings(7)).rejects.toMatchObject({ code: 'not_matched' });
+  });
+});

@@ -76,6 +76,7 @@
     "radarr": "Radarr",
     "sonarr": "Sonarr",
     "tmdb": "TMDB",
+    "mdblist": "MDBList",
     "jellyfin": "Jellyfin",
     "downloads": "Téléchargements",
     "logging": "Journalisation",
@@ -101,6 +102,9 @@
       "apiKey": "Clé API",
       "language": "Langue",
       "requestsPerSecond": "Requêtes par seconde"
+    },
+    "mdblist": {
+      "apiKey": "Clé API"
     },
     "jellyfin": {
       "enabled": "Activé",
@@ -217,5 +221,8 @@
       "saturday": "Samedi",
       "sunday": "Dimanche"
     }
+  },
+  "groupDescriptions": {
+    "mdblist": "Optionnel. Une clé API MDBList active les scores Rotten Tomatoes (Tomatometer et Popcornmeter) dans le panneau de détails de la piste. Sans clé, seule la note TMDB est affichée. Clé gratuite sur mdblist.com."
   }
 }

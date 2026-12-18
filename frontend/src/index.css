@@ -1610,3 +1610,74 @@ input, select {
     margin-left: 0;
   }
 }
+
+/* Ratings row of the track details panel (Rotten Tomatoes / TMDB badges).
+   Uses theme variables only so it follows light/dark themes and any restyle. */
+.ratings-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem; /* reserved while loading so the card does not shift */
+}
+
+.ratings-row-placeholder {
+  border-radius: var(--radius-sm);
+  background: var(--bg-active);
+  opacity: 0.6;
+  max-width: 16rem;
+}
+
+/* On narrow screens the "Data via MDBList" attribution wraps under the
+   badges, so reserve two lines to avoid a layout shift when they appear. */
+@media (max-width: 480px) {
+  .ratings-row-placeholder {
+    min-height: 3.05rem;
+  }
+}
+
+.rating-badge-wrap {
+  display: inline-flex;
+}
+
+.rating-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--border-color-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.rating-badge-link:hover,
+.rating-badge-link:focus-visible,
+.rating-badge:focus-visible {
+  border-color: var(--primary-accent);
+  outline: none;
+}
+
+.rating-badge-icon {
+  display: block;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+}
+
+.ratings-attribution {
+  margin-left: auto;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.ratings-attribution:hover,
+.ratings-attribution:focus-visible {
+  color: var(--text-secondary);
+  text-decoration: underline;
+}

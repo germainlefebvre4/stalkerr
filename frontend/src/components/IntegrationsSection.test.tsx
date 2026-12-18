@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, cleanup, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, within } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
 import i18n from '../i18n';
 import { IntegrationsSection } from './IntegrationsSection';
@@ -102,5 +102,91 @@ describe('IntegrationsSection', () => {
     fireEvent.change(screen.getByPlaceholderText('Set'), { target: { value: 'new-tmdb-key' } });
 
     expect(screen.getAllByText('Test connection')).toHaveLength(3);
+  });
+
+  describe('MDBList card', () => {
+    const withMdblist: SettingsField[] = [
+      ...settings,
+      { key: 'mdblist.api_key', is_set: true, sensitive: true, origin: 'config', restart_required: false },
+    ];
+
+    const renderSection = (fields: SettingsField[] = withMdblist) =>
+      render(
+        <I18nextProvider i18n={i18n}>
+          <IntegrationsSection
+            isExpanded
+            settings={fields}
+            loading={false}
+            onSetSetting={vi.fn()}
+            onClearSetting={vi.fn()}
+          />
+        </I18nextProvider>
+      );
+
+    const mdblistCard = () => screen.getByText('MDBList').closest('.settings-group-card') as HTMLElement;
+
+    it('is displayed alongside the Radarr, Sonarr, TMDB and Jellyfin cards', () => {
+      renderSection();
+
+      for (const title of ['Radarr', 'Sonarr', 'TMDB', 'MDBList', 'Jellyfin']) {
+        expect(screen.getByText(title)).toBeInTheDocument();
+      }
+    });
+
+    it('explains that the key is optional and enables the Rotten Tomatoes scores', () => {
+      renderSection();
+
+      const card = within(mdblistCard());
+      expect(card.getByText(/Optional/)).toBeInTheDocument();
+      expect(card.getByText(/Rotten Tomatoes/)).toBeInTheDocument();
+    });
+
+    it('masks the key, never showing a raw value', () => {
+      renderSection();
+
+      const input = within(mdblistCard()).getByPlaceholderText('Set');
+      expect(input).toHaveValue('');
+    });
+
+    it('shows no restart-required indicator, unlike the TMDB key', () => {
+      renderSection([
+        ...withMdblist.filter(f => f.key !== 'tmdb.api_key'),
+        { key: 'tmdb.api_key', is_set: true, sensitive: true, origin: 'interface', restart_required: true },
+        { key: 'mdblist.api_key', is_set: true, sensitive: true, origin: 'interface', restart_required: false },
+      ]);
+
+      const restartLabel = i18n.t('restartRequired.label', { ns: 'settings' });
+      expect(within(screen.getByText('TMDB').closest('.settings-group-card') as HTMLElement).getByText(restartLabel)).toBeInTheDocument();
+      expect(within(mdblistCard()).queryByText(restartLabel)).not.toBeInTheDocument();
+    });
+
+    it('does not offer a Test connection action, even with an unsaved change', () => {
+      renderSection();
+
+      fireEvent.change(within(mdblistCard()).getByPlaceholderText('Set'), { target: { value: 'new-mdblist-key' } });
+
+      expect(within(mdblistCard()).getByRole('button', { name: /save/i })).toBeInTheDocument();
+      expect(within(mdblistCard()).queryByText('Test connection')).not.toBeInTheDocument();
+    });
+
+    it('saves the typed key through onSetSetting', async () => {
+      const onSetSetting = vi.fn().mockResolvedValue(undefined);
+      render(
+        <I18nextProvider i18n={i18n}>
+          <IntegrationsSection
+            isExpanded
+            settings={withMdblist}
+            loading={false}
+            onSetSetting={onSetSetting}
+            onClearSetting={vi.fn()}
+          />
+        </I18nextProvider>
+      );
+
+      fireEvent.change(within(mdblistCard()).getByPlaceholderText('Set'), { target: { value: 'new-mdblist-key' } });
+      fireEvent.click(within(mdblistCard()).getByRole('button', { name: /save/i }));
+
+      await vi.waitFor(() => expect(onSetSetting).toHaveBeenCalledWith('mdblist.api_key', 'new-mdblist-key'));
+    });
   });
 });

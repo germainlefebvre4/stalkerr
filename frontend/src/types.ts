@@ -485,3 +485,29 @@ export interface EffectivePolicy {
   schedule_action: ScheduleWindowAction;
   jellyfin_action: ScheduleWindowAction;
 }
+
+/** One rating: integer percentage (0-100) and, when known, the votes behind it. */
+export interface RatingScore {
+  score: number;
+  votes?: number;
+}
+
+export interface Tomatometer extends RatingScore {
+  /** Server-side fresh/rotten flag (60% threshold). */
+  fresh: boolean;
+}
+
+export interface RottenTomatoesRatings {
+  tomatometer?: Tomatometer;
+  popcornmeter?: RatingScore;
+  /** Full Rotten Tomatoes URL, built by the server; absent unless known and safe. */
+  url?: string;
+}
+
+/** Response of GET /api/v1/items/:id/ratings. Every score is optional. */
+export interface ItemRatings {
+  tmdb?: RatingScore;
+  rotten_tomatoes?: RottenTomatoesRatings;
+  /** Informational only; the UI never surfaces it as an error. */
+  rotten_tomatoes_status?: 'ok' | 'not_configured' | 'unavailable';
+}

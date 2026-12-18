@@ -23,6 +23,8 @@ type TestState = 'idle' | 'testing' | 'ok' | 'ko';
 
 interface SettingsGroupCardProps {
   title?: string;
+  /** Optional explanatory text shown under the title. */
+  description?: string;
   fields: SettingsGroupFieldSpec[];
   settings: SettingsField[];
   onSetSetting: (key: string, value: unknown) => Promise<unknown>;
@@ -48,7 +50,7 @@ function applyType(raw: string, type?: 'text' | 'number' | 'boolean' | 'select')
 // non-empty. See the Editing and Clearing a Settings Field requirement and
 // the Settings Field Layout requirement (960px-capped, compact-vs-full-width
 // grid) in frontend-app-settings-management.
-export function SettingsGroupCard({ title, fields, settings, onSetSetting, onClearSetting, searchQuery, testConfig }: SettingsGroupCardProps) {
+export function SettingsGroupCard({ title, description, fields, settings, onSetSetting, onClearSetting, searchQuery, testConfig }: SettingsGroupCardProps) {
   const { t } = useTranslation('settings');
   const translateApiError = useApiErrorMessage();
   const [pending, setPending] = useState<Record<string, string>>({});
@@ -157,6 +159,7 @@ export function SettingsGroupCard({ title, fields, settings, onSetSetting, onCle
   return (
     <div className={cardClassName}>
       {title && <h4 className="settings-group-card-title">{title}</h4>}
+      {description && <p className="settings-field-hint settings-group-card-description">{description}</p>}
       <div className="settings-group-card-fields">
         {resolvedFields.map(({ spec, field }) => (
           <div key={spec.key} className={spec.type === 'text' || spec.type === undefined ? 'settings-field-full' : 'settings-field-compact'}>
