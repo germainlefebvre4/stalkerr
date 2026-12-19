@@ -145,7 +145,7 @@ The Tomatometer pictogram SHALL be a fresh tomato when the score is 60% or above
 - **THEN** it SHALL announce the source name and the percentage, not only the pictogram
 
 ### Requirement: Rating Badge Details and Links
-Each rating badge SHALL expose its vote count in a tooltip when known. The Rotten Tomatoes badges SHALL link to the title's Rotten Tomatoes page, opening in a new tab, only when the link is known. The TMDB badge SHALL NOT duplicate the link to the title's TMDB page that the panel already offers as its TMDB button: it SHALL be plain content that only reveals its vote-count tooltip. The panel SHALL display "Data via MDBList", linking to mdblist.com, whenever a Rotten Tomatoes badge is shown.
+Each rating badge SHALL expose its vote count in a tooltip when known. The Rotten Tomatoes badges SHALL link to the title's Rotten Tomatoes page, opening in a new tab, only when the link is known. The TMDB badge SHALL NOT duplicate the link to the title's TMDB page that the panel already offers as its TMDB button: it SHALL be plain content that only reveals its vote-count tooltip.
 
 #### Scenario: Vote count tooltip
 - **WHEN** the user hovers or focuses a badge whose vote count is known
@@ -162,14 +162,6 @@ Each rating badge SHALL expose its vote count in a tooltip when known. The Rotte
 #### Scenario: Badge without a known link
 - **WHEN** a badge has no known link
 - **THEN** it SHALL render as non-interactive content
-
-#### Scenario: Attribution shown with MDBList data
-- **WHEN** at least one Rotten Tomatoes badge is displayed
-- **THEN** the panel SHALL display "Data via MDBList" with a link to mdblist.com
-
-#### Scenario: No attribution without MDBList data
-- **WHEN** only the TMDB badge is displayed
-- **THEN** the panel SHALL NOT display the MDBList attribution
 
 ### Requirement: Ratings Loading Does Not Block the Sidepanel
 The sidepanel SHALL render immediately with its existing content and SHALL load ratings asynchronously. While ratings load, the ratings row SHALL reserve its space so the layout does not shift when badges appear. A failed or slow ratings request SHALL NOT delay, block or break any other part of the sidepanel or any of its actions.

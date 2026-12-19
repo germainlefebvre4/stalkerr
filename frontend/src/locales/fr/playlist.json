@@ -154,8 +154,6 @@
       "popcornmeterVotes_other": "{{count, number}}+ notes du public",
       "tmdbVotes_one": "{{count, number}} vote",
       "tmdbVotes_other": "{{count, number}} votes",
-      "attribution": "Données via MDBList",
-      "attributionTitle": "Scores Rotten Tomatoes fournis par MDBList (mdblist.com)",
       "loading": "Chargement des notes…"
     }
   }

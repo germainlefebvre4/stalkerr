@@ -75,14 +75,13 @@ describe('RatingsBadges', () => {
     expect(screen.getByRole('link', { name: 'TMDB score: 86%' })).toHaveTextContent('86%');
   });
 
-  it('shows the TMDB badge alone, without placeholder, error or attribution', () => {
+  it('shows the TMDB badge alone, without placeholder or error', () => {
     const { container } = renderBadges({
       ratings: { tmdb: { score: 86, votes: 10 }, rotten_tomatoes_status: 'not_configured' },
     });
 
     expect(screen.getByRole('link', { name: 'TMDB score: 86%' })).toBeInTheDocument();
     expect(screen.queryByText(/Tomatometer|Popcornmeter/)).not.toBeInTheDocument();
-    expect(screen.queryByText('Data via MDBList')).not.toBeInTheDocument();
     expect(container.querySelectorAll('[data-rating]')).toHaveLength(1);
   });
 
@@ -191,26 +190,6 @@ describe('RatingsBadges', () => {
     });
   });
 
-  describe('MDBList attribution', () => {
-    it('is shown, linking to mdblist.com, whenever a Rotten Tomatoes badge is shown', () => {
-      renderBadges({ ratings: full });
-      const link = screen.getByRole('link', { name: 'Data via MDBList' });
-      expect(link).toHaveAttribute('href', 'https://mdblist.com');
-      expect(link).toHaveAttribute('target', '_blank');
-      expect(link.getAttribute('rel')).toContain('noopener');
-    });
-
-    it('is shown with a single Rotten Tomatoes badge', () => {
-      renderBadges({ ratings: { rotten_tomatoes: { popcornmeter: { score: 30 } } } });
-      expect(screen.getByText('Data via MDBList')).toBeInTheDocument();
-    });
-
-    it('is absent when only the TMDB badge is shown', () => {
-      renderBadges({ ratings: { tmdb: { score: 86 } } });
-      expect(screen.queryByText('Data via MDBList')).not.toBeInTheDocument();
-    });
-  });
-
   describe('vote count tooltip', () => {
     it('shows the number of votes on focus', async () => {
       renderBadges({ ratings: full });
@@ -244,13 +223,12 @@ describe('RatingsBadges', () => {
   });
 
   describe('localization', () => {
-    it('renders badge labels, tooltips and attribution in French', async () => {
+    it('renders badge labels and tooltips in French', async () => {
       await i18n.changeLanguage('fr');
       renderBadges({ ratings: full });
 
       const tomato = screen.getByRole('link', { name: /^Tomatometer : 84/ });
       expect(screen.getByRole('link', { name: /^Note TMDB : 86/ })).toBeInTheDocument();
-      expect(screen.getByText('Données via MDBList')).toBeInTheDocument();
 
       fireEvent.focusIn(tomato);
       expect((await screen.findAllByText('68 critiques')).length).toBeGreaterThan(0);

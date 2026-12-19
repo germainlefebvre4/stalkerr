@@ -738,7 +738,7 @@ File-based filters applied to `group_title` and `tvg_name` fields (can be overri
 
 ### MDBList Configuration (optional)
 
-Enables the Rotten Tomatoes scores in the track details panel. Without a key only the TMDB score is shown. Free tier: 1,000 requests/day; scores are cached for 72 hours. For personal, self-hosted use with your own key; the panel shows the required "Data via MDBList" attribution. Details: [docs/RATINGS.md](docs/RATINGS.md).
+Enables the Rotten Tomatoes scores in the track details panel. Without a key only the TMDB score is shown. Free tier: 1,000 requests/day; scores are cached for 72 hours. For personal, self-hosted use with your own key. Details: [docs/RATINGS.md](docs/RATINGS.md).
 
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|

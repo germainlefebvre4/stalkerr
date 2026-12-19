@@ -1628,14 +1628,6 @@ input, select {
   max-width: 16rem;
 }
 
-/* On narrow screens the "Data via MDBList" attribution wraps under the
-   badges, so reserve two lines to avoid a layout shift when they appear. */
-@media (max-width: 480px) {
-  .ratings-row-placeholder {
-    min-height: 3.05rem;
-  }
-}
-
 .rating-badge-wrap {
   display: inline-flex;
 }
@@ -1667,17 +1659,4 @@ input, select {
   flex-shrink: 0;
   width: 18px;
   height: 18px;
-}
-
-.ratings-attribution {
-  margin-left: auto;
-  font-size: 0.7rem;
-  color: var(--text-muted);
-  text-decoration: none;
-}
-
-.ratings-attribution:hover,
-.ratings-attribution:focus-visible {
-  color: var(--text-secondary);
-  text-decoration: underline;
 }

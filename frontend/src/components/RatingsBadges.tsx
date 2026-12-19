@@ -10,7 +10,6 @@ import tmdbIcon from '../assets/icons/tmdb.svg';
 /** Score from which a Rotten Tomatoes meter is "fresh" / "full". */
 export const RATING_FRESH_THRESHOLD = 60;
 
-const MDBLIST_URL = 'https://mdblist.com';
 const ROTTEN_TOMATOES_ORIGIN = 'https://www.rottentomatoes.com/';
 
 interface RatingsBadgesProps {
@@ -89,7 +88,6 @@ export function RatingsBadges({ ratings, loading, tmdbUrl = null }: RatingsBadge
 
   if (badges.length === 0) return null;
 
-  const showsRottenTomatoes = badges.some(b => b.key !== 'tmdb');
 
   return (
     <Tooltip.Provider delayDuration={150}>
@@ -142,17 +140,6 @@ export function RatingsBadges({ ratings, loading, tmdbUrl = null }: RatingsBadge
             </Tooltip.Root>
           );
         })}
-        {showsRottenTomatoes && (
-          <a
-            className="ratings-attribution"
-            href={MDBLIST_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            title={t('drawer.ratings.attributionTitle')}
-          >
-            {t('drawer.ratings.attribution')}
-          </a>
-        )}
       </div>
     </Tooltip.Provider>
   );

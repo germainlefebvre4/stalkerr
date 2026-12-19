@@ -42,7 +42,7 @@ The key is a secret: the settings API reports only whether it is set, and it is 
 
 MDBList's free tier allows 1,000 requests per day per account. Thanks to lazy loading, per-title caching and negative caching, a self-hosted instance used by one person stays far below that.
 
-This integration is designed for **personal, self-hosted use with your own MDBList key**. Displaying the data publicly to other people (a shared or hosted instance) is subject to MDBList's terms and may require a paid tier. When Rotten Tomatoes data is shown, the panel displays the required "Data via MDBList" attribution linking to mdblist.com. Rotten Tomatoes and TMDB names and logos belong to their respective owners; the badges use simple pictograms, not official artwork.
+This integration is designed for **personal, self-hosted use with your own MDBList key**. Displaying the data publicly to other people (a shared or hosted instance) is subject to MDBList's terms and may require a paid tier. Rotten Tomatoes and TMDB names and logos belong to their respective owners; the badges use simple pictograms, not official artwork.
 
 ## API response
 

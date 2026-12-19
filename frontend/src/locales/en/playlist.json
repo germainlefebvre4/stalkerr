@@ -154,8 +154,6 @@
       "popcornmeterVotes_other": "{{count, number}}+ audience ratings",
       "tmdbVotes_one": "{{count, number}} vote",
       "tmdbVotes_other": "{{count, number}} votes",
-      "attribution": "Data via MDBList",
-      "attributionTitle": "Rotten Tomatoes scores provided by MDBList (mdblist.com)",
       "loading": "Loading ratings…"
     }
   }

@@ -156,8 +156,7 @@ export function MediaOccurrenceDrawerBody({ item, onOpenOverride }: MediaOccurre
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 500 }}>
                       <strong>{t('drawer.tmdbId')}</strong> {tmdb.tmdb_id}
                     </div>
-                    {/* No tmdbUrl: the "TMDB" button below is the single link to the TMDB page. */}
-                    <RatingsBadges ratings={ratings} loading={ratingsLoading} />
+                    <RatingsBadges ratings={ratings} loading={ratingsLoading} tmdbUrl={tmdbUrl} />
                   </div>
                 </div>
                 {tmdb.overview && (

@@ -78,20 +78,16 @@ describe('MediaOccurrenceDrawerBody ratings', () => {
     renderDrawer(baseItem);
 
     expect(await screen.findByRole('link', { name: 'Tomatometer: 84%' })).toBeInTheDocument();
-    // The score is not a second link to TMDB: the "TMDB" button is the only one.
-    expect(screen.getByRole('img', { name: 'TMDB score: 86%' })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'TMDB score: 86%' })).not.toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: /TMDB/ })).toHaveLength(1);
+    expect(screen.getByRole('link', { name: 'TMDB score: 86%' })).toHaveAttribute('href', 'https://www.themoviedb.org/tv/247718');
     expect(screen.queryByTestId('ratings-placeholder')).not.toBeInTheDocument();
     expect(api.getItemRatings).toHaveBeenCalledWith(7, expect.any(AbortSignal));
   });
 
-  it('keeps a single TMDB link, to the movie page, for a movie', async () => {
+  it('links the TMDB badge to the movie page for a movie', async () => {
     vi.mocked(api.getItemRatings).mockResolvedValue({ tmdb: { score: 80 } });
     renderDrawer(matchedMovie);
 
-    expect(await screen.findByRole('img', { name: 'TMDB score: 80%' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /TMDB/ })).toHaveAttribute('href', 'https://www.themoviedb.org/movie/603');
+    expect(await screen.findByRole('link', { name: 'TMDB score: 80%' })).toHaveAttribute('href', 'https://www.themoviedb.org/movie/603');
   });
 
   it('removes the placeholder without any error message when the request fails', async () => {
@@ -127,10 +123,10 @@ describe('MediaOccurrenceDrawerBody ratings', () => {
       </I18nextProvider>,
     );
 
-    expect(await screen.findByRole('img', { name: 'TMDB score: 55%' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'TMDB score: 55%' })).toBeInTheDocument();
     resolveFirst(ratings); // the earlier item's response arrives late
     await new Promise(r => setTimeout(r, 0));
     expect(screen.queryByRole('link', { name: /Tomatometer/ })).not.toBeInTheDocument();
-    expect(screen.getByRole('img', { name: 'TMDB score: 55%' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'TMDB score: 55%' })).toBeInTheDocument();
   });
 });
