@@ -24,7 +24,8 @@ interface Badge {
   key: 'tomatometer' | 'popcornmeter' | 'tmdb';
   icon: string;
   sourceLabel: string;
-  score: number;
+  /** `null` for a badge that is only a link (no score to show). */
+  score: number | null;
   tooltip: string | null;
   href: string | null;
 }
@@ -32,8 +33,10 @@ interface Badge {
 /**
  * The ratings row of the track details panel: Rotten Tomatoes Tomatometer and
  * Popcornmeter, and the TMDB user score. Purely presentational - all state
- * comes from props. A missing score has no badge, no placeholder and no error;
- * while loading, a fixed-height placeholder reserves the row so nothing shifts
+ * comes from props. A missing Rotten Tomatoes score has no badge, no placeholder
+ * and no error. The TMDB badge is always there when the title's TMDB page is
+ * known: with its score when there is one, as a bare logo link otherwise; it
+ * is the only link to TMDB in the panel. While loading, a fixed-height placeholder reserves the row so nothing shifts
  * when the badges appear.
  */
 export function RatingsBadges({ ratings, loading, tmdbUrl = null }: RatingsBadgesProps) {
@@ -42,10 +45,9 @@ export function RatingsBadges({ ratings, loading, tmdbUrl = null }: RatingsBadge
   if (loading) {
     return <div className="ratings-row ratings-row-placeholder" data-testid="ratings-placeholder" aria-hidden="true" />;
   }
-  if (!ratings) return null;
 
   const numberFormat = new Intl.NumberFormat(i18n.language);
-  const rt = ratings.rotten_tomatoes;
+  const rt = ratings?.rotten_tomatoes;
   // The server builds this link from a validated path; refuse anything else
   // here too so the badge can never point off Rotten Tomatoes.
   const rtUrl = rt?.url && rt.url.startsWith(ROTTEN_TOMATOES_ORIGIN) ? rt.url : null;
@@ -74,7 +76,7 @@ export function RatingsBadges({ ratings, loading, tmdbUrl = null }: RatingsBadge
       href: rtUrl,
     });
   }
-  if (ratings.tmdb) {
+  if (ratings?.tmdb) {
     const { score, votes } = ratings.tmdb;
     badges.push({
       key: 'tmdb',
@@ -82,6 +84,16 @@ export function RatingsBadges({ ratings, loading, tmdbUrl = null }: RatingsBadge
       sourceLabel: t('drawer.ratings.tmdb'),
       score,
       tooltip: votes != null ? t('drawer.ratings.tmdbVotes', { count: votes }) : null,
+      href: tmdbUrl,
+    });
+  } else if (tmdbUrl) {
+    // No score to show (not fetched, failed, or unrated): keep the link.
+    badges.push({
+      key: 'tmdb',
+      icon: tmdbIcon,
+      sourceLabel: t('drawer.viewOnTmdb'),
+      score: null,
+      tooltip: t('drawer.viewOnTmdb'),
       href: tmdbUrl,
     });
   }
@@ -92,11 +104,13 @@ export function RatingsBadges({ ratings, loading, tmdbUrl = null }: RatingsBadge
     <Tooltip.Provider delayDuration={150}>
       <div className="ratings-row" role="group" aria-label={t('drawer.ratings.title')}>
         {badges.map(badge => {
-          const accessibleName = t('drawer.ratings.accessibleName', { source: badge.sourceLabel, score: badge.score });
+          const accessibleName = badge.score == null
+            ? badge.sourceLabel
+            : t('drawer.ratings.accessibleName', { source: badge.sourceLabel, score: badge.score });
           const content = (
             <>
               <img src={badge.icon} alt="" className="rating-badge-icon" width={18} height={18} />
-              <span className="rating-badge-score">{numberFormat.format(badge.score)}%</span>
+              {badge.score != null && <span className="rating-badge-score">{numberFormat.format(badge.score)}%</span>}
             </>
           );
 

@@ -10,6 +10,10 @@ import popcornSpilled from './popcorn-spilled.svg';
 import popcornSpilledRaw from './popcorn-spilled.svg?raw';
 import tmdb from './tmdb.svg';
 import tmdbRaw from './tmdb.svg?raw';
+import imdb from './imdb.svg';
+import imdbRaw from './imdb.svg?raw';
+import tvdb from './tvdb.svg';
+import tvdbRaw from './tvdb.svg?raw';
 
 const icons = [
   { name: 'tomato-fresh', url: tomatoFresh, raw: tomatoFreshRaw },
@@ -17,10 +21,12 @@ const icons = [
   { name: 'popcorn-full', url: popcornFull, raw: popcornFullRaw },
   { name: 'popcorn-spilled', url: popcornSpilled, raw: popcornSpilledRaw },
   { name: 'tmdb', url: tmdb, raw: tmdbRaw },
+  { name: 'imdb', url: imdb, raw: imdbRaw },
+  { name: 'tvdb', url: tvdb, raw: tvdbRaw },
 ];
 
 describe('rating icons', () => {
-  it('are five distinct assets', () => {
+  it('are distinct assets', () => {
     expect(new Set(icons.map(i => i.url)).size).toBe(icons.length);
   });
 });

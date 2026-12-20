@@ -16,7 +16,7 @@ describe('playlist locale parity', () => {
     for (const locale of [en, fr]) {
       const ratings = locale.drawer.ratings as Record<string, string>;
       for (const key of [
-        'tomatometer', 'popcornmeter', 'tmdb', 'accessibleName', 'attribution',
+        'tomatometer', 'popcornmeter', 'tmdb', 'accessibleName',
         'tomatometerVotes_one', 'tomatometerVotes_other',
         'popcornmeterVotes_one', 'popcornmeterVotes_other',
         'tmdbVotes_one', 'tmdbVotes_other',

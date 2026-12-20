@@ -86,14 +86,48 @@ describe('RatingsBadges', () => {
   });
 
   it('renders nothing at all when no score is available', () => {
-    const { container: a } = renderBadges({ ratings: null });
+    const { container: a } = renderBadges({ tmdbUrl: null, ratings: null });
     expect(a).toBeEmptyDOMElement();
     cleanup();
-    const { container: b } = renderBadges({ ratings: { rotten_tomatoes_status: 'unavailable' } });
+    const { container: b } = renderBadges({ tmdbUrl: null, ratings: { rotten_tomatoes_status: 'unavailable' } });
     expect(b).toBeEmptyDOMElement();
     cleanup();
-    const { container: c } = renderBadges({ ratings: { rotten_tomatoes: {} } });
+    const { container: c } = renderBadges({ tmdbUrl: null, ratings: { rotten_tomatoes: {} } });
     expect(c).toBeEmptyDOMElement();
+  });
+
+  describe('TMDB badge without a score', () => {
+    it.each([
+      ['ratings not available', null],
+      ['no TMDB score in the ratings', { rotten_tomatoes_status: 'unavailable' } as ItemRatings],
+    ])('stays a logo-only link to TMDB when %s', (_label, ratings) => {
+      const { container } = renderBadges({ ratings });
+      const link = screen.getByRole('link', { name: 'View on TMDB' });
+      expect(link).toHaveAttribute('href', TMDB_URL);
+      expect(link).toHaveAttribute('target', '_blank');
+      expect(link.getAttribute('rel')).toContain('noopener');
+      expect(iconSrc(link)).toBe(tmdbLogo);
+      expect(link.textContent).toBe('');
+      expect(container.querySelectorAll('[data-rating]')).toHaveLength(1);
+    });
+
+    it('sits after the Rotten Tomatoes badges when only they have a score', () => {
+      renderBadges({ ratings: { rotten_tomatoes: { tomatometer: { score: 84, fresh: true }, url: RT_URL } } });
+      const names = Array.from(document.querySelectorAll('[data-rating]')).map(l => l.getAttribute('aria-label'));
+      expect(names).toEqual(['Tomatometer: 84%', 'View on TMDB']);
+    });
+
+    it('is a single TMDB badge, with the score, when a score exists', () => {
+      const { container } = renderBadges({ ratings: full });
+      expect(container.querySelectorAll('[data-rating="tmdb"]')).toHaveLength(1);
+      expect(screen.queryByRole('link', { name: 'View on TMDB' })).not.toBeInTheDocument();
+    });
+
+    it('is named in French', async () => {
+      await i18n.changeLanguage('fr');
+      renderBadges({ ratings: null });
+      expect(screen.getByRole('link', { name: 'Voir sur TMDB' })).toBeInTheDocument();
+    });
   });
 
   it('reserves its space with a placeholder while loading and shows no badge', () => {

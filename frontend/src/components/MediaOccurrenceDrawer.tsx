@@ -12,6 +12,7 @@ import {
 import { api, ApiError } from '../services/api';
 import { useItemRatings } from '../hooks/useItemRatings';
 import { RatingsBadges } from './RatingsBadges';
+import { ExternalLinks } from './ExternalLinks';
 
 interface MediaOccurrenceDrawerBodyProps {
   item: PlaylistItem;
@@ -156,31 +157,15 @@ export function MediaOccurrenceDrawerBody({ item, onOpenOverride }: MediaOccurre
                     <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 500 }}>
                       <strong>{t('drawer.tmdbId')}</strong> {tmdb.tmdb_id}
                     </div>
-                    <RatingsBadges ratings={ratings} loading={ratingsLoading} tmdbUrl={tmdbUrl} />
+                    <div className="media-links-row">
+                      <RatingsBadges ratings={ratings} loading={ratingsLoading} tmdbUrl={tmdbUrl} />
+                      <ExternalLinks imdbUrl={imdbUrl} tvdbUrl={tvdbUrl} />
+                    </div>
                   </div>
                 </div>
                 {tmdb.overview && (
                   <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
                     <strong>{t('drawer.synopsis')}</strong> {tmdb.overview}
-                  </div>
-                )}
-                {(tmdbUrl || imdbUrl || tvdbUrl) && (
-                  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                    {tmdbUrl && (
-                      <a href={tmdbUrl} target="_blank" rel="noopener noreferrer" className="btn-secondary" style={{ fontSize: '0.8rem', padding: '0.3rem 0.6rem', textDecoration: 'none' }}>
-                        {t('drawer.viewOnTmdb')}
-                      </a>
-                    )}
-                    {imdbUrl && (
-                      <a href={imdbUrl} target="_blank" rel="noopener noreferrer" className="btn-secondary" style={{ fontSize: '0.8rem', padding: '0.3rem 0.6rem', textDecoration: 'none' }}>
-                        {t('drawer.viewOnImdb')}
-                      </a>
-                    )}
-                    {tvdbUrl && (
-                      <a href={tvdbUrl} target="_blank" rel="noopener noreferrer" className="btn-secondary" style={{ fontSize: '0.8rem', padding: '0.3rem 0.6rem', textDecoration: 'none' }}>
-                        {t('drawer.viewOnTvdb')}
-                      </a>
-                    )}
                   </div>
                 )}
               </div>

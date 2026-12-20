@@ -70,7 +70,6 @@ describe('MediaOccurrenceDrawerBody ratings', () => {
     expect(screen.getByRole('button', { name: 'Force download' })).toBeEnabled();
     expect(screen.getByRole('button', { name: /Associate/i })).toBeEnabled();
     expect(screen.getByText('MobLand')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /TMDB/ })).toHaveAttribute('href', 'https://www.themoviedb.org/tv/247718');
   });
 
   it('shows the badges once loaded, for a TV show', async () => {
@@ -97,6 +96,8 @@ describe('MediaOccurrenceDrawerBody ratings', () => {
     await waitFor(() => expect(screen.queryByTestId('ratings-placeholder')).not.toBeInTheDocument());
     expect(screen.queryByText(/error|failed|network down/i)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Force download' })).toBeEnabled();
+    // No score, but the TMDB badge is still a link to the title's page.
+    expect(screen.getByRole('link', { name: 'View on TMDB' })).toHaveAttribute('href', 'https://www.themoviedb.org/tv/247718');
   });
 
   it('does not request or display ratings for an unmatched item', () => {
