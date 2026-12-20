@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import * as Tabs from '@radix-ui/react-tabs';
 import { useTranslation } from 'react-i18next';
+import { Sparkles } from 'lucide-react';
 import { useToast } from './hooks/useToast';
 import { useTheme } from './hooks/useTheme';
 import { useReduceMotion } from './hooks/useReduceMotion';
@@ -21,7 +22,7 @@ import { api } from './services/api';
 import { DownloadEnriched, PlaylistItem, ProcessingLog } from './types';
 import { resolveRenameFolderName } from './utils/renameDialog';
 
-const VALID_TABS = ['home', 'playlist', 'logs', 'downloads', 'radarr-sonarr', 'errors'];
+const VALID_TABS = ['home', 'playlist', 'suggestions', 'logs', 'downloads', 'radarr-sonarr', 'errors'];
 
 // The Configuration page is a recognized value of this same `tab` URL param
 // (e.g. `?tab=settings`), alongside the main Home/Downloads/Playlist/Logs
@@ -63,6 +64,7 @@ function readStoredStartupTab(): string {
 const STARTUP_TAB_LABEL_KEYS: Record<string, string> = {
   home: 'tabs.home',
   playlist: 'tabs.playlist',
+  suggestions: 'tabs.suggestions',
   logs: 'tabs.logs',
   downloads: 'tabs.downloads',
   'radarr-sonarr': 'tabs.radarrSonarr',
@@ -72,6 +74,7 @@ const STARTUP_TAB_LABEL_KEYS: Record<string, string> = {
 import { FloatingHeader } from './components/FloatingHeader';
 import { HomeTab } from './components/HomeTab';
 import { PlaylistTab } from './components/PlaylistTab';
+import { SuggestionsTab } from './components/SuggestionsTab';
 import { LogsTab } from './components/LogsTab';
 import { DownloadsTab } from './components/DownloadsTab';
 import { ErrorsTab } from './components/ErrorsTab';
@@ -292,6 +295,7 @@ export default function App() {
   const tabs = [
     { value: 'home', icon: '🏠', label: t('tabs.home') },
     { value: 'playlist', icon: '🎬', label: t('tabs.playlist') },
+    { value: 'suggestions', icon: <Sparkles size={18} aria-hidden="true" />, label: t('tabs.suggestions') },
     { value: 'logs', icon: '⚙️', label: t('tabs.logs') },
     { value: 'downloads', icon: '📥', label: t('tabs.downloads') },
     { value: 'radarr-sonarr', icon: '🎯', label: t('tabs.radarrSonarr') },
@@ -331,6 +335,7 @@ export default function App() {
         <Tabs.List className="segmented-tabs-list">
           <Tabs.Trigger value="home" className="segmented-tabs-trigger">🏠 {t('tabs.home')}</Tabs.Trigger>
           <Tabs.Trigger value="playlist" className="segmented-tabs-trigger">🎬 {t('tabs.playlist')}</Tabs.Trigger>
+          <Tabs.Trigger value="suggestions" className="segmented-tabs-trigger"><Sparkles className="tab-icon" aria-hidden="true" /> {t('tabs.suggestions')}</Tabs.Trigger>
           <Tabs.Trigger value="logs" className="segmented-tabs-trigger">⚙️ {t('tabs.logs')}</Tabs.Trigger>
           <Tabs.Trigger value="downloads" className="segmented-tabs-trigger">📥 {t('tabs.downloads')}</Tabs.Trigger>
           <Tabs.Trigger value="radarr-sonarr" className="segmented-tabs-trigger">🎯 {t('tabs.radarrSonarr')}</Tabs.Trigger>
@@ -359,6 +364,8 @@ export default function App() {
           groups={groups} groupsLoading={groupsLoading} groupsTotal={groupsTotal}
           groupsPage={groupsPage} setGroupsPage={setGroupsPage} groupsLimit={groupsLimit}
         />
+
+        <SuggestionsTab />
 
         <LogsTab
           logs={logs} logsLoading={logsLoading} onFetchLogs={fetchLogs}

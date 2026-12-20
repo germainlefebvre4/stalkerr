@@ -511,3 +511,39 @@ export interface ItemRatings {
   /** Informational only; the UI never surfaces it as an error. */
   rotten_tomatoes_status?: 'ok' | 'not_configured' | 'unavailable';
 }
+
+/** Media type filter of GET /api/v1/suggestions. */
+export type SuggestionType = 'all' | 'movie' | 'tv';
+
+/** One suggested title: its representative playlist item plus the TMDB score ranking it. */
+export interface SuggestionEntry {
+  item: PlaylistItem;
+  media_type: 'movie' | 'tv';
+  tmdb_id: number;
+  /** TMDB user score as an integer percentage (0-100). */
+  score: number;
+  votes: number;
+  /** Vote-weighted rating (0-10 scale) the list is ordered by. */
+  weighted_rating: number;
+}
+
+/** Score coverage: eligible titles of the requested type that have a stored score. */
+export interface SuggestionsCoverage {
+  scored: number;
+  eligible: number;
+}
+
+/** Whether a Radarr/Sonarr library was used to exclude titles already held. */
+export type SuggestionsLibraryStatus = 'applied' | 'not_configured' | 'unavailable';
+
+export interface SuggestionsLibrary {
+  radarr: SuggestionsLibraryStatus;
+  sonarr: SuggestionsLibraryStatus;
+}
+
+/** Response of GET /api/v1/suggestions. */
+export interface SuggestionsPage extends PaginatedResponse<SuggestionEntry> {
+  coverage: SuggestionsCoverage;
+  /** Absent from servers that predate the Radarr/Sonarr exclusion. */
+  library?: SuggestionsLibrary;
+}

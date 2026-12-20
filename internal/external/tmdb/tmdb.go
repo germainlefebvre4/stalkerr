@@ -3,6 +3,7 @@ package tmdb
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"math"
@@ -19,6 +20,11 @@ import (
 )
 
 const defaultTimeout = 30 * time.Second
+
+// ErrRateLimited is returned (possibly wrapped) when TMDB keeps answering 429
+// after the client's retries are exhausted. Callers match it with errors.Is
+// instead of comparing message strings.
+var ErrRateLimited = errors.New("TMDB API rate limit exceeded")
 
 // baseURL is a var so tests can override it with an httptest server address.
 var baseURL = "https://api.themoviedb.org/3"
@@ -422,7 +428,7 @@ func (c *Client) makeRequest(endpoint string, params url.Values, result interfac
 						time.Sleep(wait)
 					}
 				}
-				return fmt.Errorf("TMDB API rate limit exceeded")
+				return ErrRateLimited
 			}
 
 			if resp.StatusCode < 200 || resp.StatusCode >= 300 {

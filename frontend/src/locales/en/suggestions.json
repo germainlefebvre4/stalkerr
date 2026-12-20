@@ -1,0 +1,42 @@
+{
+  "heading": "Suggestions",
+  "subtitle": "Well-rated titles you do not have yet, ranked by TMDB score and number of votes",
+  "refresh": "Refresh ↻",
+  "typeSelector": {
+    "label": "Media type",
+    "all": "All",
+    "movie": "Movies",
+    "tv": "TV shows"
+  },
+  "recent": {
+    "heading": "Recently processed",
+    "subtitle": "Best-rated titles that arrived in the last 7 days"
+  },
+  "list": {
+    "heading": "Best rated"
+  },
+  "card": {
+    "movie": "Movie",
+    "tv": "TV show",
+    "score": "{{score}}%",
+    "votes_one": "{{formattedCount}} vote",
+    "votes_other": "{{formattedCount}} votes"
+  },
+  "coverage": {
+    "hint": "{{scored}} of {{eligible}} titles are scored. The ranking is partial until the remaining scores are computed during processing."
+  },
+  "states": {
+    "loading": "Loading suggestions...",
+    "scoresPendingTitle": "Scores not computed yet",
+    "scoresPendingBody": "TMDB scores are computed during processing and are not available yet. Suggestions will appear after the next processing run.",
+    "emptyTitle": "No suggestion for this type",
+    "emptyBody": "No rated title of this type is waiting to be downloaded.",
+    "errorTitle": "Could not load suggestions",
+    "errorBody": "Something went wrong while contacting the server.",
+    "retry": "Retry"
+  },
+  "library": {
+    "unavailable_one": "The {{services}} library could not be read. Titles it already holds may appear in this list.",
+    "unavailable_other": "The {{services}} libraries could not be read. Titles they already hold may appear in this list."
+  }
+}

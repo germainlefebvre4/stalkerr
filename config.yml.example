@@ -94,6 +94,14 @@ tmdb:
   api_key: your_tmdb_api_key_here  # Get from https://www.themoviedb.org/settings/api
   language: en-US  # Language for TMDB metadata (e.g., en-US, fr-FR, es-ES)
   requests_per_second: 4.0  # Max TMDB API requests per second (TMDB limit: ~40/10s). Set to 0 to disable.
+  # TMDB score pre-fetch run at the end of `stalkeer process` (feeds the Suggestions page).
+  # The step stops at whichever bound is reached first; the backlog resolves over several runs.
+  ratings_backfill_max_titles: 2000  # Max titles looked up per run
+  ratings_backfill_budget: 10m  # Max time spent per run
+
+# Suggestions page: how many of the best-ranked titles it exposes
+suggestions:
+  max_results: 100  # Titles listed (after excluding what Radarr/Sonarr already hold)
 
 # MDBList integration (optional): enables the Rotten Tomatoes Tomatometer and
 # Popcornmeter in the track details panel. Without a key only the TMDB score is shown.

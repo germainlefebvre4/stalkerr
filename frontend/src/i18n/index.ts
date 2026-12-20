@@ -12,6 +12,7 @@ import enRadarrSonarr from '../locales/en/radarrSonarr.json';
 import enErrors from '../locales/en/errors.json';
 import enHome from '../locales/en/home.json';
 import enSettings from '../locales/en/settings.json';
+import enSuggestions from '../locales/en/suggestions.json';
 
 import frCommon from '../locales/fr/common.json';
 import frPlaylist from '../locales/fr/playlist.json';
@@ -23,6 +24,7 @@ import frRadarrSonarr from '../locales/fr/radarrSonarr.json';
 import frErrors from '../locales/fr/errors.json';
 import frHome from '../locales/fr/home.json';
 import frSettings from '../locales/fr/settings.json';
+import frSuggestions from '../locales/fr/suggestions.json';
 
 export const LANGUAGE_STORAGE_KEY = 'stalkeer_language';
 
@@ -33,7 +35,7 @@ i18n
     fallbackLng: 'en',
     supportedLngs: ['en', 'fr'],
     defaultNS: 'common',
-    ns: ['common', 'playlist', 'filters', 'downloads', 'logs', 'dialogs', 'radarrSonarr', 'errors', 'home', 'settings'],
+    ns: ['common', 'playlist', 'filters', 'downloads', 'logs', 'dialogs', 'radarrSonarr', 'errors', 'home', 'settings', 'suggestions'],
     resources: {
       en: {
         common: enCommon,
@@ -46,6 +48,7 @@ i18n
         errors: enErrors,
         home: enHome,
         settings: enSettings,
+        suggestions: enSuggestions,
       },
       fr: {
         common: frCommon,
@@ -58,6 +61,7 @@ i18n
         errors: frErrors,
         home: frHome,
         settings: frSettings,
+        suggestions: frSuggestions,
       },
     },
     detection: {

@@ -30,6 +30,7 @@ func setupTestDB(t *testing.T) {
 		&models.TVShow{},
 		&models.ProcessedLine{},
 		&models.ProcessingLog{},
+		&models.MediaRating{},
 		&models.ManualMapping{},
 		&models.FilterConfig{},
 	); err != nil {

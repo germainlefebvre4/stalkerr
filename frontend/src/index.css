@@ -2117,3 +2117,203 @@ input, select {
   width: 18px;
   height: 18px;
 }
+
+/* Suggestions page: tokens and existing classes only (no hard-coded colors),
+   so a restyle of the token layer applies to it for free. */
+.suggestions-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.suggestions-heading {
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--primary-slate);
+}
+
+.suggestions-subtitle,
+.suggestions-section-subtitle {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  font-weight: 500;
+  margin-top: 0.25rem;
+}
+
+.suggestions-type-selector.segmented-tabs-list {
+  margin-bottom: 1.25rem;
+}
+
+.suggestions-coverage-hint {
+  margin-bottom: 1.25rem;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--status-progress-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--status-progress-bg);
+  color: var(--status-progress-text);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.suggestions-library-notice {
+  margin-bottom: 1.25rem;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--status-pending-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--status-pending-bg);
+  color: var(--status-pending-text);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.suggestions-state {
+  padding: 2.5rem 1rem;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.suggestions-state--error {
+  border: 1px solid var(--status-failed-border);
+  border-radius: var(--radius-md);
+  background-color: var(--status-failed-bg);
+  color: var(--status-failed-text);
+  margin-bottom: 1.5rem;
+}
+
+.suggestions-state-title {
+  font-weight: 700;
+  font-size: 1rem;
+  color: inherit;
+}
+
+.suggestions-state-body {
+  margin: 0.35rem 0 1rem;
+  font-size: 0.875rem;
+}
+
+.suggestions-section + .suggestions-section {
+  margin-top: 2rem;
+}
+
+.suggestions-section-heading {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--primary-slate);
+}
+
+.suggestions-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 0.75rem;
+  margin-top: 0.85rem;
+}
+
+.suggestion-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 44px;
+  min-width: 0;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--border-color-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-card);
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.suggestion-card:hover {
+  border-color: var(--border-focus);
+  box-shadow: var(--shadow-sm);
+}
+
+.suggestion-card:focus-visible {
+  outline: 2px solid var(--primary-accent);
+  outline-offset: 2px;
+}
+
+.suggestion-card-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.suggestion-card-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.suggestion-card-title {
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: var(--primary-slate);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.suggestion-card-year {
+  flex-shrink: 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.suggestion-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.suggestion-card-genres {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.suggestion-card-score {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+}
+
+.suggestion-card-score-value {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--primary-accent);
+}
+
+.suggestion-card-votes {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+@media (max-width: 767.98px) {
+  .suggestions-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .suggestions-type-selector.segmented-tabs-list {
+    display: flex;
+  }
+
+  .suggestions-type-option {
+    flex: 1;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  .suggestions-refresh {
+    min-height: 44px;
+  }
+}

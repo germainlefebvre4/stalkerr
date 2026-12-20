@@ -236,6 +236,10 @@ func (p *Processor) Process(opts ProcessOptions) (*Statistics, error) {
 			stats.MetadataBackfilled = backfillStats.Updated
 			stats.MetadataBackfillErrors = backfillStats.Errors
 		}
+
+		// Pre-fetch TMDB scores for the Suggestions page. Bounded, TMDB-only and
+		// best effort: whatever happens here never changes the run's outcome.
+		p.backfillRatings()
 	}
 
 	stats.Duration = time.Since(startTime)

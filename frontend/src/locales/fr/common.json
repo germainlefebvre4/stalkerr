@@ -11,6 +11,7 @@
   "tabs": {
     "home": "Accueil",
     "playlist": "Playlist",
+    "suggestions": "Suggestions",
     "logs": "Traitements",
     "downloads": "Téléchargements",
     "radarrSonarr": "Arr-Suite",

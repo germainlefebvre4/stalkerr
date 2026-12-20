@@ -1,8 +1,9 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, cleanup, act, fireEvent } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
 import i18n from './i18n';
 import App from './App';
+import { api } from './services/api';
 
 afterEach(() => {
   cleanup();
@@ -224,5 +225,88 @@ describe('App mobile bottom tab bar', () => {
     const labels = Array.from(container.querySelectorAll('.mobile-tab-bar-label')).map(el => el.textContent);
     expect(labels[0]).toBe('Home');
     expect(labels).not.toContain('Filters');
+  });
+});
+
+describe('App Suggestions tab', () => {
+  const emptyPage = {
+    data: [],
+    total: 0,
+    limit: 20,
+    offset: 0,
+    total_pages: 0,
+    coverage: { scored: 0, eligible: 0 },
+  };
+
+  beforeEach(() => {
+    vi.spyOn(api, 'getSuggestions').mockResolvedValue(emptyPage);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  async function renderApp() {
+    await act(async () => {
+      render(
+        <I18nextProvider i18n={i18n}>
+          <App />
+        </I18nextProvider>
+      );
+    });
+  }
+
+  it('opens the Suggestions page from a ?tab=suggestions deep link and persists it as the active tab', async () => {
+    window.history.replaceState(null, '', '/?tab=suggestions');
+    setMatchMedia(false);
+
+    await renderApp();
+
+    expect(screen.getByRole('heading', { name: 'Suggestions' })).toBeInTheDocument();
+    expect(screen.queryByText('Last Processing Run')).not.toBeInTheDocument();
+    expect(api.getSuggestions).toHaveBeenCalled();
+    expect(localStorage.getItem('stalkeer_active_tab')).toBe('suggestions');
+  });
+
+  it('switches to the Suggestions page from the desktop tab bar', async () => {
+    setMatchMedia(false);
+    await renderApp();
+
+    await act(async () => {
+      fireEvent.mouseDown(screen.getByRole('tab', { name: /Suggestions/ }));
+    });
+
+    expect(screen.getByRole('heading', { name: 'Suggestions' })).toBeInTheDocument();
+    expect(localStorage.getItem('stalkeer_active_tab')).toBe('suggestions');
+  });
+
+  it('restores the Suggestions tab as the startup tab', async () => {
+    localStorage.setItem('stalkeer_active_tab', 'suggestions');
+    setMatchMedia(false);
+
+    await renderApp();
+
+    expect(screen.getByRole('heading', { name: 'Suggestions' })).toBeInTheDocument();
+  });
+
+  it('shows the Suggestions entry in the mobile bottom bar together with the other mobile tabs', async () => {
+    setMatchMedia(true);
+    await renderApp();
+
+    const bar = document.querySelector('.mobile-tab-bar') as HTMLElement;
+    expect(bar).not.toBeNull();
+    const labels = Array.from(bar.querySelectorAll('.mobile-tab-bar-label')).map(el => el.textContent);
+    expect(labels).toEqual(['Home', 'Playlist', 'Suggestions', 'Processing', 'Downloads', 'Arr-Suite']);
+  });
+
+  it('opens the Suggestions page from the mobile bottom bar', async () => {
+    setMatchMedia(true);
+    await renderApp();
+
+    const bar = document.querySelector('.mobile-tab-bar') as HTMLElement;
+    await act(async () => {
+      fireEvent.click(Array.from(bar.querySelectorAll('button')).find(b => b.textContent?.includes('Suggestions'))!);
+    });
+
+    expect(screen.getByRole('heading', { name: 'Suggestions' })).toBeInTheDocument();
   });
 });

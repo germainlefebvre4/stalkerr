@@ -37,7 +37,9 @@ import {
   ResolveDuplicateResponse,
   DuplicateCandidatesResponse,
   KeepDuplicateResponse,
-  ItemRatings
+  ItemRatings,
+  SuggestionType,
+  SuggestionsPage
 } from '../types';
 
 export class ApiError extends Error {
@@ -419,6 +421,22 @@ export const api = {
 
   async getItemRatings(id: number, signal?: AbortSignal): Promise<ItemRatings> {
     const res = await apiFetch(`/api/v1/items/${id}/ratings`, { signal });
+    if (!res.ok) return throwApiError(res);
+    return res.json();
+  },
+
+  async getSuggestions(
+    options: { type?: SuggestionType; recent?: boolean; limit?: number; offset?: number } = {},
+    signal?: AbortSignal
+  ): Promise<SuggestionsPage> {
+    const { type = 'all', recent = false, limit = 20, offset = 0 } = options;
+    const params = new URLSearchParams({
+      type,
+      recent: String(recent),
+      limit: String(limit),
+      offset: String(offset),
+    });
+    const res = await apiFetch(`/api/v1/suggestions?${params.toString()}`, { signal });
     if (!res.ok) return throwApiError(res);
     return res.json();
   },
