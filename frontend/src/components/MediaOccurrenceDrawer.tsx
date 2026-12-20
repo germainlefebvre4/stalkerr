@@ -185,47 +185,51 @@ export function MediaOccurrenceDrawerBody({ item, onOpenOverride }: MediaOccurre
         <h3 className="drawer-section-title">
           {t('drawer.pipelineSection')}
         </h3>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem', fontSize: '0.85rem' }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-            <span style={{ color: 'var(--text-muted)', fontWeight: 500 }}>{t('drawer.processingStatus')}</span>
-            <div>
-              <span className={`badge ${getProcessingStatusBadgeClass(getProcessingStatus(item.state))}`} style={{ fontSize: '0.75rem' }}>
-                {getProcessingStatus(item.state)}
-              </span>
+        <div className="pipeline">
+          <dl className="pipeline-stages">
+            <div className="pipeline-stage">
+              <dt>{t('drawer.processingStatus')}</dt>
+              <dd className="pipeline-stage-status">
+                <span className={`badge ${getProcessingStatusBadgeClass(getProcessingStatus(item.state))}`}>
+                  {getProcessingStatus(item.state)}
+                </span>
+              </dd>
+              <dd className="pipeline-stage-date">
+                <span>{t('drawer.importDate')}</span>
+                <span>{formatDate(item.created_at, i18n.language)}</span>
+              </dd>
             </div>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-            <span style={{ color: 'var(--text-muted)', fontWeight: 500 }}>{t('drawer.downloadStatus')}</span>
-            <div>
-              <span className={`badge ${getDownloadStatusBadgeClass(getDownloadStatus(item.state))}`} style={{ fontSize: '0.75rem' }}>
-                {getDownloadStatus(item.state) === 'not_downloaded' ? t('pipelineStatus.notDownloaded') : getDownloadStatus(item.state)}
-              </span>
+            <div className="pipeline-stage">
+              <dt>{t('drawer.downloadStatus')}</dt>
+              <dd className="pipeline-stage-status">
+                <span className={`badge ${getDownloadStatusBadgeClass(getDownloadStatus(item.state))}`}>
+                  {getDownloadStatus(item.state) === 'not_downloaded' ? t('pipelineStatus.notDownloaded') : getDownloadStatus(item.state)}
+                </span>
+              </dd>
+              <dd className={`pipeline-stage-date${item.downloaded_at ? '' : ' pipeline-stage-date--empty'}`}>
+                <span>{t('drawer.downloadDate')}</span>
+                <span>{item.downloaded_at ? formatDate(item.downloaded_at, i18n.language) : '—'}</span>
+              </dd>
             </div>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-            <span style={{ color: 'var(--text-muted)', fontWeight: 500 }}>{t('drawer.importDate')}</span>
-            <span style={{ fontWeight: 500, color: 'var(--text-secondary)' }}>{formatDate(item.created_at, i18n.language)}</span>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-            <span style={{ color: 'var(--text-muted)', fontWeight: 500 }}>{t('drawer.downloadDate')}</span>
-            <span style={{ fontWeight: 500, color: 'var(--text-secondary)' }}>{item.downloaded_at ? formatDate(item.downloaded_at, i18n.language) : '—'}</span>
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', gridColumn: '1 / -1' }}>
-            <span style={{ color: 'var(--text-muted)', fontWeight: 500 }}>{t('drawer.contentType')}</span>
-            <span style={{ fontWeight: 600, color: 'var(--primary-slate)', textTransform: 'capitalize' }}>{item.content_type}</span>
-          </div>
-          {item.override_by && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-              <span style={{ color: 'var(--text-muted)', fontWeight: 500 }}>{t('drawer.overriddenBy')}</span>
-              <span style={{ fontWeight: 600, color: 'var(--primary-accent)' }}>{item.override_by}</span>
+          </dl>
+          <dl className="pipeline-facts">
+            <div className="pipeline-fact">
+              <dt>{t('drawer.contentType')}</dt>
+              <dd className="pipeline-fact-type">{item.content_type}</dd>
             </div>
-          )}
-          {item.override_at && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-              <span style={{ color: 'var(--text-muted)', fontWeight: 500 }}>{t('drawer.overriddenAt')}</span>
-              <span style={{ fontWeight: 500, color: 'var(--text-secondary)' }}>{formatDate(item.override_at, i18n.language)}</span>
-            </div>
-          )}
+            {item.override_by && (
+              <div className="pipeline-fact">
+                <dt>{t('drawer.overriddenBy')}</dt>
+                <dd className="pipeline-fact-override">{item.override_by}</dd>
+              </div>
+            )}
+            {item.override_at && (
+              <div className="pipeline-fact">
+                <dt>{t('drawer.overriddenAt')}</dt>
+                <dd>{formatDate(item.override_at, i18n.language)}</dd>
+              </div>
+            )}
+          </dl>
         </div>
       </div>
 
