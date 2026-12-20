@@ -94,7 +94,7 @@
     "title": "📋 Détails de la Piste",
     "close": "Fermer ✕",
     "description": "Détails techniques et métadonnées d'enrichissement de la piste de playlist.",
-    "tmdbSection": "🎬 Enrichissement Métadonnées (TMDB)",
+    "tmdbSection": "🎬 Enrichissement Métadonnées",
     "genres": "Genres :",
     "duration": "Durée :",
     "durationMinutes": "{{count}} minutes",

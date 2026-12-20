@@ -94,7 +94,7 @@
     "title": "Track Details",
     "close": "Close ✕",
     "description": "Technical details and enrichment metadata of the playlist track.",
-    "tmdbSection": "🎬 Metadata Enrichment (TMDB)",
+    "tmdbSection": "🎬 Metadata Enrichment",
     "genres": "Genres:",
     "duration": "Duration:",
     "durationMinutes": "{{count}} minutes",

@@ -108,7 +108,7 @@ export function MediaOccurrenceDrawerBody({ item, onOpenOverride }: MediaOccurre
         )}
       </div>
 
-      {/* Section 1: Enrichissement Métadonnées (TMDB) */}
+      {/* Section 1: Enrichissement Métadonnées */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
         <h3 className="drawer-section-title">
           {t('drawer.tmdbSection')}
