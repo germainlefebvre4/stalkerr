@@ -989,3 +989,19 @@ func TestSeriesUnmarshalExplicitZeroAiredEpisodes(t *testing.T) {
 		t.Errorf("explicit zero aired count must not fall back to total, got %d", s.EpisodeCount)
 	}
 }
+
+func TestSeriesUnmarshalTMDBID(t *testing.T) {
+	var v4, v3 Series
+	if err := json.Unmarshal([]byte(`{"id":1,"title":"V4","tvdbId":111,"tmdbId":222}`), &v4); err != nil {
+		t.Fatalf("unmarshal v4: %v", err)
+	}
+	if v4.TvdbID != 111 || v4.TMDBID != 222 {
+		t.Errorf("v4 ids = tvdb %d tmdb %d, want 111 and 222", v4.TvdbID, v4.TMDBID)
+	}
+	if err := json.Unmarshal([]byte(`{"id":2,"title":"V3","tvdbId":333}`), &v3); err != nil {
+		t.Fatalf("unmarshal v3: %v", err)
+	}
+	if v3.TvdbID != 333 || v3.TMDBID != 0 {
+		t.Errorf("v3 ids = tvdb %d tmdb %d, want 333 and 0", v3.TvdbID, v3.TMDBID)
+	}
+}

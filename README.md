@@ -751,6 +751,14 @@ File-based filters applied to `group_title` and `tvg_name` fields (can be overri
 | `tmdb.api_key` | string | - | TMDB API key |
 | `tmdb.language` | string | `en-US` | Language for TMDB metadata |
 | `tmdb.requests_per_second` | float | `4.0` | Max TMDB API requests per second (0 disables rate limiting) |
+| `tmdb.ratings_backfill_max_titles` | int | `2000` | Max titles whose TMDB score is pre-fetched at the end of each `process` run (feeds the Suggestions page) |
+| `tmdb.ratings_backfill_budget` | duration | `10m` | Max time the TMDB score pre-fetch may take per `process` run |
+
+### Suggestions Configuration
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `suggestions.max_results` | int | `100` | Number of best-ranked titles the Suggestions page can show (applied after the Radarr/Sonarr library exclusion; env: `STALKEER_SUGGESTIONS_MAX_RESULTS`) |
 
 ### MDBList Configuration (optional)
 

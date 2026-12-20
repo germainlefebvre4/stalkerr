@@ -36,10 +36,13 @@ type Config struct {
 
 // Series represents a Sonarr series
 type Series struct {
-	ID                int       `json:"id"`
-	Title             string    `json:"title"`
-	Year              int       `json:"year"`
-	TvdbID            int       `json:"tvdbId"`
+	ID     int    `json:"id"`
+	Title  string `json:"title"`
+	Year   int    `json:"year"`
+	TvdbID int    `json:"tvdbId"`
+	// TMDBID is returned by Sonarr v4 only; it is 0 on v3 or when Sonarr could
+	// not resolve the series.
+	TMDBID            int       `json:"tmdbId"`
 	Path              string    `json:"path"`
 	Monitored         bool      `json:"monitored"`
 	SeasonCount       int       `json:"seasonCount"`

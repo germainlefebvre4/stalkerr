@@ -471,3 +471,28 @@ func TestUserScorePercent(t *testing.T) {
 		})
 	}
 }
+
+func TestRateLimitExhaustedWrapsSentinel(t *testing.T) {
+	attempts := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		attempts++
+		w.WriteHeader(http.StatusTooManyRequests)
+	}))
+	defer server.Close()
+
+	client := newTestClient(server.URL, 0)
+
+	_, err := client.GetMovieDetails(603)
+	if err == nil {
+		t.Fatal("expected an error after retries are exhausted")
+	}
+	if !errors.Is(err, ErrRateLimited) {
+		t.Fatalf("errors.Is(err, ErrRateLimited) = false for %v", err)
+	}
+	if err.Error() != "TMDB API rate limit exceeded" {
+		t.Errorf("message changed: %q", err.Error())
+	}
+	if attempts != 3 {
+		t.Errorf("expected 3 attempts, got %d", attempts)
+	}
+}

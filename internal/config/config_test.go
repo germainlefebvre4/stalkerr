@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/spf13/viper"
 )
@@ -511,5 +512,91 @@ func TestLoad_MDBListAPIKeyFromEnv(t *testing.T) {
 				t.Errorf("expected mdblist.api_key from %s, got %q", envName, got)
 			}
 		})
+	}
+}
+
+func TestLoad_TMDBRatingsBackfillDefaults(t *testing.T) {
+	withM3USourcesConfig(t)
+
+	t.Setenv("STALKEER_DATABASE_USER", "testuser")
+	t.Setenv("STALKEER_DATABASE_DBNAME", "testdb")
+	if err := os.Unsetenv("STALKEER_TMDB_RATINGS_BACKFILL_MAX_TITLES"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Unsetenv("STALKEER_TMDB_RATINGS_BACKFILL_BUDGET"); err != nil {
+		t.Fatal(err)
+	}
+
+	cfg = nil
+	viper.Reset()
+	if err := Load(); err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+
+	if got := Get().TMDB.RatingsBackfillMaxTitles; got != 2000 {
+		t.Errorf("ratings_backfill_max_titles default = %d, want 2000", got)
+	}
+	if got := Get().TMDB.RatingsBackfillBudget; got != 10*time.Minute {
+		t.Errorf("ratings_backfill_budget default = %v, want 10m", got)
+	}
+}
+
+func TestLoad_TMDBRatingsBackfillEnvOverride(t *testing.T) {
+	withM3USourcesConfig(t)
+
+	t.Setenv("STALKEER_DATABASE_USER", "testuser")
+	t.Setenv("STALKEER_DATABASE_DBNAME", "testdb")
+	t.Setenv("STALKEER_TMDB_RATINGS_BACKFILL_MAX_TITLES", "500")
+	t.Setenv("STALKEER_TMDB_RATINGS_BACKFILL_BUDGET", "90s")
+
+	cfg = nil
+	viper.Reset()
+	if err := Load(); err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+
+	if got := Get().TMDB.RatingsBackfillMaxTitles; got != 500 {
+		t.Errorf("ratings_backfill_max_titles = %d, want 500", got)
+	}
+	if got := Get().TMDB.RatingsBackfillBudget; got != 90*time.Second {
+		t.Errorf("ratings_backfill_budget = %v, want 90s", got)
+	}
+}
+
+func TestLoad_SuggestionsMaxResultsDefault(t *testing.T) {
+	withM3USourcesConfig(t)
+
+	t.Setenv("STALKEER_DATABASE_USER", "testuser")
+	t.Setenv("STALKEER_DATABASE_DBNAME", "testdb")
+	if err := os.Unsetenv("STALKEER_SUGGESTIONS_MAX_RESULTS"); err != nil {
+		t.Fatal(err)
+	}
+
+	cfg = nil
+	viper.Reset()
+	if err := Load(); err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+
+	if got := Get().Suggestions.MaxResults; got != 100 {
+		t.Errorf("suggestions.max_results default = %d, want 100", got)
+	}
+}
+
+func TestLoad_SuggestionsMaxResultsEnvOverride(t *testing.T) {
+	withM3USourcesConfig(t)
+
+	t.Setenv("STALKEER_DATABASE_USER", "testuser")
+	t.Setenv("STALKEER_DATABASE_DBNAME", "testdb")
+	t.Setenv("STALKEER_SUGGESTIONS_MAX_RESULTS", "40")
+
+	cfg = nil
+	viper.Reset()
+	if err := Load(); err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+
+	if got := Get().Suggestions.MaxResults; got != 40 {
+		t.Errorf("suggestions.max_results = %d, want 40", got)
 	}
 }

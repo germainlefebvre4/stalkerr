@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/spf13/viper"
 )
@@ -16,6 +17,7 @@ type Config struct {
 	Logging       LoggingConfig       `mapstructure:"logging"`
 	API           APIConfig           `mapstructure:"api"`
 	TMDB          TMDBConfig          `mapstructure:"tmdb"`
+	Suggestions   SuggestionsConfig   `mapstructure:"suggestions"`
 	MDBList       MDBListConfig       `mapstructure:"mdblist"`
 	Radarr        RadarrConfig        `mapstructure:"radarr"`
 	Sonarr        SonarrConfig        `mapstructure:"sonarr"`
@@ -103,6 +105,18 @@ type TMDBConfig struct {
 	Language          string  `mapstructure:"language"`
 	Enabled           bool    `mapstructure:"enabled"`
 	RequestsPerSecond float64 `mapstructure:"requests_per_second"`
+	// RatingsBackfillMaxTitles caps how many titles the TMDB ratings backfill
+	// of `stalkeer process` looks up per run.
+	RatingsBackfillMaxTitles int `mapstructure:"ratings_backfill_max_titles"`
+	// RatingsBackfillBudget caps how long that step may run.
+	RatingsBackfillBudget time.Duration `mapstructure:"ratings_backfill_budget"`
+}
+
+// SuggestionsConfig holds the settings of the Suggestions page.
+type SuggestionsConfig struct {
+	// MaxResults is the number of best-ranked titles the suggestions API
+	// exposes, after ranking and the Radarr/Sonarr library exclusion.
+	MaxResults int `mapstructure:"max_results"`
 }
 
 // MDBListConfig holds MDBList API settings (optional, enables Rotten Tomatoes scores)
@@ -248,6 +262,9 @@ func Load() error {
 	viper.BindEnv("tmdb.language")
 	viper.BindEnv("tmdb.enabled")
 	viper.BindEnv("tmdb.requests_per_second")
+	bindEnvWithAlternatives("tmdb.ratings_backfill_max_titles")
+	bindEnvWithAlternatives("tmdb.ratings_backfill_budget")
+	bindEnvWithAlternatives("suggestions.max_results")
 
 	bindEnvWithAlternatives("mdblist.api_key", "MDBLIST_API_KEY")
 
@@ -383,6 +400,9 @@ func setDefaults() {
 	viper.SetDefault("tmdb.enabled", true)
 	viper.SetDefault("tmdb.language", "en-US")
 	viper.SetDefault("tmdb.requests_per_second", 4.0)
+	viper.SetDefault("tmdb.ratings_backfill_max_titles", 2000)
+	viper.SetDefault("tmdb.ratings_backfill_budget", 10*time.Minute)
+	viper.SetDefault("suggestions.max_results", 100)
 
 	// MDBList defaults (empty key = Rotten Tomatoes data not configured)
 	viper.SetDefault("mdblist.api_key", "")

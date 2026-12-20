@@ -31,6 +31,8 @@ type Server struct {
 	downloader      *downloader.Downloader
 	metricsRegistry *prometheus.Registry
 	ratings         *ratings.Service
+	// library snapshots the Radarr and Sonarr libraries for the suggestions.
+	library *arrLibCache
 }
 
 // newServiceBreaker builds a circuit breaker for a Radarr/Sonarr client with
@@ -87,6 +89,7 @@ func NewServer() *Server {
 			cfg.Downloads.MinFileSizeMB,
 		),
 		metricsRegistry: metricsRegistry,
+		library:         newArrLibCache(),
 	}
 
 	// Ratings read the TMDB client through the server so a nil client (TMDB
@@ -183,6 +186,9 @@ func (s *Server) setupRoutes() {
 			items.POST("/:id/force-download", s.forceDownloadItem)
 			items.GET("/:id/ratings", s.getItemRatings)
 		}
+
+		// Suggestions: well-rated, not yet owned titles (stored data only)
+		v1.GET("/suggestions", s.listSuggestions)
 
 		// Movies endpoints
 		movies := v1.Group("/movies")

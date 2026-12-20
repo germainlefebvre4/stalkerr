@@ -24,6 +24,46 @@ type DownloadsListResponse struct {
 	CancelledHidden int64 `json:"cancelled_hidden"`
 }
 
+// SuggestionEntry is one suggested title of GET /api/v1/suggestions: the
+// representative playlist item of the title (its most recently created
+// `processed` line, in the usual item shape so a client can open the existing
+// item details from it) with the TMDB score that ranks it.
+type SuggestionEntry struct {
+	Item      ItemResponse `json:"item"`
+	MediaType string       `json:"media_type"`
+	TMDBID    int          `json:"tmdb_id"`
+	// Score is the TMDB user score as an integer percentage (0-100).
+	Score int `json:"score"`
+	// Votes is the number of TMDB votes behind Score.
+	Votes int `json:"votes"`
+	// WeightedRating is the vote-weighted rating (0-10 scale) the list is
+	// ordered by.
+	WeightedRating float64 `json:"weighted_rating"`
+}
+
+// SuggestionsCoverage tells how complete the ranking is: how many eligible
+// titles of the requested media type have a stored TMDB score, out of how many
+// are eligible. It does not depend on pagination, on `recent`, on the maximum
+// size of the ranking nor on the Radarr/Sonarr exclusion.
+type SuggestionsCoverage struct {
+	Scored   int `json:"scored"`
+	Eligible int `json:"eligible"`
+}
+
+// SuggestionsLibrary reports, per service, whether its library was used to
+// exclude titles already held: "applied", "not_configured" or "unavailable".
+type SuggestionsLibrary struct {
+	Radarr string `json:"radarr"`
+	Sonarr string `json:"sonarr"`
+}
+
+// SuggestionsResponse is the paginated response of GET /api/v1/suggestions.
+type SuggestionsResponse struct {
+	PaginatedResponse
+	Coverage SuggestionsCoverage `json:"coverage"`
+	Library  SuggestionsLibrary  `json:"library"`
+}
+
 // ItemResponse represents a processed line response
 type ItemResponse struct {
 	ID              uint                   `json:"id"`

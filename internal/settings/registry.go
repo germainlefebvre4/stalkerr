@@ -249,6 +249,12 @@ var excludedKeys = map[string]string{
 	// for override so the new UI steers users to the non-deprecated fields
 	// instead of encouraging continued use of the legacy one.
 	"logging.level": "deprecated, superseded by logging.app.level / logging.database.level",
+	// Bounds of the TMDB ratings backfill run by `stalkeer process`: a batch
+	// job concern read from config.yml/env only (no UI setting by design).
+	"tmdb.ratings_backfill_max_titles": "process-job bound, file/env only",
+	"tmdb.ratings_backfill_budget":     "process-job bound, file/env only",
+	// Size of the Suggestions ranking exposed by the API: file/env only.
+	"suggestions.max_results": "suggestions list size, file/env only",
 }
 
 // IsExcludedKey reports whether key is a known scalar field intentionally

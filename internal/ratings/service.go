@@ -18,6 +18,7 @@
 package ratings
 
 import (
+	"errors"
 	"fmt"
 	"time"
 
@@ -142,47 +143,94 @@ func (s *Service) tmdbPart(db *gorm.DB, mediaType string, tmdbID int, row *model
 		return scoreOf(row.TMDBScore, row.TMDBVotes)
 	}
 
-	v, _, _ := s.group.Do(fmt.Sprintf("tmdb:%s:%d", mediaType, tmdbID), func() (interface{}, error) {
+	v, err, _ := s.group.Do(tmdbKey(mediaType, tmdbID), func() (interface{}, error) {
 		// A concurrent caller may have refreshed the row since we read it.
 		if db != nil {
 			if cur := loadRow(db, mediaType, tmdbID); cur != nil && s.fresh(cur.TMDBFetchedAt) {
 				return scoreOf(cur.TMDBScore, cur.TMDBVotes), nil
 			}
 		}
-
-		var average float64
-		var votes int
-		var err error
-		if mediaType == models.MediaTypeMovie {
-			var d *tmdb.MovieDetails
-			if d, err = src.GetMovieDetails(tmdbID); err == nil {
-				average, votes = d.VoteAverage, d.VoteCount
-			}
-		} else {
-			var d *tmdb.TVShowDetails
-			if d, err = src.GetTVShowDetails(tmdbID); err == nil {
-				average, votes = d.VoteAverage, d.VoteCount
-			}
-		}
-		if err != nil {
-			logger.AppLogger().WithFields(map[string]interface{}{
-				"media_type": mediaType, "tmdb_id": tmdbID, "error": err.Error(),
-			}).Debug("ratings: TMDB lookup failed")
-			return (*Score)(nil), err
-		}
-
-		var score *Score
-		if percent, ok := tmdb.UserScorePercent(average, votes); ok {
-			v := votes
-			score = &Score{Percent: percent, Votes: &v}
-		}
-		if db != nil {
-			s.persistTMDB(db, mediaType, tmdbID, score)
-		}
-		return score, nil
+		return s.fetchTMDB(db, src, mediaType, tmdbID)
 	})
-	score, _ := v.(*Score)
+	if err != nil {
+		return nil
+	}
+	score, ok := v.(*Score)
+	if !ok {
+		return nil
+	}
 	return score
+}
+
+// ErrTMDBUnavailable is returned by RefreshTMDB when TMDB is disabled or has
+// no API key.
+var ErrTMDBUnavailable = errors.New("ratings: TMDB is not available")
+
+// RefreshTMDB fetches the TMDB score of a movie (models.MediaTypeMovie) or a
+// TV show (models.MediaTypeTV) and stores it in the ratings cache, whatever
+// the age of the cached value. It touches TMDB only: MDBList is never queried,
+// its credential is never read and the Rotten Tomatoes columns of the row are
+// left as they are.
+//
+// It returns the stored score, nil when TMDB holds no usable votes (that
+// outcome is cached as "no data"), or an error when the lookup failed (nothing
+// is stored then). It shares the singleflight key of the lazy lookup, so a
+// concurrent Get of the same title collapses into one TMDB request.
+func (s *Service) RefreshTMDB(mediaType string, tmdbID int) (*Score, error) {
+	src := s.tmdbSource()
+	if src == nil {
+		return nil, ErrTMDBUnavailable
+	}
+	db := database.Get()
+	v, err, _ := s.group.Do(tmdbKey(mediaType, tmdbID), func() (interface{}, error) {
+		return s.fetchTMDB(db, src, mediaType, tmdbID)
+	})
+	if err != nil {
+		return nil, err
+	}
+	score, _ := v.(*Score)
+	return score, nil
+}
+
+// fetchTMDB looks one title up on TMDB, converts the answer to the stored
+// percentage (zero votes means no score) and persists it. It is the single
+// implementation shared by the lazy per-item path and the batch refresh, so
+// conversion and storage cannot diverge. A failure stores nothing.
+func (s *Service) fetchTMDB(db *gorm.DB, src TMDBSource, mediaType string, tmdbID int) (interface{}, error) {
+	var average float64
+	var votes int
+	var err error
+	if mediaType == models.MediaTypeMovie {
+		var d *tmdb.MovieDetails
+		if d, err = src.GetMovieDetails(tmdbID); err == nil {
+			average, votes = d.VoteAverage, d.VoteCount
+		}
+	} else {
+		var d *tmdb.TVShowDetails
+		if d, err = src.GetTVShowDetails(tmdbID); err == nil {
+			average, votes = d.VoteAverage, d.VoteCount
+		}
+	}
+	if err != nil {
+		logger.AppLogger().WithFields(map[string]interface{}{
+			"media_type": mediaType, "tmdb_id": tmdbID, "error": err.Error(),
+		}).Debug("ratings: TMDB lookup failed")
+		return (*Score)(nil), err
+	}
+
+	var score *Score
+	if percent, ok := tmdb.UserScorePercent(average, votes); ok {
+		v := votes
+		score = &Score{Percent: percent, Votes: &v}
+	}
+	if db != nil {
+		s.persistTMDB(db, mediaType, tmdbID, score)
+	}
+	return score, nil
+}
+
+func tmdbKey(mediaType string, tmdbID int) string {
+	return fmt.Sprintf("tmdb:%s:%d", mediaType, tmdbID)
 }
 
 func (s *Service) persistTMDB(db *gorm.DB, mediaType string, tmdbID int, score *Score) {
