@@ -187,7 +187,7 @@ func (s *Server) setupRoutes() {
 			items.GET("/:id/ratings", s.getItemRatings)
 		}
 
-		// Suggestions: well-rated, not yet owned titles (stored data only)
+		// Suggestions: well-rated, not yet owned titles (stored scores; Radarr/Sonarr read-only snapshot)
 		v1.GET("/suggestions", s.listSuggestions)
 
 		// Movies endpoints

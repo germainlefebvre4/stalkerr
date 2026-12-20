@@ -134,7 +134,9 @@ func priors(titles []rankedTitle) (c, m float64) {
 
 // listSuggestions serves GET /api/v1/suggestions: well-rated titles that are
 // processed but not owned, best weighted TMDB rating first. It reads stored
-// data only: no TMDB or MDBList request, no write, no scoring job.
+// data and, through a short-lived snapshot, the Radarr and Sonarr libraries to
+// leave out titles they already hold. It never calls TMDB or MDBList, writes
+// nothing and starts no scoring job.
 func (s *Server) listSuggestions(c *gin.Context) {
 	mediaType, recentOnly, ok := parseSuggestionFilters(c)
 	if !ok {

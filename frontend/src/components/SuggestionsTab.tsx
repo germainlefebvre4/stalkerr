@@ -9,6 +9,12 @@ import { SuggestionCard } from './SuggestionCard';
 
 const TYPE_OPTIONS: SuggestionType[] = ['all', 'movie', 'tv'];
 
+/** Libraries consulted by the API, with the media types each one can hold. */
+const LIBRARY_SERVICES: { key: 'radarr' | 'sonarr'; name: string; types: SuggestionType[] }[] = [
+  { key: 'radarr', name: 'Radarr', types: ['all', 'movie'] },
+  { key: 'sonarr', name: 'Sonarr', types: ['all', 'tv'] },
+];
+
 function cardKey(entry: SuggestionEntry): string {
   return `${entry.media_type}:${entry.tmdb_id}`;
 }
@@ -40,11 +46,11 @@ function SuggestionsPanel() {
     && coverage !== null && coverage.scored === 0 && coverage.eligible > 0;
   const emptyForType = !loading && !error && total === 0 && zone.length === 0 && !scoresPending;
   const showCoverageHint = coverage !== null && coverage.scored < coverage.eligible;
-  // Only a configured service that could not be read warrants a notice.
-  const unavailableServices = [
-    library?.radarr === 'unavailable' ? 'Radarr' : null,
-    library?.sonarr === 'unavailable' ? 'Sonarr' : null,
-  ].filter((name): name is string => name !== null);
+  // Only a configured service that could not be read, and that can hold titles
+  // of the selected type, warrants a notice.
+  const unavailableServices = LIBRARY_SERVICES
+    .filter(service => service.types.includes(type) && library?.[service.key] === 'unavailable')
+    .map(service => service.name);
 
   return (
     <>

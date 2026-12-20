@@ -301,6 +301,36 @@ describe('SuggestionsTab library notice', () => {
   });
 });
 
+describe('SuggestionsTab library notice per media type', () => {
+  const withLibrary = (library: { radarr: 'applied' | 'unavailable'; sonarr: 'applied' | 'unavailable' }) =>
+    suggestionsPage([entryWithId(2, 'Classic Movie')], { library });
+
+  it('ignores an unavailable Sonarr when movies are selected', async () => {
+    localStorage.setItem(SUGGESTIONS_TYPE_STORAGE_KEY, 'movie');
+    mockResponses(suggestionsPage([]), withLibrary({ radarr: 'applied', sonarr: 'unavailable' }));
+    renderTab();
+
+    await screen.findByText('Classic Movie');
+    expect(screen.queryByText(/could not be read/)).not.toBeInTheDocument();
+  });
+
+  it('names Radarr alone when movies are selected and Radarr is unavailable', async () => {
+    localStorage.setItem(SUGGESTIONS_TYPE_STORAGE_KEY, 'movie');
+    mockResponses(suggestionsPage([]), withLibrary({ radarr: 'unavailable', sonarr: 'unavailable' }));
+    renderTab();
+
+    expect(await screen.findByText(/The Radarr library could not be read/)).toBeInTheDocument();
+  });
+
+  it('names Sonarr alone when TV shows are selected and Sonarr is unavailable', async () => {
+    localStorage.setItem(SUGGESTIONS_TYPE_STORAGE_KEY, 'tv');
+    mockResponses(suggestionsPage([]), withLibrary({ radarr: 'unavailable', sonarr: 'unavailable' }));
+    renderTab();
+
+    expect(await screen.findByText(/The Sonarr library could not be read/)).toBeInTheDocument();
+  });
+});
+
 describe('SuggestionsTab bounded list', () => {
   it('offers 5 pages and no further page when the API caps the total at 100', async () => {
     mockResponses(suggestionsPage([]), suggestionsPage([entryWithId(2, 'Classic Movie')], { total: 100, scored: 16000, eligible: 16000 }));
