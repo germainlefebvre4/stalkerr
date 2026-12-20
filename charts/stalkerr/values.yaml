@@ -127,7 +127,28 @@ config:
     enabled: true
     language: "fr-FR,fr;q=0.9,en-US;q=0.5,en;q=0.5"
     requests_per_second: 5
+    # TMDB score pre-fetch run at the end of `stalkeer process` (feeds the Suggestions
+    # page). The step stops at whichever bound is reached first; the backlog resolves
+    # over several runs.
+    ratings_backfill_max_titles: 2000  # Max titles looked up per run
+    ratings_backfill_budget: 10m       # Max time spent per run (Go duration)
     # api_key: injected from secrets
+
+  # Suggestions page: how many of the best-ranked titles it exposes
+  suggestions:
+    max_results: 100  # Titles listed (after excluding what Radarr/Sonarr already hold)
+
+  # Push notifications (optional): alerts an operator of a failed or broken
+  # scheduled run (download, process, m3u-download). A successful run with zero
+  # failures sends nothing.
+  notifications:
+    enabled: false
+    ntfy:
+      enabled: false
+      server_url: https://ntfy.sh
+      topic: ""
+      # auth_token: injected from secrets (secrets.ntfyAuthToken), only needed for a
+      # protected/private ntfy topic
   
   # Radarr integration
   radarr:
@@ -176,6 +197,9 @@ config:
     # Minimum size (MB) a downloaded file must reach to count as a successful
     # transfer; smaller transfers (e.g. a dead source link) are retried then failed
     min_file_size_mb: 1
+    # Chance (0-1) of drawing an already-downloaded/upgrade candidate over new content
+    # on a given draw of the unified `download` command
+    force_tier_probability: 0.1
 
 # Secrets configuration (sensitive values)
 secrets:
@@ -190,6 +214,10 @@ secrets:
   # (https://mdblist.com, free tier). Without it only the TMDB score is shown.
   # With existingSecret, add a `mdblist-api-key` entry to that secret instead.
   mdblistApiKey: ""
+  # Optional: ntfy access token, only for a protected/private topic
+  # (config.notifications.ntfy). With existingSecret, add a `ntfy-auth-token`
+  # entry to that secret instead.
+  ntfyAuthToken: ""
   radarrApiKey: ""      # Required
   sonarrApiKey: ""      # Required
 

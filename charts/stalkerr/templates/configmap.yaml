@@ -92,8 +92,25 @@ data:
       enabled: {{ .Values.config.tmdb.enabled }}
       language: {{ .Values.config.tmdb.language | quote }}
       requests_per_second: {{ .Values.config.tmdb.requests_per_second }}
+      ratings_backfill_max_titles: {{ .Values.config.tmdb.ratings_backfill_max_titles }}
+      ratings_backfill_budget: {{ .Values.config.tmdb.ratings_backfill_budget | quote }}
       # api_key: injected via STALKERR_TMDB_API_KEY env var
     
+    # Suggestions page
+    suggestions:
+      max_results: {{ .Values.config.suggestions.max_results }}
+
+    # MDBList integration: api_key injected via MDBLIST_API_KEY env var
+
+    # Push notifications
+    notifications:
+      enabled: {{ .Values.config.notifications.enabled }}
+      ntfy:
+        enabled: {{ .Values.config.notifications.ntfy.enabled }}
+        server_url: {{ .Values.config.notifications.ntfy.server_url | quote }}
+        topic: {{ .Values.config.notifications.ntfy.topic | quote }}
+        # auth_token: injected via STALKEER_NOTIFICATIONS_NTFY_AUTH_TOKEN env var
+
     # Radarr integration
     radarr:
       enabled: {{ .Values.config.radarr.enabled }}
@@ -134,3 +151,4 @@ data:
       lock_timeout_minutes: {{ .Values.config.downloads.lock_timeout_minutes }}
       max_retry_attempts: {{ .Values.config.downloads.max_retry_attempts }}
       min_file_size_mb: {{ .Values.config.downloads.min_file_size_mb }}
+      force_tier_probability: {{ .Values.config.downloads.force_tier_probability }}

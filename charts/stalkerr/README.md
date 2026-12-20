@@ -69,6 +69,8 @@ secrets:
   sonarrApiKey: "your-sonarr-api-key"
   # optional, enables Rotten Tomatoes scores (MDBList):
   # mdblistApiKey: "your-mdblist-api-key"
+  # optional, ntfy token for a protected notification topic:
+  # ntfyAuthToken: "your-ntfy-token"
 
 # M3U Sources (required, non-empty list)
 config:
@@ -199,6 +201,7 @@ Required keys in existing secret:
 
 Optional key in the existing secret:
 - `mdblist-api-key` — MDBList API key enabling the Rotten Tomatoes scores in the track details panel (exposed to the API as `MDBLIST_API_KEY`; without it only the TMDB score is shown)
+- `ntfy-auth-token` — ntfy access token for a protected notification topic (exposed as `STALKEER_NOTIFICATIONS_NTFY_AUTH_TOKEN`; only needed if `config.notifications.ntfy` targets a private topic)
 
 #### 4. Cross-Namespace Service Discovery
 
@@ -257,11 +260,18 @@ The Helm chart maintains **1:1 compatibility** with Docker Compose `config.yml` 
 | `downloads.max_parallel` | `config.downloads.max_parallel` |
 | `downloads.resume_enabled` | `config.downloads.resume_enabled` |
 | `downloads.progress_interval_mb` | `config.downloads.progress_interval_mb` |
+| `downloads.min_file_size_mb` | `config.downloads.min_file_size_mb` |
 | `logging.format` | `config.logging.format` |
 | `logging.app.level` | `config.logging.app.level` |
 | `logging.database.level` | `config.logging.database.level` |
 | `tmdb.language` | `config.tmdb.language` |
 | `tmdb.requests_per_second` | `config.tmdb.requests_per_second` |
+| `tmdb.ratings_backfill_max_titles` | `config.tmdb.ratings_backfill_max_titles` |
+| `tmdb.ratings_backfill_budget` | `config.tmdb.ratings_backfill_budget` |
+| `suggestions.max_results` | `config.suggestions.max_results` |
+| `notifications.enabled` | `config.notifications.enabled` |
+| `notifications.ntfy.enabled` / `server_url` / `topic` | `config.notifications.ntfy.*` |
+| `downloads.force_tier_probability` | `config.downloads.force_tier_probability` |
 | `radarr.url` | `config.radarr.url` |
 | `radarr.sync_interval` | `config.radarr.sync_interval` |
 | `radarr.quality_profile_id` | `config.radarr.quality_profile_id` |

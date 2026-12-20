@@ -81,6 +81,7 @@ spec:
             # Convenience: provide full DATABASE_URL
             - name: DATABASE_URL
               value: {{ include "stalkerr.databaseUrl" . | quote }}
+            {{- include "stalkerr.ntfyEnv" . | nindent 12 }}
           {{- with .Values.server.livenessProbe }}
           livenessProbe:
             {{- toYaml . | nindent 12 }}
