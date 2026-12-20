@@ -238,3 +238,63 @@ describe('api.getItemRatings', () => {
     await expect(api.getItemRatings(7)).rejects.toMatchObject({ code: 'not_matched' });
   });
 });
+
+describe('api.getSuggestions', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  const page = {
+    data: [],
+    total: 0,
+    limit: 20,
+    offset: 0,
+    total_pages: 0,
+    coverage: { scored: 0, eligible: 0 },
+  };
+
+  function stubFetch() {
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => page });
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  }
+
+  it.each([
+    [{}, '/api/v1/suggestions?type=all&recent=false&limit=20&offset=0'],
+    [{ type: 'movie' as const }, '/api/v1/suggestions?type=movie&recent=false&limit=20&offset=0'],
+    [{ type: 'tv' as const }, '/api/v1/suggestions?type=tv&recent=false&limit=20&offset=0'],
+    [{ type: 'all' as const, recent: true, limit: 12 }, '/api/v1/suggestions?type=all&recent=true&limit=12&offset=0'],
+    [{ type: 'movie' as const, recent: true, limit: 12 }, '/api/v1/suggestions?type=movie&recent=true&limit=12&offset=0'],
+    [{ type: 'tv' as const, recent: true, limit: 12 }, '/api/v1/suggestions?type=tv&recent=true&limit=12&offset=0'],
+    [{ type: 'tv' as const, limit: 20, offset: 40 }, '/api/v1/suggestions?type=tv&recent=false&limit=20&offset=40'],
+  ])('builds the query string for %j', async (options, expectedUrl) => {
+    const fetchMock = stubFetch();
+
+    await api.getSuggestions(options);
+
+    expect(fetchMock.mock.calls[0][0]).toBe(expectedUrl);
+  });
+
+  it('forwards the abort signal and parses the response', async () => {
+    const fetchMock = stubFetch();
+    const controller = new AbortController();
+
+    const result = await api.getSuggestions({}, controller.signal);
+
+    expect(fetchMock.mock.calls[0][1]).toEqual({ signal: controller.signal });
+    expect(result).toEqual(page);
+  });
+
+  it('throws an ApiError carrying the server error code', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: false,
+        statusText: 'Bad Request',
+        json: async () => ({ error: 'invalid_type', message: 'invalid type: anime' }),
+      })
+    );
+
+    await expect(api.getSuggestions({})).rejects.toMatchObject({ code: 'invalid_type' });
+  });
+});

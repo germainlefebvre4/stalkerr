@@ -1,0 +1,42 @@
+{
+  "heading": "Suggestions",
+  "subtitle": "Titres bien notés que vous n'avez pas encore, classés selon leur note TMDB et leur nombre de votes",
+  "refresh": "Actualiser ↻",
+  "typeSelector": {
+    "label": "Type de média",
+    "all": "Tous",
+    "movie": "Films",
+    "tv": "Séries"
+  },
+  "recent": {
+    "heading": "Récemment traités",
+    "subtitle": "Titres les mieux notés arrivés ces 7 derniers jours"
+  },
+  "list": {
+    "heading": "Les mieux notés"
+  },
+  "card": {
+    "movie": "Film",
+    "tv": "Série",
+    "score": "{{score}} %",
+    "votes_one": "{{formattedCount}} vote",
+    "votes_other": "{{formattedCount}} votes"
+  },
+  "coverage": {
+    "hint": "{{scored}} titres sur {{eligible}} sont notés. Le classement est partiel tant que les notes restantes ne sont pas calculées pendant le traitement."
+  },
+  "states": {
+    "loading": "Chargement des suggestions...",
+    "scoresPendingTitle": "Notes pas encore calculées",
+    "scoresPendingBody": "Les notes TMDB sont calculées pendant le traitement et ne sont pas encore disponibles. Les suggestions apparaîtront après le prochain traitement.",
+    "emptyTitle": "Aucune suggestion pour ce type",
+    "emptyBody": "Aucun titre noté de ce type n'attend d'être téléchargé.",
+    "errorTitle": "Impossible de charger les suggestions",
+    "errorBody": "Une erreur est survenue lors de la communication avec le serveur.",
+    "retry": "Réessayer"
+  },
+  "library": {
+    "unavailable_one": "La bibliothèque {{services}} n'a pas pu être lue. Les titres qu'elle contient déjà peuvent apparaître dans cette liste.",
+    "unavailable_other": "Les bibliothèques {{services}} n'ont pas pu être lues. Les titres qu'elles contiennent déjà peuvent apparaître dans cette liste."
+  }
+}
