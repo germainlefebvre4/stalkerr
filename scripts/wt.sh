@@ -1,8 +1,19 @@
 #!/usr/bin/env bash
 # wt.sh - isolated Stalkeer dev instance per git worktree (Postgres + API + Vite).
 #
-# Usage: scripts/wt.sh <up|down|status|logs|plan>
-#   (normally invoked through `make wt-up | wt-down | wt-status | wt-logs`)
+# Usage: scripts/wt.sh <command>
+#   up                    create + start the instance (DB, API, frontend), detached
+#   down                  stop everything and DESTROY the database and its data
+#   stop                  stop API, frontend and database but KEEP the data
+#   start                 resume a stopped instance (also restarts dead components)
+#   restart [api|front|all]  restart components in place; the database is untouched
+#   status                URLs, ports and health (+ the next useful command)
+#   logs [api|front|db|all]  show (and follow) logs
+#   seed                  empty the seeded tables and replay scripts/seed-test-data.sql
+#   psql [psql args...]   open psql in the instance database (WT_SQL=... runs one query)
+#   open                  open the frontend in the default browser
+#   plan                  resolve identity and ports, start nothing
+#   (normally invoked through the `make wt-*` targets)
 #
 # Environment (set by the Makefile, see `## wt-up` help):
 #   WT_API_PIN         pinned API port (unset/empty => dynamic)
@@ -187,9 +198,42 @@ kill_instance_processes() {
   [ -n "$pids" ]
 }
 
+# group_pids <pgid>: pids of that process group carrying this instance's marker.
+group_pids() {
+  local pid
+  for pid in $(marker_pids); do
+    [ "$(ps -o pgid= -p "$pid" 2>/dev/null | tr -d ' ')" = "$1" ] && printf '%s\n' "$pid"
+  done
+}
+
+# stop_group <pgid>: stop ONE component (SIGTERM, then SIGKILL) without touching the rest.
+# A group none of whose processes carries our marker is left alone (PID reuse guard).
+stop_group() {
+  local pgid="${1:-}" i
+  [ -n "$pgid" ] || return 0
+  [ -n "$(group_pids "$pgid")" ] || return 0
+  kill -TERM -- "-$pgid" 2>/dev/null || true
+  for ((i = 0; i < 50; i++)); do
+    kill -0 -- "-$pgid" 2>/dev/null || return 0
+    sleep 0.2
+  done
+  kill -KILL -- "-$pgid" 2>/dev/null || true
+}
+
 compose() { docker compose -f "$COMPOSE_FILE" -p "$PROJECT" "$@"; }
 
 db_containers() { compose ps -aq 2>/dev/null; }
+
+db_running() { [ -n "$(compose ps -q --status running postgres 2>/dev/null)" ]; }
+
+# halt_keep: stop every process and the database container, but keep the volume.
+halt_keep() {
+  kill_instance_processes >/dev/null 2>&1
+  compose stop >/dev/null 2>&1 || true
+  state_set API_PGID ""
+  state_set FRONT_PGID ""
+  state_set STOPPED 1
+}
 
 # teardown <keep_logs 0|1> -> returns 0 if something was found/removed
 teardown() {
@@ -240,7 +284,7 @@ print_urls() {
   log "frontend: http://localhost:$(state_get FRONT_PORT)"
   log "API:      http://localhost:$(state_get API_PORT)"
   log "database: 127.0.0.1:$(state_get DB_PORT) (user $DB_USER_WT, db $DB_NAME_WT)"
-  log "data is ephemeral: 'make wt-down' destroys the database and its volume"
+  log "data lives until 'make wt-down' (destroys the database and its volume); 'make wt-stop' keeps it"
 }
 
 # ----------------------------------------------------------------------- up --
@@ -281,20 +325,145 @@ scrub_env() {
   done
 }
 
+# Component helpers shared by up / start / restart. They return non-zero with an
+# explicit message on failure; each caller decides what to clean up.
+
+build_api() {
+  log "building backend..."
+  make --no-print-directory build >"$STATE_DIR/build.log" 2>&1 \
+    || { err "backend build failed (log: $STATE_DIR/build.log)"; return 1; }
+}
+
+start_api() { # api_port db_port [metrics_port]
+  local port="$1" dbp="$2" mport="${3:-}" apid
+  log "starting API on :$port..."
+  (
+    scrub_env
+    [ -n "$mport" ] || unset STALKEER_METRICS_ENABLED
+    export DB_HOST=127.0.0.1 DB_PORT="$dbp" DB_USER="$DB_USER_WT" DB_PASSWORD="$DB_PASSWORD_WT" \
+      DB_NAME="$DB_NAME_WT" DB_SSLMODE=disable API_PORT="$port" WT_INSTANCE="$SLUG"
+    if [ -n "$mport" ]; then export STALKEER_METRICS_ENABLED=true STALKEER_METRICS_PORT="$mport"; fi
+    exec setsid ./bin/stalkeer server >>"$STATE_DIR/api.log" 2>&1
+  ) &
+  apid=$!
+  state_set API_PGID "$apid"
+  wait_http "http://localhost:$port/health" "$apid" "API" "$STATE_DIR/api.log"
+}
+
+start_front() { # front_port api_port
+  local port="$1" api="$2" fpid
+  if [ ! -d frontend/node_modules ]; then
+    log "installing frontend dependencies (npm ci)..."
+    (cd frontend && npm ci) >"$STATE_DIR/npm.log" 2>&1 \
+      || { err "npm ci failed (log: $STATE_DIR/npm.log)"; return 1; }
+  fi
+  log "starting frontend on :$port..."
+  (
+    cd frontend || exit 1
+    scrub_env
+    export API_PORT="$api" FRONTEND_PORT="$port" WT_INSTANCE="$SLUG"
+    exec setsid npm run dev >>"$STATE_DIR/frontend.log" 2>&1
+  ) &
+  fpid=$!
+  state_set FRONT_PGID "$fpid"
+  wait_http "http://localhost:$port/" "$fpid" "frontend" "$STATE_DIR/frontend.log"
+}
+
+# run_seed [reset]: load the seed into the instance database (through its container).
+# The seed is only valid on empty tables; "reset" empties the seeded ones first so it can be replayed.
+run_seed() {
+  log "seeding test data..."
+  {
+    [ "${1:-}" = reset ] && echo "TRUNCATE download_info, processed_lines, movies, tvshows RESTART IDENTITY CASCADE;"
+    cat scripts/seed-test-data.sql
+  } | compose exec -T postgres psql -U "$DB_USER_WT" -d "$DB_NAME_WT" -v ON_ERROR_STOP=1 -q \
+    >"$STATE_DIR/seed.log" 2>&1
+}
+
+# ensure_free_port <API|FRONT> <seed> <other-port>: before (re)starting a component whose
+# recorded port was taken meanwhile, pick another one unless it was pinned.
+ensure_free_port() {
+  local key="$1" seed="$2" other="$3" p pinned
+  p="$(state_get "${key}_PORT")"; pinned="$(state_get "${key}_PINNED")"
+  port_in_use "$p" || return 0
+  if [ "$pinned" = 1 ]; then
+    err "pinned $key port $p is now in use by another process"
+    return 1
+  fi
+  p="$(pick_port "$seed" "$other")" || { err "no free port for the $key"; return 1; }
+  log "$key port was taken, using :$p instead"
+  state_set "${key}_PORT" "$p"
+}
+
+FRONT_STALE=0 # set when the API port changed: the frontend proxy must be restarted too
+
+# do_api / do_front: (re)start one component in place from the recorded state.
+do_api() {
+  local old new
+  old="$(state_get API_PORT)"
+  stop_group "$(state_get API_PGID)"; state_set API_PGID ""
+  ensure_free_port API api "$(state_get FRONT_PORT)" || return 1
+  new="$(state_get API_PORT)"
+  [ "$new" = "$old" ] || FRONT_STALE=1
+  build_api || return 1
+  start_api "$new" "$(state_get DB_PORT)" "$(state_get METRICS_PORT)" || { err "API failed to start"; return 1; }
+}
+
+do_front() {
+  stop_group "$(state_get FRONT_PGID)"; state_set FRONT_PGID ""
+  ensure_free_port FRONT front "$(state_get API_PORT)" || return 1
+  start_front "$(state_get FRONT_PORT)" "$(state_get API_PORT)" || { err "frontend failed to start"; return 1; }
+}
+
+# require_instance [running]: exit with a hint unless this worktree has an instance
+# (with "running": one that is not stopped and whose database is up).
+require_instance() {
+  if [ ! -f "$STATE_FILE" ]; then
+    err "no instance for this worktree; run 'make wt-up'"
+    exit 1
+  fi
+  [ "${1:-}" = running ] || return 0
+  if [ "$(state_get STOPPED)" = 1 ]; then
+    err "the instance is stopped; run 'make wt-start' to resume it (data kept)"
+    exit 1
+  fi
+  if ! db_running; then
+    err "the database container is not running; run 'make wt-start'"
+    exit 1
+  fi
+}
+
+# pins_match: 0 if the pins given on the command line agree with the recorded ports.
+# Exits 1 on conflicting frontend pins.
+pins_match() {
+  local f_pin
+  f_pin="${WT_FRONT_PIN:-${WT_FRONT_ALIAS_PIN:-}}"
+  if [ -n "${WT_FRONT_PIN:-}" ] && [ -n "${WT_FRONT_ALIAS_PIN:-}" ] && [ "$WT_FRONT_PIN" != "$WT_FRONT_ALIAS_PIN" ]; then
+    err "conflicting frontend ports: FRONTEND_PORT=$WT_FRONT_PIN and FRONT_PORT=$WT_FRONT_ALIAS_PIN (use only one)"
+    exit 1
+  fi
+  [ -n "${WT_API_PIN:-}" ] && [ "$WT_API_PIN" != "$(state_get API_PORT)" ] && return 1
+  [ -n "$f_pin" ] && [ "$f_pin" != "$(state_get FRONT_PORT)" ] && return 1
+  return 0
+}
+
 cmd_up() {
   check_prereqs || exit 1
 
-  # Idempotency (D9)
-  if instance_running; then
-    local differs=0 f_pin
-    f_pin="${WT_FRONT_PIN:-${WT_FRONT_ALIAS_PIN:-}}"
-    if [ -n "${WT_FRONT_PIN:-}" ] && [ -n "${WT_FRONT_ALIAS_PIN:-}" ] && [ "$WT_FRONT_PIN" != "$WT_FRONT_ALIAS_PIN" ]; then
-      err "conflicting frontend ports: FRONTEND_PORT=$WT_FRONT_PIN and FRONT_PORT=$WT_FRONT_ALIAS_PIN (use only one)"
+  # A stopped instance (wt-stop) is resumed, never wiped: its data is kept.
+  if [ -f "$STATE_FILE" ] && [ "$(state_get STOPPED)" = 1 ]; then
+    if ! pins_match; then
+      err "a stopped instance exists on different ports; run 'make wt-down' to discard it first"
       exit 1
     fi
-    [ -n "${WT_API_PIN:-}" ] && [ "$WT_API_PIN" != "$(state_get API_PORT)" ] && differs=1
-    [ -n "$f_pin" ] && [ "$f_pin" != "$(state_get FRONT_PORT)" ] && differs=1
-    if [ "$differs" = 1 ]; then
+    log "resuming the stopped instance (data kept)"
+    cmd_start
+    return
+  fi
+
+  # Idempotency (D9)
+  if instance_running; then
+    if ! pins_match; then
       err "an instance is already running on different ports; run 'make wt-down' first"
       print_urls
       exit 1
@@ -323,6 +492,7 @@ cmd_up() {
   state_set FRONT_PORT "$FRONT_PORT_R"
   state_set API_PINNED "$API_PINNED"
   state_set FRONT_PINNED "$FRONT_PINNED"
+  state_set STOPPED 0
   [ -n "$METRICS_PORT_R" ] && state_set METRICS_PORT "$METRICS_PORT_R"
 
   # 1. Database
@@ -336,53 +506,18 @@ cmd_up() {
   state_set DB_HEALTHY 1
 
   # 2. Backend
-  log "building backend..."
-  make --no-print-directory build >"$STATE_DIR/build.log" 2>&1 \
-    || fail_up "backend build failed (log: $STATE_DIR/build.log)"
-
-  log "starting API on :$API_PORT_R..."
-  local apid
-  (
-    scrub_env
-    export DB_HOST=127.0.0.1 DB_PORT="$dbp" DB_USER="$DB_USER_WT" DB_PASSWORD="$DB_PASSWORD_WT" \
-      DB_NAME="$DB_NAME_WT" DB_SSLMODE=disable API_PORT="$API_PORT_R" WT_INSTANCE="$SLUG"
-    if [ -n "$METRICS_PORT_R" ]; then export STALKEER_METRICS_ENABLED=true STALKEER_METRICS_PORT="$METRICS_PORT_R"; fi
-    exec setsid ./bin/stalkeer server >>"$STATE_DIR/api.log" 2>&1
-  ) &
-  apid=$!
-  state_set API_PGID "$apid"
-  wait_http "http://localhost:$API_PORT_R/health" "$apid" "API" "$STATE_DIR/api.log" \
-    || fail_up "API failed to start"
+  build_api || fail_up "backend build failed"
+  start_api "$API_PORT_R" "$dbp" "$METRICS_PORT_R" || fail_up "API failed to start"
 
   # 3. Seed
   if [ "${WT_SEED:-1}" != "0" ]; then
-    log "seeding test data..."
-    if ! compose exec -T postgres psql -U "$DB_USER_WT" -d "$DB_NAME_WT" -v ON_ERROR_STOP=1 -q \
-      <scripts/seed-test-data.sql >"$STATE_DIR/seed.log" 2>&1; then
-      fail_up "seeding failed (log: $STATE_DIR/seed.log); retry with WT_SEED=0 to skip it"
-    fi
+    run_seed || fail_up "seeding failed (log: $STATE_DIR/seed.log); retry with WT_SEED=0 to skip it"
   else
     log "seeding skipped (WT_SEED=0)"
   fi
 
   # 4. Frontend
-  if [ ! -d frontend/node_modules ]; then
-    log "installing frontend dependencies (npm ci)..."
-    (cd frontend && npm ci) >"$STATE_DIR/npm.log" 2>&1 \
-      || fail_up "npm ci failed (log: $STATE_DIR/npm.log)"
-  fi
-  log "starting frontend on :$FRONT_PORT_R..."
-  local fpid
-  (
-    cd frontend || exit 1
-    scrub_env
-    export API_PORT="$API_PORT_R" FRONTEND_PORT="$FRONT_PORT_R" WT_INSTANCE="$SLUG"
-    exec setsid npm run dev >>"$STATE_DIR/frontend.log" 2>&1
-  ) &
-  fpid=$!
-  state_set FRONT_PGID "$fpid"
-  wait_http "http://localhost:$FRONT_PORT_R/" "$fpid" "frontend" "$STATE_DIR/frontend.log" \
-    || fail_up "frontend failed to start"
+  start_front "$FRONT_PORT_R" "$API_PORT_R" || fail_up "frontend failed to start"
 
   trap - INT TERM
   STARTED=0
@@ -390,6 +525,77 @@ cmd_up() {
   print_urls
   [ -n "$METRICS_PORT_R" ] && log "metrics:  http://localhost:$METRICS_PORT_R/metrics"
   return 0
+}
+
+# -------------------------------------------------------------- stop / start --
+
+cmd_stop() {
+  if [ ! -f "$STATE_FILE" ]; then
+    if [ -z "$(db_containers)" ] && [ -z "$(marker_pids)" ]; then
+      log "nothing running for this worktree"
+      return 0
+    fi
+    err "instance state (.wt/) is missing; use 'make wt-down' to clean up"
+    exit 1
+  fi
+  halt_keep
+  log "instance stopped, data kept ($PROJECT)"
+  log "'make wt-start' resumes it, 'make wt-down' destroys it"
+}
+
+cmd_start() {
+  require_instance
+  check_prereqs || exit 1
+  trap 'err "interrupted"; halt_keep; exit 130' INT TERM
+  fail_start() { err "$1"; err "stopping; data and logs kept in $STATE_DIR/"; halt_keep; trap - INT TERM; exit 1; }
+
+  # The Docker-assigned host port may change when the container is restarted.
+  local old_dbp dbp
+  old_dbp="$(state_get DB_PORT)"
+  log "starting PostgreSQL ($PROJECT)..."
+  WT_PATH="$ROOT" compose up -d --wait --wait-timeout "$READY_TIMEOUT" >>"$STATE_DIR/db.log" 2>&1 \
+    || fail_start "PostgreSQL failed to become healthy (log: $STATE_DIR/db.log)"
+  dbp="$(db_port)"
+  [ -n "$dbp" ] || fail_start "could not read the PostgreSQL host port"
+  state_set DB_PORT "$dbp"
+
+  local ap fp need_api=0 need_front=0
+  ap="$(state_get API_PORT)"; fp="$(state_get FRONT_PORT)"
+  { alive "$(state_get API_PGID)" && http_ok "http://localhost:$ap/health" && [ "$dbp" = "$old_dbp" ]; } || need_api=1
+  { alive "$(state_get FRONT_PGID)" && http_ok "http://localhost:$fp/"; } || need_front=1
+
+  FRONT_STALE=0
+  [ "$need_api" = 0 ] || do_api || fail_start "could not start the API"
+  [ "$need_front" = 1 ] || [ "$FRONT_STALE" = 1 ] && { do_front || fail_start "could not start the frontend"; }
+
+  trap - INT TERM
+  state_set STOPPED 0
+  if [ "$need_api" = 0 ] && [ "$need_front" = 0 ]; then log "instance already running"; else log "instance ready"; fi
+  print_urls
+}
+
+# ------------------------------------------------------------------ restart --
+
+cmd_restart() {
+  local what="${1:-all}"
+  case "$what" in api|front|frontend|all) ;; *) err "usage: restart [api|front|all]"; exit 2 ;; esac
+  require_instance running
+  check_prereqs || exit 1
+
+  FRONT_STALE=0
+  case "$what" in
+    api|all)
+      do_api || exit 1
+      log "API restarted on :$(state_get API_PORT) (database untouched)"
+      ;;
+  esac
+  case "$what" in
+    front|frontend|all) FRONT_STALE=1 ;;
+  esac
+  if [ "$FRONT_STALE" = 1 ]; then
+    do_front || exit 1
+    log "frontend restarted on :$(state_get FRONT_PORT)"
+  fi
 }
 
 # --------------------------------------------------------------------- down --
@@ -421,32 +627,103 @@ cmd_status() {
   echo "  frontend: http://localhost:${fp:-?}"
   echo "  API:      http://localhost:${ap:-?}"
   echo "  database: 127.0.0.1:${dp:-?}"
-  local r h
-  if [ -n "$(compose ps -q --status running postgres 2>/dev/null)" ]; then r=running; else r=stopped; fi
+  local r h db_up=0 api_up=0 front_up=0
+  if db_running; then r=running; db_up=1; else r=stopped; fi
   if compose exec -T postgres pg_isready -U "$DB_USER_WT" -d "$DB_NAME_WT" >/dev/null 2>&1; then h=healthy; else h=unhealthy; fi
   comp database "$r" "$h"
   if alive "$(state_get API_PGID)"; then r=running; else r=stopped; fi
-  if [ -n "$ap" ] && http_ok "http://localhost:$ap/health"; then h=healthy; else h=unhealthy; fi
+  if [ -n "$ap" ] && http_ok "http://localhost:$ap/health"; then h=healthy; api_up=1; else h=unhealthy; fi
   comp API "$r" "$h"
   if alive "$(state_get FRONT_PGID)"; then r=running; else r=stopped; fi
-  if [ -n "$fp" ] && http_ok "http://localhost:$fp/"; then h=healthy; else h=unhealthy; fi
+  if [ -n "$fp" ] && http_ok "http://localhost:$fp/"; then h=healthy; front_up=1; else h=unhealthy; fi
   comp frontend "$r" "$h"
+
+  # next useful command
+  if [ "$(state_get STOPPED)" = 1 ]; then
+    log "stopped, data kept: 'make wt-start' resumes it, 'make wt-down' destroys it"
+  elif [ "$db_up" = 0 ]; then
+    log "database is down: 'make wt-start' brings the instance back"
+  elif [ "$api_up" = 0 ] && [ "$front_up" = 0 ]; then
+    log "API and frontend are down: 'make wt-restart' (see 'make wt-logs' for why)"
+  elif [ "$api_up" = 0 ]; then
+    log "API is down: 'make wt-restart-api' (see 'make wt-logs-api' for why)"
+  elif [ "$front_up" = 0 ]; then
+    log "frontend is down: 'make wt-restart-front' (see 'make wt-logs-front' for why)"
+  fi
 }
 
 # --------------------------------------------------------------------- logs --
 
 cmd_logs() {
-  local files=() f
-  for f in "$STATE_DIR/api.log" "$STATE_DIR/frontend.log"; do [ -f "$f" ] && files+=("$f"); done
-  if [ ${#files[@]} -eq 0 ]; then
+  local which="${1:-all}" files=() f
+  case "$which" in
+    api) files=("$STATE_DIR/api.log") ;;
+    front|frontend) files=("$STATE_DIR/frontend.log") ;;
+    all) files=("$STATE_DIR/api.log" "$STATE_DIR/frontend.log") ;;
+    db)
+      if [ -z "$(db_containers)" ]; then log "no database for this worktree (no instance started)"; return 0; fi
+      if [ "${WT_FOLLOW:-1}" = "0" ]; then compose logs --tail 100 postgres; else compose logs --tail 100 -f postgres; fi
+      return
+      ;;
+    *) err "usage: logs [api|front|db|all]"; exit 2 ;;
+  esac
+  local existing=()
+  for f in "${files[@]}"; do [ -f "$f" ] && existing+=("$f"); done
+  if [ ${#existing[@]} -eq 0 ]; then
     log "no logs for this worktree (no instance started)"
     return 0
   fi
   if [ "${WT_FOLLOW:-1}" = "0" ]; then
-    tail -n 100 "${files[@]}"
+    tail -n 100 "${existing[@]}"
   else
-    tail -n 100 -F "${files[@]}"
+    tail -n 100 -F "${existing[@]}"
   fi
+}
+
+# --------------------------------------------------------------------- seed --
+
+cmd_seed() {
+  require_instance running
+  if ! http_ok "http://localhost:$(state_get API_PORT)/health"; then
+    err "the API is not healthy (it creates the schema); run 'make wt-restart-api' first"
+    exit 1
+  fi
+  log "resetting the seeded tables (download_info, processed_lines, movies, tvshows + dependents)"
+  if run_seed reset; then
+    log "seed applied"
+  else
+    err "seeding failed (log: $STATE_DIR/seed.log)"
+    exit 1
+  fi
+}
+
+# --------------------------------------------------------------------- psql --
+
+cmd_psql() {
+  require_instance running
+  local t=(-T) args=("$@")
+  if [ -n "${WT_SQL:-}" ]; then
+    args=(-c "$WT_SQL" "$@")
+  elif [ -t 0 ] && [ -t 1 ]; then
+    t=()
+  fi
+  compose exec ${t[@]+"${t[@]}"} postgres psql -U "$DB_USER_WT" -d "$DB_NAME_WT" ${args[@]+"${args[@]}"}
+}
+
+# --------------------------------------------------------------------- open --
+
+cmd_open() {
+  require_instance
+  local fp url
+  fp="$(state_get FRONT_PORT)"
+  url="http://localhost:$fp"
+  if ! http_ok "$url/"; then log "note: the frontend does not answer yet ('make wt-status')"; fi
+  if command -v xdg-open >/dev/null 2>&1; then
+    (xdg-open "$url" >/dev/null 2>&1 &)
+  elif command -v open >/dev/null 2>&1; then
+    open "$url" >/dev/null 2>&1 || true
+  fi
+  log "frontend: $url"
 }
 
 # --------------------------------------------------------------------- plan --
@@ -460,8 +737,14 @@ cmd_plan() {
 case "${1:-}" in
   up) cmd_up ;;
   down) cmd_down ;;
+  stop) cmd_stop ;;
+  start) cmd_start ;;
+  restart) cmd_restart "${2:-all}" ;;
   status) cmd_status ;;
-  logs) cmd_logs ;;
+  logs) cmd_logs "${2:-all}" ;;
+  seed) cmd_seed ;;
+  psql) shift; cmd_psql "$@" ;;
+  open) cmd_open ;;
   plan) cmd_plan ;;
-  *) echo "usage: $0 {up|down|status|logs}" >&2; exit 2 ;;
+  *) echo "usage: $0 {up|down|stop|start|restart [api|front|all]|status|logs [api|front|db|all]|seed|psql|open}" >&2; exit 2 ;;
 esac

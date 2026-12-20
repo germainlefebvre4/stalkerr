@@ -1,6 +1,6 @@
 # Makefile for Stalkerr
 
-.PHONY: all build test clean run lint fmt help front-install front-dev front-build front-lint dev wt-up wt-down wt-status wt-logs
+.PHONY: all build test clean run lint fmt help front-install front-dev front-build front-lint dev wt-up wt-down wt-stop wt-start wt-restart wt-restart-api wt-restart-front wt-status wt-logs wt-logs-api wt-logs-front wt-logs-db wt-seed wt-psql wt-open
 
 # Variables
 BINARY_NAME=stalkeer
@@ -193,13 +193,60 @@ wt-up:
 wt-down:
 	@./scripts/wt.sh down
 
-## wt-status: Show URLs, database port and health of this worktree's instance
+## wt-stop: Stop API, frontend and database of this worktree but KEEP the data (resume with wt-start)
+wt-stop:
+	@./scripts/wt.sh stop
+
+## wt-start: Resume a stopped instance (also restarts dead components); data is kept
+wt-start:
+	@./scripts/wt.sh start
+
+## wt-restart: Rebuild+restart the API and restart the frontend; the database is untouched
+wt-restart:
+	@./scripts/wt.sh restart all
+
+## wt-restart-api: Rebuild and restart only the API (data kept, same ports)
+wt-restart-api:
+	@./scripts/wt.sh restart api
+
+## wt-restart-front: Restart only the frontend dev server (same ports)
+wt-restart-front:
+	@./scripts/wt.sh restart front
+
+## wt-status: Show URLs, database port and health of this worktree's instance (and what to run next)
 wt-status:
 	@./scripts/wt.sh status
 
-## wt-logs: Show (and follow) the API and frontend logs of this worktree's instance
+## wt-logs: Show (and follow) the API and frontend logs of this worktree's instance [WT_FOLLOW=0 to just print]
 wt-logs:
-	@./scripts/wt.sh logs
+	@./scripts/wt.sh logs all
+
+## wt-logs-api: Show (and follow) only the API logs
+wt-logs-api:
+	@./scripts/wt.sh logs api
+
+## wt-logs-front: Show (and follow) only the frontend logs
+wt-logs-front:
+	@./scripts/wt.sh logs front
+
+## wt-logs-db: Show (and follow) the PostgreSQL container logs
+wt-logs-db:
+	@./scripts/wt.sh logs db
+
+## wt-seed: Reset the seeded tables and replay scripts/seed-test-data.sql on the running instance
+wt-seed:
+	@./scripts/wt.sh seed
+
+# `make wt-psql SQL="select count(*) from download_info"` runs one query instead of opening a shell.
+export WT_SQL = $(SQL)
+
+## wt-psql: Open psql in this worktree's database [SQL="query" to run a single query]
+wt-psql:
+	@./scripts/wt.sh psql
+
+## wt-open: Open this worktree's frontend in the default browser
+wt-open:
+	@./scripts/wt.sh open
 
 ## docker-build: Docker build (if needed later)
 docker-build:
