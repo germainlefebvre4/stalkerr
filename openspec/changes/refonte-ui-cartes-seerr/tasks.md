@@ -9,22 +9,22 @@
 
 ## 2. Frontend foundations: tokens, theme, fonts
 
-- [ ] 2.1 Add the bundled sans and mono font packages to `frontend/package.json`, import latin subsets in `src/main.tsx`; verify `npm run build` emits woff2 files in `dist` and the built CSS contains no `fonts.googleapis.com` or other external font URL
-- [ ] 2.2 Rewrite `src/variables.css` with the dark (default) and light value sets under the same token names, adding the surface level 3, `--font-mono`, badge fill/text pairs, six card inks and focus colour (design D1, D2); verify with a script (kept in `frontend/scripts/` or documented in the PR) that every text, badge and status pair listed in the design reaches 4.5:1 in both themes
-- [ ] 2.3 Neutralise glass, gradient and old accent literals in `src/index.css` (`backdrop-filter`, `linear-gradient`, `rgba(99,102,241…)`); verify `grep -nE "backdrop-filter|linear-gradient|rgba\(99, ?102" src/index.css` returns nothing outside intended animations
-- [ ] 2.4 Implement the three-way theme (design D4): pre-paint script in `index.html`, `useTheme` with `'system'` and a `matchMedia` listener, exposing the preference; verify `useTheme` tests cover no stored value → dark, stored `light`/`dark` kept, `system` following OS changes, and that the first paint has `data-theme` set (test reading `document.documentElement.dataset.theme` right after the script)
-- [ ] 2.5 Replace the Apparence light/dark toggle in `ConfigurationPage.tsx` with the Sombre/Clair/Système selector (EN/FR keys); verify `ConfigurationPage.test.tsx` covers selecting each option and persistence
+- [x] 2.1 Add the bundled sans and mono font packages to `frontend/package.json`, import latin subsets in `src/main.tsx`; verify `npm run build` emits woff2 files in `dist` and the built CSS contains no `fonts.googleapis.com` or other external font URL
+- [x] 2.2 Rewrite `src/variables.css` with the dark (default) and light value sets under the same token names, adding the surface level 3, `--font-mono`, badge fill/text pairs, six card inks and focus colour (design D1, D2); verify with a script (kept in `frontend/scripts/` or documented in the PR) that every text, badge and status pair listed in the design reaches 4.5:1 in both themes
+- [x] 2.3 Neutralise glass, gradient and old accent literals in `src/index.css` (`backdrop-filter`, `linear-gradient`, `rgba(99,102,241…)`); verify `grep -nE "backdrop-filter|linear-gradient|rgba\(99, ?102" src/index.css` returns nothing outside intended animations
+- [x] 2.4 Implement the three-way theme (design D4): pre-paint script in `index.html`, `useTheme` with `'system'` and a `matchMedia` listener, exposing the preference; verify `useTheme` tests cover no stored value → dark, stored `light`/`dark` kept, `system` following OS changes, and that the first paint has `data-theme` set (test reading `document.documentElement.dataset.theme` right after the script)
+- [x] 2.5 Replace the Apparence light/dark toggle in `ConfigurationPage.tsx` with the Sombre/Clair/Système selector (EN/FR keys); verify `ConfigurationPage.test.tsx` covers selecting each option and persistence
 - [ ] 2.6 Wire reduced motion for card hover and panel slide (`[data-reduce-motion="true"]` and `prefers-reduced-motion`); verify with a test that enabling the setting removes the transition, and the existing reduce-motion tests pass
-- [ ] 2.7 Run `npm test`, `npm run lint`, `npm run build`; open the app in both themes and confirm every screen is readable (no light-only literal left) — phase exit check
+- [x] 2.7 Run `npm test`, `npm run lint`, `npm run build`; open the app in both themes and confirm every screen is readable (no light-only literal left) — phase exit check
 
 ## 3. Shell: rail, icons, favicon
 
-- [ ] 3.1 Create `Sidebar.tsx` rendered at ≥768px inside the existing `Tabs.Root` (vertical `Tabs.List`, lucide icons, labels, active highlight, API health LED, settings entry, version); verify with a component test that clicking an entry changes the active tab, writes `stalkeer_active_tab`, and the active entry has `aria-current="page"`
-- [ ] 3.2 Reduce `FloatingHeader.tsx` to the mobile title row and move the desktop settings entry to the rail; verify exactly one settings button exists at 1024px and at 480px (update `App.test.tsx`)
-- [ ] 3.3 Replace emoji tab labels and the mobile bottom bar glyphs with lucide icons + labels, keeping the mobile entries unchanged (Home, Playlist, Logs, Downloads; Errors desktop-only); verify by test that no emoji remains in navigation markup and that the mobile bar has no Errors entry
-- [ ] 3.4 Add `useErrorCount` (existing downloads endpoint with the combined problem filter, `limit=1`, total only, ~30 s poll, paused when hidden) and show the badge on the Errors entry; verify with hook tests that the badge shows for a total above 0 and is hidden at 0
-- [ ] 3.5 Implement the shell CSS (rail 232px sticky, mobile unchanged) and replace the emoji favicon with an SVG; verify at 480, 768 and 1280 px that nothing overflows horizontally (screenshots) and the tab icon renders
-- [ ] 3.6 Run `npm test`, `npm run lint`, `npm run build` — phase exit check
+- [x] 3.1 Create `Sidebar.tsx` rendered at ≥768px inside the existing `Tabs.Root` (vertical `Tabs.List`, lucide icons, labels, active highlight, API health LED, settings entry, version); verify with a component test that clicking an entry changes the active tab, writes `stalkeer_active_tab`, and the active entry has `aria-current="page"`
+- [x] 3.2 Reduce `FloatingHeader.tsx` to the mobile title row and move the desktop settings entry to the rail; verify exactly one settings button exists at 1024px and at 480px (update `App.test.tsx`)
+- [x] 3.3 Replace emoji tab labels and the mobile bottom bar glyphs with lucide icons + labels, keeping the mobile entries unchanged (Home, Playlist, Logs, Downloads; Errors desktop-only); verify by test that no emoji remains in navigation markup and that the mobile bar has no Errors entry
+- [x] 3.4 Add `useErrorCount` (existing downloads endpoint with the combined problem filter, `limit=1`, total only, ~30 s poll, paused when hidden) and show the badge on the Errors entry; verify with hook tests that the badge shows for a total above 0 and is hidden at 0
+- [x] 3.5 Implement the shell CSS (rail 232px sticky, mobile unchanged) and replace the emoji favicon with an SVG; verify at 480, 768 and 1280 px that nothing overflows horizontally (screenshots) and the tab icon renders
+- [x] 3.6 Run `npm test`, `npm run lint`, `npm run build` — phase exit check
 
 ## 4. Playlist: cards, controls, day organisation
 

@@ -1,7 +1,11 @@
 {
   "app": {
     "title": "Stalkeer Dashboard",
-    "subtitle": "Control panel, logs, filters, and media reorganization"
+    "subtitle": "Control panel, logs, filters, and media reorganization",
+    "name": "Stalkeer",
+    "navigation": "Main navigation",
+    "errorCount_one": "{{count}} download with a problem",
+    "errorCount_other": "{{count}} downloads with a problem"
   },
   "apiStatus": {
     "online": "Online",

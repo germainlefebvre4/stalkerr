@@ -138,7 +138,7 @@ describe('App settings navigation', () => {
     // Starts on Home.
     expect(screen.getByText('Last Processing Run')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByTitle('Settings'));
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
 
     // Home's tab content is replaced by the Configuration page - distinct
     // from the tabs, per frontend-configuration-page.
@@ -197,7 +197,7 @@ describe('App settings navigation via URL', () => {
 
     expect(screen.getByPlaceholderText('Search by title...')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByTitle('Settings'));
+    fireEvent.click(screen.getByRole('button', { name: 'Settings' }));
     expect(screen.getByText('Appearance')).toBeInTheDocument();
 
     // Switch to a different Configuration-page tab before closing.
@@ -228,85 +228,53 @@ describe('App mobile bottom tab bar', () => {
   });
 });
 
-describe('App Suggestions tab', () => {
-  const emptyPage = {
-    data: [],
-    total: 0,
-    limit: 20,
-    offset: 0,
-    total_pages: 0,
-    coverage: { scored: 0, eligible: 0 },
-  };
-
-  beforeEach(() => {
-    vi.spyOn(api, 'getSuggestions').mockResolvedValue(emptyPage);
-  });
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
+describe('App shell', () => {
   async function renderApp() {
+    let container!: HTMLElement;
     await act(async () => {
-      render(
+      ({ container } = render(
         <I18nextProvider i18n={i18n}>
           <App />
         </I18nextProvider>
-      );
+      ));
     });
+    return container;
   }
 
-  it('opens the Suggestions page from a ?tab=suggestions deep link and persists it as the active tab', async () => {
-    window.history.replaceState(null, '', '/?tab=suggestions');
+  it('renders the rail with exactly one settings button on a desktop viewport', async () => {
     setMatchMedia(false);
+    const container = await renderApp();
 
-    await renderApp();
-
-    expect(screen.getByRole('heading', { name: 'Suggestions' })).toBeInTheDocument();
-    expect(screen.queryByText('Last Processing Run')).not.toBeInTheDocument();
-    expect(api.getSuggestions).toHaveBeenCalled();
-    expect(localStorage.getItem('stalkeer_active_tab')).toBe('suggestions');
+    expect(container.querySelector('.rail')).toBeInTheDocument();
+    expect(container.querySelector('.mobile-tab-bar')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Settings' })).toHaveLength(1);
   });
 
-  it('switches to the Suggestions page from the desktop tab bar', async () => {
-    setMatchMedia(false);
-    await renderApp();
-
-    await act(async () => {
-      fireEvent.mouseDown(screen.getByRole('tab', { name: /Suggestions/ }));
-    });
-
-    expect(screen.getByRole('heading', { name: 'Suggestions' })).toBeInTheDocument();
-    expect(localStorage.getItem('stalkeer_active_tab')).toBe('suggestions');
-  });
-
-  it('restores the Suggestions tab as the startup tab', async () => {
-    localStorage.setItem('stalkeer_active_tab', 'suggestions');
-    setMatchMedia(false);
-
-    await renderApp();
-
-    expect(screen.getByRole('heading', { name: 'Suggestions' })).toBeInTheDocument();
-  });
-
-  it('shows the Suggestions entry in the mobile bottom bar together with the other mobile tabs', async () => {
+  it('renders the title row with exactly one settings button on a mobile viewport', async () => {
     setMatchMedia(true);
-    await renderApp();
+    const container = await renderApp();
 
-    const bar = document.querySelector('.mobile-tab-bar') as HTMLElement;
-    expect(bar).not.toBeNull();
-    const labels = Array.from(bar.querySelectorAll('.mobile-tab-bar-label')).map(el => el.textContent);
-    expect(labels).toEqual(['Home', 'Playlist', 'Suggestions', 'Processing', 'Downloads', 'Arr-Suite']);
+    expect(container.querySelector('.rail')).not.toBeInTheDocument();
+    expect(container.querySelector('.mobile-header')).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Settings' })).toHaveLength(1);
   });
 
-  it('opens the Suggestions page from the mobile bottom bar', async () => {
+  it('keeps Errors off the mobile bar, and uses icons rather than emoji in navigation', async () => {
     setMatchMedia(true);
+    const container = await renderApp();
+
+    const bar = container.querySelector('.mobile-tab-bar')!;
+    expect(bar.textContent).not.toContain('Errors');
+    expect(bar.querySelectorAll('svg.lucide').length).toBe(5);
+    expect(bar.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
+  });
+
+  it('writes the active tab to storage when a rail entry is chosen', async () => {
+    setMatchMedia(false);
     await renderApp();
 
-    const bar = document.querySelector('.mobile-tab-bar') as HTMLElement;
-    await act(async () => {
-      fireEvent.click(Array.from(bar.querySelectorAll('button')).find(b => b.textContent?.includes('Suggestions'))!);
-    });
-
-    expect(screen.getByRole('heading', { name: 'Suggestions' })).toBeInTheDocument();
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Downloads' }));
+    expect(localStorage.getItem('stalkeer_active_tab')).toBe('downloads');
+    expect(screen.getByRole('tab', { name: 'Downloads' })).toHaveAttribute('aria-current', 'page');
   });
 });

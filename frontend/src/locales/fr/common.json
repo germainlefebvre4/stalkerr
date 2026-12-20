@@ -1,7 +1,11 @@
 {
   "app": {
     "title": "Stalkeer Dashboard",
-    "subtitle": "IHM de pilotage, logs, filtres et réorganisation de médias"
+    "subtitle": "IHM de pilotage, logs, filtres et réorganisation de médias",
+    "name": "Stalkeer",
+    "navigation": "Navigation principale",
+    "errorCount_one": "{{count}} téléchargement en erreur",
+    "errorCount_other": "{{count}} téléchargements en erreur"
   },
   "apiStatus": {
     "online": "En ligne",
