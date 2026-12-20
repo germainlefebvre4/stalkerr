@@ -94,11 +94,15 @@ While some eligible titles of the selected type have no stored score yet, the pa
 - **THEN** the hint SHALL NOT be shown
 
 ### Requirement: Library Unavailable Notice
-When the API reports `unavailable` for `radarr` or `sonarr`, the page SHALL show a notice above the highlight zone naming the affected service and stating that titles already in that library may appear in the list. The notice SHALL NOT be shown when every status is `applied` or `not_configured`.
+When the API reports `unavailable` for a service relevant to the selected media type (Radarr for movies, Sonarr for TV shows, both for all), the page SHALL show a notice above the highlight zone naming the affected service and stating that titles already in that library may appear in the list. The notice SHALL NOT be shown for a service that is `applied` or `not_configured`, nor for one that is unrelated to the selected media type.
 
 #### Scenario: Radarr unavailable
 - **WHEN** the response reports `library.radarr` as `unavailable`
 - **THEN** the page SHALL show a notice naming Radarr and the list SHALL still be displayed
+
+#### Scenario: Unrelated service unavailable
+- **WHEN** movies are selected and the response reports `library.sonarr` as `unavailable` while Radarr is `applied`
+- **THEN** the page SHALL NOT show a notice
 
 #### Scenario: Nothing to correlate
 - **WHEN** the response reports `not_configured` for a service
