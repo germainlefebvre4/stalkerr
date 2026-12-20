@@ -88,7 +88,6 @@ export function RatingsBadges({ ratings, loading, tmdbUrl = null }: RatingsBadge
 
   if (badges.length === 0) return null;
 
-
   return (
     <Tooltip.Provider delayDuration={150}>
       <div className="ratings-row" role="group" aria-label={t('drawer.ratings.title')}>

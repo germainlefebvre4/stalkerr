@@ -1644,14 +1644,41 @@ input, select {
   font-size: 0.85rem;
   font-weight: 700;
   line-height: 1;
+  font-variant-numeric: tabular-nums; /* scores line up across badges and locales */
   text-decoration: none;
+  transition: border-color 0.15s ease-out, background-color 0.15s ease-out;
 }
 
-.rating-badge-link:hover,
+.rating-badge-link:hover {
+  border-color: var(--primary-accent);
+  background: var(--bg-active);
+}
+
+/* Same focus ring as the other small controls (.settings-origin-dot). */
 .rating-badge-link:focus-visible,
 .rating-badge:focus-visible {
   border-color: var(--primary-accent);
-  outline: none;
+  outline: 2px solid var(--primary-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rating-badge {
+    transition: none;
+  }
+}
+
+/* Touch: grow the hit area to a comfortable target; the row reserves the same
+   height while loading so nothing shifts when the badges appear. */
+@media (pointer: coarse) {
+  .ratings-row {
+    min-height: 2.75rem;
+  }
+
+  .rating-badge {
+    min-height: 2.75rem;
+    padding-inline: 0.75rem;
+  }
 }
 
 .rating-badge-icon {
