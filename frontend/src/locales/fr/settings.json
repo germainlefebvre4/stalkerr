@@ -45,9 +45,10 @@
     "fr": "Français"
   },
   "appearance": {
-    "themeLabel": "Thème sombre",
-    "switchToLight": "Passer au thème clair",
-    "switchToDark": "Passer au thème sombre",
+    "themeLabel": "Thème",
+    "themeDark": "Sombre",
+    "themeLight": "Clair",
+    "themeSystem": "Système",
     "reduceMotionLabel": "Réduire les animations"
   },
   "origin": {

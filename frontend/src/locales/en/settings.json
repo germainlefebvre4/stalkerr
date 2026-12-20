@@ -45,9 +45,10 @@
     "fr": "French"
   },
   "appearance": {
-    "themeLabel": "Dark theme",
-    "switchToLight": "Switch to light theme",
-    "switchToDark": "Switch to dark theme",
+    "themeLabel": "Theme",
+    "themeDark": "Dark",
+    "themeLight": "Light",
+    "themeSystem": "System",
     "reduceMotionLabel": "Reduce animations"
   },
   "origin": {

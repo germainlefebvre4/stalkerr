@@ -110,7 +110,7 @@ export default function App() {
   const isSettingsOpen = activeTab === CONFIGURATION_TAB;
 
   const { notification, showToast } = useToast();
-  const { theme, setTheme } = useTheme();
+  const { preference: themePreference, setPreference: setThemePreference } = useTheme();
   const { reduceMotion, setReduceMotion } = useReduceMotion();
   const { stats, fetchStats, getDownloadSuccessRatio } = useHealthAndStats();
   
@@ -322,7 +322,7 @@ export default function App() {
       {isSettingsOpen ? (
         <ConfigurationPage
           onBack={() => setActiveTab(previousMainTabRef.current)}
-          theme={theme} onSetTheme={setTheme}
+          themePreference={themePreference} onSetThemePreference={setThemePreference}
           reduceMotion={reduceMotion} onSetReduceMotion={setReduceMotion}
           startupTab={startupTab} onSetStartupTab={setStartupTab} tabOptions={startupTabOptions}
           playlistLimit={playlistLimit} onSetPlaylistLimit={setPlaylistLimit}

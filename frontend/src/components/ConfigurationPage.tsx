@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import * as Tabs from '@radix-ui/react-tabs';
 import { Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Theme } from '../hooks/useTheme';
+import { ThemePreference } from '../hooks/useTheme';
 import { useIsMobile } from '../hooks/useMediaQuery';
 import { useAppSettings } from '../hooks/useAppSettings';
 import { useM3uSources } from '../hooks/useM3uSources';
@@ -72,11 +72,17 @@ const SETTINGS_TAB_URL_SCHEMA = {
   },
 } satisfies URLStateSchema;
 
+const THEME_OPTIONS: { value: ThemePreference; labelKey: string }[] = [
+  { value: 'dark', labelKey: 'appearance.themeDark' },
+  { value: 'light', labelKey: 'appearance.themeLight' },
+  { value: 'system', labelKey: 'appearance.themeSystem' },
+];
+
 export interface ConfigurationPageProps {
   onBack: () => void;
 
-  theme: Theme;
-  onSetTheme: (theme: Theme) => void;
+  themePreference: ThemePreference;
+  onSetThemePreference: (preference: ThemePreference) => void;
   reduceMotion: boolean;
   onSetReduceMotion: (value: boolean) => void;
 
@@ -103,8 +109,8 @@ export interface ConfigurationPageProps {
 // frontend-configuration-page and frontend-app-settings-management.
 export function ConfigurationPage({
   onBack,
-  theme,
-  onSetTheme,
+  themePreference,
+  onSetThemePreference,
   reduceMotion,
   onSetReduceMotion,
   startupTab,
@@ -186,16 +192,23 @@ export function ConfigurationPage({
     {
       label: t('appearance.themeLabel'),
       node: (
-        <div className="settings-field settings-toggle-row" key="theme">
-          <span className="settings-field-label" style={{ marginBottom: 0 }}>{t('appearance.themeLabel')}</span>
-          <ToggleSwitch
-            checked={theme === 'dark'}
-            onChange={checked => onSetTheme(checked ? 'dark' : 'light')}
-            iconOff="☀️"
-            iconOn="🌙"
-            ariaLabel={t('appearance.themeLabel')}
-            title={theme === 'dark' ? t('appearance.switchToLight') : t('appearance.switchToDark')}
-          />
+        <div className="settings-field settings-field-full" key="theme">
+          <span className="settings-field-label" id="settings-theme-label">{t('appearance.themeLabel')}</span>
+          <div className="segmented" role="radiogroup" aria-labelledby="settings-theme-label">
+            {THEME_OPTIONS.map(({ value, labelKey }) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={themePreference === value}
+                className="segmented-option"
+                data-state={themePreference === value ? 'active' : 'inactive'}
+                onClick={() => onSetThemePreference(value)}
+              >
+                {t(labelKey)}
+              </button>
+            ))}
+          </div>
         </div>
       ),
     },
