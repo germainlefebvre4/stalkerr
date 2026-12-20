@@ -9,6 +9,7 @@ import './index.css';
 import './playlist.css';
 import './arr.css';
 import './downloads.css';
+import './errors.css';
 import { initAuthSessionRecovery } from './services/authSession';
 
 initAuthSessionRecovery();

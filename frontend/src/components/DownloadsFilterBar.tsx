@@ -1,5 +1,6 @@
 import { RefreshCw, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { ChipGroup, type ChipOption } from './ChipGroup';
 
 interface DownloadsFilterBarProps {
   searchInput: string;
@@ -13,32 +14,6 @@ interface DownloadsFilterBarProps {
   setProblemFilter: (problem: string) => void;
 }
 
-interface Option {
-  value: string;
-  label: string;
-}
-
-function ChipGroup({ caption, id, options, value, onChange }: { caption: string; id: string; options: Option[]; value: string; onChange: (value: string) => void }) {
-  return (
-    <div className="filter-group" role="group" aria-labelledby={id}>
-      <span className="filter-caption" id={id}>{caption}</span>
-      <div className="filter-chips">
-        {options.map(option => (
-          <button
-            key={option.value}
-            type="button"
-            className="filter-chip"
-            aria-pressed={value === option.value}
-            onClick={() => onChange(option.value)}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 // Search and refresh on one row, then single-choice chip groups for Statut,
 // Type and Problème. Purely presentational: state lives in the caller.
 export function DownloadsFilterBar({
@@ -47,14 +22,14 @@ export function DownloadsFilterBar({
 }: DownloadsFilterBarProps) {
   const { t } = useTranslation('downloads');
 
-  const statusOptions: Option[] = ['active', 'all', 'completed', 'downloading', 'pending', 'retrying', 'failed', 'cancelled']
+  const statusOptions: ChipOption[] = ['active', 'all', 'completed', 'downloading', 'pending', 'retrying', 'failed', 'cancelled']
     .map(value => ({ value, label: t(`statusFilter.${value}`) }));
-  const typeOptions: Option[] = [
+  const typeOptions: ChipOption[] = [
     { value: '', label: t('typeFilter.all') },
     { value: 'movies', label: t('typeFilter.movies') },
     { value: 'tvshows', label: t('typeFilter.tvshows') },
   ];
-  const problemOptions: Option[] = [
+  const problemOptions: ChipOption[] = [
     { value: '', label: t('problemFilter.none') },
     { value: 'missing_year', label: t('problemFilter.missingYear') },
     { value: 'year_mismatch', label: t('problemFilter.yearMismatch') },

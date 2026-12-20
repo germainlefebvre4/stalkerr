@@ -56,7 +56,7 @@ describe('App mobile fallback off the Erreurs tab', () => {
       );
     });
 
-    expect(screen.getByText('Naming Errors')).toBeInTheDocument();
+    expect(screen.getByText('Naming errors')).toBeInTheDocument();
   });
 });
 

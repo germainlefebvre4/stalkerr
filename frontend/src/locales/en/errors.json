@@ -1,7 +1,7 @@
 {
-  "heading": "Naming Errors",
-  "subtitle": "Downloads whose organized file has an extension or year problem",
-  "refresh": "Refresh ↻",
+  "heading": "Naming errors",
+  "subtitle": "Organized files with an extension or year problem, and duplicates to resolve.",
+  "refresh": "Refresh",
   "reasonFilter": {
     "all": "All",
     "unknownFormat": "Invalid extension",
@@ -22,39 +22,41 @@
     }
   },
   "badges": {
-    "missingYear": "⚠️ Missing year",
-    "yearMismatch": "⚠️ Inconsistent year",
-    "unknownFormat": "⚠️ Invalid extension",
-    "duplicateDownload": "⚠️ Duplicate download"
+    "missingYear": "Missing year",
+    "yearMismatch": "Inconsistent year",
+    "unknownFormat": "Invalid extension",
+    "duplicateDownload": "Duplicate download"
   },
   "year": {
     "detected": "Detected: {{year}}",
     "expected": "Expected: {{year}}",
-    "unknown": "Unknown"
+    "unknown": "Unknown",
+    "detectedLabel": "Detected year",
+    "expectedLabel": "Expected year"
   },
   "unknownExtension": "Unknown",
   "drawer": {
-    "title": "🩺 Error Diagnostic",
-    "close": "Close ✕",
+    "title": "Error diagnostic",
+    "close": "Close",
     "description": "Detailed diagnostic, file, matched content, status, and source for this errored download.",
     "diagnosticSection": "Diagnostic",
     "fileSection": "File",
-    "contentSection": "Matched Content",
-    "statusSection": "Status & Dates",
+    "contentSection": "Matched content",
+    "statusSection": "Status & dates",
     "sourceSection": "Source"
   },
-  "folder": "📂 Folder: {{name}}/",
-  "genres": "🎭 Genres:",
+  "folder": "{{name}}/",
+  "genres": "Genres",
   "season": "Season {{season}} · Episode {{episode}}",
-  "completedAt": "📅 Completed {{date}}",
-  "updatedAt": "🕒 Updated {{date}}",
+  "completedAt": "Completed {{date}}",
+  "updatedAt": "Updated {{date}}",
   "status": {
-    "completed": "✅ Completed",
-    "downloading": "⏳ In progress",
-    "failedWithRetry": "❌ Failed ({{count}}×)",
-    "failed": "❌ Failed",
-    "pending": "⏳ Pending",
-    "retrying": "🔄 Retrying"
+    "completed": "Completed",
+    "downloading": "In progress",
+    "failedWithRetry": "Failed · {{count}}×",
+    "failed": "Failed",
+    "pending": "Pending",
+    "retrying": "Retrying"
   },
   "duplicate": {
     "siblingsTitle": "Other occurrence(s):",
@@ -86,5 +88,19 @@
     "refreshRequested": "Radarr/Sonarr refresh requested.",
     "refreshNotRefreshed": "Deletion done, but the library was not refreshed (refresh failed or Radarr/Sonarr not configured). Refresh it manually.",
     "refreshNotFound": "Deletion done, but the item was not found in Radarr/Sonarr: the library was not refreshed."
+  },
+  "filterGroup": {
+    "reason": "Problem"
+  },
+  "type": {
+    "movie": "Movie",
+    "tvshow": "TV show",
+    "other": "Link"
+  },
+  "facts": {
+    "title": "Title",
+    "episode": "Episode",
+    "completedAt": "Completed",
+    "updatedAt": "Updated"
   }
 }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import * as Tabs from '@radix-ui/react-tabs';
 import { I18nextProvider } from 'react-i18next';
 import i18n from '../i18n';
@@ -40,49 +40,43 @@ function renderErrorsTab(errors: DownloadEnriched[], overrides: Overrides = {}) 
 }
 
 describe('ErrorsTab reason filter', () => {
-  it('calls setReasonFilter with unknown_format when "Invalid extension" is selected', () => {
+  it('offers the reasons as single-choice chips, marking the current one', () => {
+    renderErrorsTab([], { reasonFilter: 'missing_year' });
+
+    const group = within(screen.getByRole('group', { name: 'Problem' }));
+    expect(group.getAllByRole('button').map(b => b.textContent)).toEqual(
+      ['All', 'Invalid extension', 'Missing year', 'Inconsistent year', 'Duplicate download'],
+    );
+    expect(group.getByRole('button', { name: 'Missing year' })).toHaveAttribute('aria-pressed', 'true');
+    expect(group.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it.each([
+    ['Invalid extension', 'unknown_format'],
+    ['Missing year', 'missing_year'],
+    ['Inconsistent year', 'year_mismatch'],
+    ['Duplicate download', 'duplicate_download'],
+  ])('pressing "%s" calls setReasonFilter with %s', (label, value) => {
     const setReasonFilter = vi.fn();
     renderErrorsTab([], { setReasonFilter });
 
-    fireEvent.change(screen.getByDisplayValue('All'), { target: { value: 'unknown_format' } });
+    fireEvent.click(within(screen.getByRole('group', { name: 'Problem' })).getByRole('button', { name: label }));
 
-    expect(setReasonFilter).toHaveBeenCalledWith('unknown_format');
+    expect(setReasonFilter).toHaveBeenCalledWith(value);
   });
 
-  it('calls setReasonFilter with missing_year when "Missing year" is selected', () => {
-    const setReasonFilter = vi.fn();
-    renderErrorsTab([], { setReasonFilter });
-
-    fireEvent.change(screen.getByDisplayValue('All'), { target: { value: 'missing_year' } });
-
-    expect(setReasonFilter).toHaveBeenCalledWith('missing_year');
-  });
-
-  it('calls setReasonFilter with year_mismatch when "Inconsistent year" is selected', () => {
-    const setReasonFilter = vi.fn();
-    renderErrorsTab([], { setReasonFilter });
-
-    fireEvent.change(screen.getByDisplayValue('All'), { target: { value: 'year_mismatch' } });
-
-    expect(setReasonFilter).toHaveBeenCalledWith('year_mismatch');
-  });
-
-  it('calls setReasonFilter with an empty value when returning to "All"', () => {
+  it('pressing "All" clears the filter with an empty value', () => {
     const setReasonFilter = vi.fn();
     renderErrorsTab([], { setReasonFilter, reasonFilter: 'missing_year' });
 
-    fireEvent.change(screen.getByDisplayValue('Missing year'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'All' }));
 
     expect(setReasonFilter).toHaveBeenCalledWith('');
   });
 
-  it('calls setReasonFilter with duplicate_download when "Duplicate download" is selected', () => {
-    const setReasonFilter = vi.fn();
-    renderErrorsTab([], { setReasonFilter });
-
-    fireEvent.change(screen.getByDisplayValue('All'), { target: { value: 'duplicate_download' } });
-
-    expect(setReasonFilter).toHaveBeenCalledWith('duplicate_download');
+  it('puts refresh next to the filter', () => {
+    renderErrorsTab([]);
+    expect(screen.getByRole('button', { name: 'Refresh' })).toBeInTheDocument();
   });
 });
 

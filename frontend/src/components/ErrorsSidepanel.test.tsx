@@ -50,13 +50,13 @@ describe('ErrorsSidepanel', () => {
   it('renders the diagnostic section before file, content, and status detail', () => {
     renderSidepanel(baseDownload);
 
-    const container = screen.getByText(/Error Diagnostic/).closest('[role="dialog"]') as HTMLElement;
+    const container = screen.getByText(/Error diagnostic/).closest('[role="dialog"]') as HTMLElement;
     const html = container.innerHTML;
 
     const diagnosticIndex = html.indexOf('Diagnostic');
     const fileIndex = html.indexOf('File');
-    const contentIndex = html.indexOf('Matched Content');
-    const statusIndex = html.indexOf('Status &amp; Dates');
+    const contentIndex = html.indexOf('Matched content');
+    const statusIndex = html.indexOf('Status &amp; dates');
 
     expect(diagnosticIndex).toBeGreaterThan(-1);
     expect(diagnosticIndex).toBeLessThan(fileIndex);
@@ -83,8 +83,10 @@ describe('ErrorsSidepanel', () => {
   it('shows the detected and expected year in the diagnostic section for a year-related reason', () => {
     renderSidepanel(baseDownload);
 
-    expect(screen.getByText(/Detected: 2019/)).toBeInTheDocument();
-    expect(screen.getByText(/Expected: 2020/)).toBeInTheDocument();
+    const detected = screen.getByText('Detected year').closest('div')!;
+    expect(detected.querySelector('dd')?.textContent).toBe('2019');
+    const expected = screen.getByText('Expected year').closest('div')!;
+    expect(expected.querySelector('dd')?.textContent).toBe('2020');
   });
 });
 
@@ -246,7 +248,7 @@ describe('ErrorsSidepanel keep-one duplicate action', () => {
     await waitFor(() => expect(screen.getByText('Kept')).toBeInTheDocument());
     expect(onChanged).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByText('Close ✕'));
+    fireEvent.click(screen.getByText('Close'));
     expect(onChanged).toHaveBeenCalledTimes(1);
   });
 });
@@ -259,5 +261,20 @@ describe('errors locale parity', () => {
       Object.entries(o).flatMap(([k, v]) => (typeof v === 'object' && v !== null ? keys(v, `${prefix}${k}.`) : [`${prefix}${k}`])).sort();
     expect(keys(fr)).toEqual(keys(en));
   });
-});
 
+  it('leads with a coloured hero carrying the title, and contains no emoji', () => {
+    renderSidepanel(baseDownload);
+
+    const hero = document.querySelector('.drawer-content .arr-hero')!;
+    expect(hero).toHaveAttribute('data-ink');
+    expect(hero.querySelector('h3')?.textContent).toBe('Diagnostic Movie');
+    expect(document.querySelector('.drawer-content')!.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
+  });
+
+  it('shows each reason as a red chip with a dot', () => {
+    renderSidepanel(baseDownload);
+
+    const chips = document.querySelectorAll('.drawer-content .dl-chips .badge-failed');
+    expect(Array.from(chips).map(c => c.textContent)).toEqual(['Missing year', 'Invalid extension']);
+  });
+});
