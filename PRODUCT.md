@@ -41,7 +41,7 @@ An M3U-to-Radarr/Sonarr bridge that downloads straight from the IPTV source rath
 
 - Name: Stalkerr (some repo paths and identifiers still use "stalkeer").
 - Logo: `media/logo/stalkerr.svg` and `media/logo/stalkerr-black.svg`.
-- A UI identity direction is already decided in the in-flight OpenSpec change `openspec/changes/refonte-charte-graphique-ui` (branch `refactor/update-user-interface`): a "mission control" supervision-console identity with dark as the default theme and IBM Plex bundled locally. It is recorded here as an existing commitment, not re-opened by init; the visual system itself belongs in DESIGN.md.
+- UI identity: "Album de vignettes", chosen on 2026-12-20, replaces the earlier "mission control" direction that had been planned in the OpenSpec change `refonte-charte-graphique-ui` (never started, deleted). The current plan is the OpenSpec change `refonte-ui-cartes-seerr`. Title cards are typographic stickers with status badges, laid out as a Seerr-like wall (search on top, Liste or Album presentation). Palette close to Seerr: indigo accent on cool grey, dark default plus a light theme at the same level (Sombre / Clair / Système, no flash), AA contrast. Playlist is organised by processing day (Aujourd'hui / Hier / date), never by M3U group; titles can be shown en vrac (every episode) or par série. Posters are not fetched on cards (no external image requests). The visual system itself belongs in DESIGN.md; the direction contract is in `.impeccable/surfaces/dashboard.md`.
 
 ## Evidence on Hand
 
