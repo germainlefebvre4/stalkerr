@@ -1,4 +1,6 @@
-/* Arr-Suite: Résumé panels, Radarr/Sonarr lists, filter chips, detail hero. */
+/* Arr-Suite: Résumé panels, Radarr/Sonarr lists, filter chips, detail hero.
+   The filter bar/chips, poster, hero, chevron, state and error blocks are also
+   used by Downloads (downloads.css). */
 
 .arr-header {
   display: flex;
@@ -260,7 +262,7 @@
 
 .filter-group {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.5rem;
 }
 
@@ -269,6 +271,8 @@
 }
 
 .filter-caption {
+  align-self: flex-start;
+  padding-top: 0.4rem;
   font-size: 0.75rem;
   font-weight: 700;
   color: var(--text-secondary);

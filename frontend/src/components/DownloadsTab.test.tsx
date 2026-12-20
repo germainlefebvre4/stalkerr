@@ -122,13 +122,13 @@ describe('DownloadsTab sidepanel', () => {
     const download = { ...baseDownload, content: { type: 'movies' as const, title: 'Test Movie' } };
     renderDownloadsTab([download]);
 
-    expect(screen.queryByText('Download Details')).not.toBeInTheDocument();
+    expect(screen.queryByText('Download details')).not.toBeInTheDocument();
 
     openDrawer(download);
-    expect(screen.getByText('Download Details')).toBeInTheDocument();
+    expect(screen.getByText('Download details')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByText('Close ✕'));
-    expect(screen.queryByText('Download Details')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Close'));
+    expect(screen.queryByText('Download details')).not.toBeInTheDocument();
   });
 
   it('does not show Move/Rename/Resync actions for a non-completed download', () => {
@@ -142,9 +142,9 @@ describe('DownloadsTab sidepanel', () => {
     renderDownloadsTab([download]);
     openDrawer(download);
 
-    expect(screen.queryByText('Move ⇄')).not.toBeInTheDocument();
-    expect(screen.queryByText('Rename ✎')).not.toBeInTheDocument();
-    expect(screen.queryByText('Resync ⟲')).not.toBeInTheDocument();
+    expect(screen.queryByText('Move')).not.toBeInTheDocument();
+    expect(screen.queryByText('Rename')).not.toBeInTheDocument();
+    expect(screen.queryByText('Resync')).not.toBeInTheDocument();
   });
 
   it('shows Move/Rename/Resync actions in the drawer for a completed download', () => {
@@ -152,9 +152,9 @@ describe('DownloadsTab sidepanel', () => {
     renderDownloadsTab([download]);
     openDrawer(download);
 
-    expect(screen.getByText('Move ⇄')).toBeInTheDocument();
-    expect(screen.getByText('Rename ✎')).toBeInTheDocument();
-    expect(screen.getByText('Resync ⟲')).toBeInTheDocument();
+    expect(screen.getByText('Move')).toBeInTheDocument();
+    expect(screen.getByText('Rename')).toBeInTheDocument();
+    expect(screen.getByText('Resync')).toBeInTheDocument();
   });
 
   it('calls onResyncPath with the selected download when Resync is clicked', () => {
@@ -163,7 +163,7 @@ describe('DownloadsTab sidepanel', () => {
     renderDownloadsTab([download], { onResyncPath });
     openDrawer(download);
 
-    fireEvent.click(screen.getByText('Resync ⟲'));
+    fireEvent.click(screen.getByText('Resync'));
 
     expect(onResyncPath).toHaveBeenCalledWith(download);
   });
@@ -175,7 +175,7 @@ describe('DownloadsTab sidepanel', () => {
       renderDownloadsTab([download]);
       openDrawer(download);
 
-      expect(screen.getByText('Cancel')).toBeInTheDocument();
+      expect(screen.getByText('Cancel download')).toBeInTheDocument();
     }
   );
 
@@ -186,7 +186,7 @@ describe('DownloadsTab sidepanel', () => {
       renderDownloadsTab([download]);
       openDrawer(download);
 
-      expect(screen.queryByText('Cancel')).not.toBeInTheDocument();
+      expect(screen.queryByText('Cancel download')).not.toBeInTheDocument();
     }
   );
 
@@ -196,7 +196,7 @@ describe('DownloadsTab sidepanel', () => {
     renderDownloadsTab([download], { onCancelDownload });
     openDrawer(download);
 
-    fireEvent.click(screen.getByText('Cancel'));
+    fireEvent.click(screen.getByText('Cancel download'));
 
     expect(onCancelDownload).toHaveBeenCalledWith(download);
   });
@@ -206,7 +206,7 @@ describe('DownloadsTab sidepanel', () => {
     const { rerender } = renderDownloadsTab([download]);
     openDrawer(download);
 
-    expect(screen.getByText('Download Details')).toBeInTheDocument();
+    expect(screen.getByText('Download details')).toBeInTheDocument();
 
     rerender(
       <I18nextProvider i18n={i18n}>
@@ -238,65 +238,63 @@ describe('DownloadsTab sidepanel', () => {
       </I18nextProvider>
     );
 
-    expect(screen.queryByText('Download Details')).not.toBeInTheDocument();
+    expect(screen.queryByText('Download details')).not.toBeInTheDocument();
   });
 });
 
-describe('DownloadsTab status badge', () => {
-  it('shows emoji + text for a completed download on desktop', () => {
-    setMatchMedia(false);
-    const download = { ...baseDownload, status: 'completed' as const, content: { type: 'movies' as const, title: 'Done Movie' } };
-    renderDownloadsTab([download]);
-    openDrawer(download);
+describe('DownloadsTab status chip', () => {
+  it('shows the plain status word in the drawer at any width', () => {
+    for (const matches of [false, true]) {
+      setMatchMedia(matches);
+      const download = { ...baseDownload, status: 'completed' as const, content: { type: 'movies' as const, title: 'Done Movie' } };
+      renderDownloadsTab([download]);
+      openDrawer(download);
 
-    expect(drawerContent().getByText('✅ Completed')).toBeInTheDocument();
+      expect(drawerContent().getByText('Completed')).toBeInTheDocument();
+      cleanup();
+    }
   });
 
-  it('shows emoji only for a completed download on mobile', () => {
-    setMatchMedia(true);
-    const download = { ...baseDownload, status: 'completed' as const, content: { type: 'movies' as const, title: 'Done Movie' } };
-    renderDownloadsTab([download]);
-    openDrawer(download);
-
-    expect(drawerContent().getByText('✅')).toBeInTheDocument();
-    expect(drawerContent().queryByText(/Completed/)).not.toBeInTheDocument();
-  });
-
-  it('shows emoji + text + retry count for a retried failed download on desktop', () => {
-    setMatchMedia(false);
+  it('shows Failed with the retry count for a retried failure', () => {
     const download = { ...baseDownload, status: 'failed' as const, retry_count: 3, content: { type: 'movies' as const, title: 'Errored Movie' } };
     renderDownloadsTab([download]);
     openDrawer(download);
 
-    expect(drawerContent().getByText('❌ Failed (3×)')).toBeInTheDocument();
+    expect(drawerContent().getByText('Failed · 3×')).toBeInTheDocument();
   });
 
-  it('shows emoji + retry count (no text) for a retried failed download on mobile', () => {
-    setMatchMedia(true);
-    const download = { ...baseDownload, status: 'failed' as const, retry_count: 3, content: { type: 'movies' as const, title: 'Errored Movie' } };
-    renderDownloadsTab([download]);
-    openDrawer(download);
-
-    expect(drawerContent().getByText('❌ (3×)')).toBeInTheDocument();
-    expect(drawerContent().queryByText(/Failed/)).not.toBeInTheDocument();
-  });
-
-  it('shows emoji + text for a no-retry failed download on desktop', () => {
-    setMatchMedia(false);
+  it('shows plain Failed for a failure without retries', () => {
     const download = { ...baseDownload, status: 'failed' as const, retry_count: 0, content: { type: 'movies' as const, title: 'Errored Movie' } };
     renderDownloadsTab([download]);
     openDrawer(download);
 
-    expect(drawerContent().getByText('❌ Failed')).toBeInTheDocument();
+    expect(drawerContent().getByText('Failed')).toBeInTheDocument();
   });
 
-  it('shows emoji only for a no-retry failed download on mobile', () => {
-    setMatchMedia(true);
-    const download = { ...baseDownload, status: 'failed' as const, retry_count: 0, content: { type: 'movies' as const, title: 'Errored Movie' } };
+  it('leads the drawer with a coloured hero carrying the title', () => {
+    const download = { ...baseDownload, content: { type: 'movies' as const, title: 'Hero Movie', year: 2021 } };
     renderDownloadsTab([download]);
     openDrawer(download);
 
-    expect(drawerContent().getByText('❌')).toBeInTheDocument();
+    const hero = document.querySelector('.drawer-content .arr-hero')!;
+    expect(hero).toHaveAttribute('data-ink');
+    expect(hero.querySelector('h3')?.textContent).toBe('Hero Movie');
+  });
+
+  it('shows an in-progress download as a labelled progress bar', () => {
+    const download = { ...baseDownload, status: 'downloading' as const, bytes_downloaded: 500, total_bytes: 1000, file_size: 1000, content: { type: 'movies' as const, title: 'Busy Movie' } };
+    renderDownloadsTab([download]);
+    openDrawer(download);
+
+    expect(drawerContent().getByRole('progressbar')).toHaveAttribute('aria-valuenow', '50');
+  });
+
+  it('contains no emoji in the drawer', () => {
+    const download = { ...baseDownload, status: 'failed' as const, retry_count: 2, error_message: 'boom', file_info: { extension: 'mkv', folder_name: 'F', file_name: 'f.mkv', has_year_in_path: false, year_mismatch: false, detected_resolution: '480p', is_valid_format: true }, content: { type: 'movies' as const, title: 'Plain Movie' } };
+    renderDownloadsTab([download]);
+    openDrawer(download);
+
+    expect(document.querySelector('.drawer-content')!.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
   });
 });
 
@@ -415,12 +413,36 @@ describe('DownloadsTab pagination', () => {
 });
 
 describe('DownloadsTab status filter, search and hidden cancelled indicator', () => {
-  it('offers the status options with their mapped values and selects the current one', () => {
+  it('offers the status options as single-choice chips and marks the current one', () => {
     renderDownloadsTab([], { statusFilter: 'active' });
-    const select = screen.getAllByRole('combobox')[0] as HTMLSelectElement;
-    const values = Array.from(select.options).map(o => o.value);
-    expect(values).toEqual(['active', 'all', 'completed', 'downloading', 'pending', 'retrying', 'failed', 'cancelled']);
-    expect(select.value).toBe('active');
+    const group = within(screen.getByRole('group', { name: 'Status' }));
+    expect(group.getAllByRole('button').map(b => b.textContent)).toEqual(
+      ['Active', 'All', 'Completed', 'In progress', 'Pending', 'Retrying', 'Failed', 'Cancelled'],
+    );
+    expect(group.getByRole('button', { name: 'Active' })).toHaveAttribute('aria-pressed', 'true');
+    expect(group.getByRole('button', { name: 'Failed' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('pressing a status chip reports its mapped value', () => {
+    const setStatusFilter = vi.fn();
+    renderDownloadsTab([], { setStatusFilter });
+    fireEvent.click(within(screen.getByRole('group', { name: 'Status' })).getByRole('button', { name: 'In progress' }));
+    expect(setStatusFilter).toHaveBeenCalledWith('downloading');
+  });
+
+  it('offers Type and Problem chips, the first of each meaning no filter', () => {
+    renderDownloadsTab([]);
+    const type = within(screen.getByRole('group', { name: 'Type' }));
+    expect(type.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
+    expect(type.getAllByRole('button')).toHaveLength(3);
+    const problem = within(screen.getByRole('group', { name: 'Problem' }));
+    expect(problem.getByRole('button', { name: 'None' })).toHaveAttribute('aria-pressed', 'true');
+    expect(problem.getAllByRole('button')).toHaveLength(5);
+  });
+
+  it('refresh is next to the search field', () => {
+    renderDownloadsTab([]);
+    expect(screen.getByRole('button', { name: 'Refresh' })).toBeInTheDocument();
   });
 
   it('forwards typing in the search input', () => {

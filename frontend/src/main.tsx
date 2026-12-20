@@ -8,6 +8,7 @@ import './fonts.css';
 import './index.css';
 import './playlist.css';
 import './arr.css';
+import './downloads.css';
 import { initAuthSessionRecovery } from './services/authSession';
 
 initAuthSessionRecovery();
