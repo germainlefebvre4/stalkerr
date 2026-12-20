@@ -50,6 +50,7 @@ spec:
                       key: database-password
                 - name: DATABASE_URL
                   value: {{ include "stalkerr.databaseUrl" . | quote }}
+                {{- include "stalkerr.ntfyEnv" . | nindent 16 }}
                 - name: TMDB_API_KEY
                   valueFrom:
                     secretKeyRef:

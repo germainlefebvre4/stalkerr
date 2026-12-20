@@ -172,3 +172,19 @@ Get media PVC name
 {{- printf "%s-media" (include "stalkerr.fullname" .) }}
 {{- end }}
 {{- end }}
+
+{{/*
+Optional ntfy auth token env var (protected notification topic). Only wired when a
+token is provided through values, or an existing secret is used (which may carry
+`ntfy-auth-token`). Render with `nindent` at the env list indentation.
+*/}}
+{{- define "stalkerr.ntfyEnv" -}}
+{{- if or .Values.secrets.ntfyAuthToken .Values.secrets.existingSecret }}
+- name: STALKEER_NOTIFICATIONS_NTFY_AUTH_TOKEN
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "stalkerr.secretName" . }}
+      key: ntfy-auth-token
+      optional: true
+{{- end }}
+{{- end }}
