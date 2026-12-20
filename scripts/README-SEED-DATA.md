@@ -57,6 +57,12 @@ Le script crée **15 enregistrements de téléchargement** couvrant tous les cas
 - **Interstellar** : downloading (41% complété)
 - **Stranger Things S04E09** : retrying (55% complété, 2 tentatives)
 
+### Enrichissement TMDB (panneau « Track Details »)
+
+Chaque film et chaque série a aussi une affiche (`poster_path`, chemin TMDB réel), un synopsis (`overview`) et un `imdb_id` ; les séries ont en plus un `tvdb_id`. Le panneau de détails affiche ainsi l'affiche, le synopsis et les liens IMDb/TheTVDB comme en production.
+
+Ces valeurs sont posées par un bloc `UPDATE` en fin de script, clé sur `tmdb_id` et idempotent : il complète aussi une base déjà peuplée sans rejouer tout le seed (les `INSERT` des séries n'ont pas de `ON CONFLICT`, les rejouer créerait des doublons).
+
 ## Scénarios de Test Couverts
 
 | Scénario | Nombre | Exemples |

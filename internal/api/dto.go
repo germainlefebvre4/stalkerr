@@ -253,3 +253,39 @@ type TMDBSearchResult struct {
 	Overview      string  `json:"overview"`
 	PosterPath    *string `json:"poster_path"`
 }
+
+// rottenTomatoesOrigin is the fixed origin of every Rotten Tomatoes link the
+// API returns. Upstream data only ever contributes a validated relative path.
+const rottenTomatoesOrigin = "https://www.rottentomatoes.com"
+
+// RatingScoreResponse is one rating: an integer percentage (0-100) and,
+// when known, the number of votes or reviews behind it.
+type RatingScoreResponse struct {
+	Score int  `json:"score"`
+	Votes *int `json:"votes,omitempty"`
+}
+
+// TomatometerResponse is the Rotten Tomatoes critics score; Fresh follows the
+// 60% threshold.
+type TomatometerResponse struct {
+	Score int  `json:"score"`
+	Votes *int `json:"votes,omitempty"`
+	Fresh bool `json:"fresh"`
+}
+
+// RottenTomatoesResponse groups the Rotten Tomatoes scores of a title.
+type RottenTomatoesResponse struct {
+	Tomatometer  *TomatometerResponse `json:"tomatometer,omitempty"`
+	Popcornmeter *RatingScoreResponse `json:"popcornmeter,omitempty"`
+	URL          string               `json:"url,omitempty"`
+}
+
+// ItemRatingsResponse is the response of GET /api/v1/items/:id/ratings. Every
+// score is omitted when unknown. RottenTomatoesStatus is informational
+// ("ok", "not_configured" or "unavailable"); the UI does not surface it as an
+// error.
+type ItemRatingsResponse struct {
+	TMDB                 *RatingScoreResponse    `json:"tmdb,omitempty"`
+	RottenTomatoes       *RottenTomatoesResponse `json:"rotten_tomatoes,omitempty"`
+	RottenTomatoesStatus string                  `json:"rotten_tomatoes_status"`
+}

@@ -93,6 +93,11 @@ var registry = []FieldSpec{
 		get: func(c *config.Config) interface{} { return c.TMDB.RequestsPerSecond },
 		set: func(c *config.Config, v interface{}) { c.TMDB.RequestsPerSecond = v.(float64) }},
 
+	// MDBList (read per request from settings.Effective(), so no restart needed)
+	{Key: "mdblist.api_key", Kind: KindString, Sensitive: true,
+		get: func(c *config.Config) interface{} { return c.MDBList.APIKey },
+		set: func(c *config.Config, v interface{}) { c.MDBList.APIKey = v.(string) }},
+
 	// Jellyfin
 	{Key: "jellyfin.url", Kind: KindString,
 		get: func(c *config.Config) interface{} { return c.Jellyfin.URL },

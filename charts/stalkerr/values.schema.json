@@ -430,6 +430,10 @@
           "type": "string",
           "description": "TMDB API key (required if existingSecret is empty)"
         },
+        "mdblistApiKey": {
+          "type": "string",
+          "description": "Optional MDBList API key; enables Rotten Tomatoes scores in the track details panel"
+        },
         "radarrApiKey": {
           "type": "string",
           "description": "Radarr API key (required if existingSecret is empty)"

@@ -58,6 +58,16 @@ spec:
                 secretKeyRef:
                   name: {{ include "stalkerr.secretName" . }}
                   key: tmdb-api-key
+            {{- /* Optional MDBList key (Rotten Tomatoes scores). Only wired when a key is provided
+                   through values, or an existing secret is used (which may carry `mdblist-api-key`). */}}
+            {{- if or .Values.secrets.mdblistApiKey .Values.secrets.existingSecret }}
+            - name: MDBLIST_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "stalkerr.secretName" . }}
+                  key: mdblist-api-key
+                  optional: true
+            {{- end }}
             - name: RADARR_API_KEY
               valueFrom:
                 secretKeyRef:

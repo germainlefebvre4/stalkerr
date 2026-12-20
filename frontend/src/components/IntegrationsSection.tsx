@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { SettingsField } from '../types';
-import { RADARR_FIELDS, SONARR_FIELDS, TMDB_FIELDS, JELLYFIN_FIELDS } from '../settingsFieldGroups';
+import { RADARR_FIELDS, SONARR_FIELDS, TMDB_FIELDS, MDBLIST_FIELDS, JELLYFIN_FIELDS } from '../settingsFieldGroups';
 import { SettingsGroupCard, SettingsGroupFieldSpec } from './SettingsGroupCard';
 
 interface IntegrationsSectionProps {
@@ -12,7 +12,7 @@ interface IntegrationsSectionProps {
   searchQuery?: string;
 }
 
-// Renders the Radarr/Sonarr/TMDB/Jellyfin field groups as cards under the
+// Renders the Radarr/Sonarr/TMDB/MDBList/Jellyfin field groups as cards under the
 // "Intégrations" tab. See the Settings Field Layout requirement.
 export function IntegrationsSection({
   isExpanded, settings, loading, onSetSetting, onClearSetting, searchQuery,
@@ -51,6 +51,16 @@ export function IntegrationsSection({
       <SettingsGroupCard
         title={t('groups.tmdb')}
         fields={localizedFields(TMDB_FIELDS)}
+        settings={settings}
+        onSetSetting={onSetSetting}
+        onClearSetting={onClearSetting}
+        searchQuery={searchQuery}
+      />
+      {/* No testConfig: there is no MDBList connectivity test. */}
+      <SettingsGroupCard
+        title={t('groups.mdblist')}
+        description={t('groupDescriptions.mdblist')}
+        fields={localizedFields(MDBLIST_FIELDS)}
         settings={settings}
         onSetSetting={onSetSetting}
         onClearSetting={onClearSetting}

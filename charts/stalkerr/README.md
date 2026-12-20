@@ -67,6 +67,8 @@ secrets:
   tmdbApiKey: "your-tmdb-api-key"
   radarrApiKey: "your-radarr-api-key"
   sonarrApiKey: "your-sonarr-api-key"
+  # optional, enables Rotten Tomatoes scores (MDBList):
+  # mdblistApiKey: "your-mdblist-api-key"
 
 # M3U Sources (required, non-empty list)
 config:
@@ -194,6 +196,9 @@ Required keys in existing secret:
 - `radarr-api-key`
 - `sonarr-api-key`
 - `database-password` (if using external DB)
+
+Optional key in the existing secret:
+- `mdblist-api-key` — MDBList API key enabling the Rotten Tomatoes scores in the track details panel (exposed to the API as `MDBLIST_API_KEY`; without it only the TMDB score is shown)
 
 #### 4. Cross-Namespace Service Discovery
 
