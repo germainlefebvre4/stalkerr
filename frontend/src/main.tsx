@@ -7,6 +7,7 @@ import '@fontsource/jetbrains-mono/latin-500.css';
 import './fonts.css';
 import './index.css';
 import './playlist.css';
+import './arr.css';
 import { initAuthSessionRecovery } from './services/authSession';
 
 initAuthSessionRecovery();

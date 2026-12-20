@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, fireEvent, cleanup, act, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, act, waitFor, within } from '@testing-library/react';
 import * as Tabs from '@radix-ui/react-tabs';
 import { I18nextProvider } from 'react-i18next';
 import i18n from '../i18n';
@@ -61,6 +61,7 @@ interface Overrides {
   stats?: RadarrSonarrStats | null;
   statsLoading?: boolean;
   statsError?: string | null;
+  fetchStats?: () => void;
 }
 
 function renderTab(overrides: Overrides = {}) {
@@ -108,7 +109,7 @@ function renderTab(overrides: Overrides = {}) {
           stats={overrides.stats ?? null}
           statsLoading={overrides.statsLoading ?? false}
           statsError={overrides.statsError ?? null}
-          fetchStats={() => {}}
+          fetchStats={overrides.fetchStats ?? (() => {})}
         />
       </Tabs.Root>
     </I18nextProvider>
@@ -116,57 +117,65 @@ function renderTab(overrides: Overrides = {}) {
 }
 
 describe('RadarrSonarrTab sub-tabs', () => {
-  it('defaults to the Summary sub-tab and shows the monitoring summary', () => {
-    const stats: RadarrSonarrStats = { radarr_monitored: 10, radarr_matched: 7, sonarr_monitored: 5, sonarr_matched: null };
-    renderTab({ stats });
-
-    expect(screen.getByText('10')).toBeInTheDocument();
-    expect(screen.getByText('7')).toBeInTheDocument();
-    expect(screen.getByText('5')).toBeInTheDocument();
-  });
-
-  it('shows a success-styled status badge and matched-ratio progress bar for Radarr, and a success badge for Sonarr', () => {
-    const stats: RadarrSonarrStats = { radarr_monitored: 10, radarr_matched: 7, sonarr_monitored: 5, sonarr_matched: null };
-    renderTab({ stats });
-
-    const successBadges = screen.getAllByText('Success');
-    expect(successBadges).toHaveLength(2);
-    successBadges.forEach(badge => expect(badge.className).toContain('badge-success'));
-
-    const indicators = document.querySelectorAll('.progress-indicator');
-    const widths = Array.from(indicators).map(el => (el as HTMLElement).style.width);
-    expect(widths).toContain('70%');
-  });
-
-  it('shows a failure-styled status badge for the failing service while the other stays success', () => {
-    const stats: RadarrSonarrStats = { radarr_monitored: null, radarr_matched: null, radarr_error: 'radarr_unreachable', sonarr_monitored: 5, sonarr_matched: null };
-    renderTab({ stats });
-
-    expect(screen.getByText('Failed').className).toContain('badge-failed');
-    expect(screen.getByText('Success').className).toContain('badge-success');
-  });
-
-  it('renders the Sonarr matched/unmatched breakdown and progress bar when sonarr_matched is present', () => {
+  it('defaults to the Summary sub-tab and shows coverage for each service by its software name', () => {
     const stats: RadarrSonarrStats = { radarr_monitored: 10, radarr_matched: 7, sonarr_monitored: 8, sonarr_matched: 6 };
     renderTab({ stats });
 
-    expect(screen.getByText('8')).toBeInTheDocument();
-    expect(screen.getByText('6')).toBeInTheDocument();
-    expect(screen.getByText('2')).toBeInTheDocument();
-
-    const indicators = document.querySelectorAll('.progress-indicator');
-    const widths = Array.from(indicators).map(el => (el as HTMLElement).style.width);
-    expect(widths).toContain('75%');
+    expect(screen.getByRole('region', { name: 'Radarr' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Sonarr' })).toBeInTheDocument();
+    expect(screen.queryByText(/Films \(Radarr\)/)).not.toBeInTheDocument();
+    expect(screen.getByText('70 %')).toBeInTheDocument();
+    expect(screen.getByText('75 %')).toBeInTheDocument();
   });
 
-  it('falls back to the total-only display for the Sonarr card when sonarr_matched is null, without breaking the Radarr card', () => {
+  it('shows matched, unmatched and monitored counts with a coverage bar', () => {
+    const stats: RadarrSonarrStats = { radarr_monitored: 10, radarr_matched: 7, sonarr_monitored: 8, sonarr_matched: 6 };
+    renderTab({ stats });
+
+    const radarr = within(screen.getByRole('region', { name: 'Radarr' }));
+    expect(radarr.getByText('7')).toBeInTheDocument();
+    expect(radarr.getByText('3')).toBeInTheDocument();
+    expect(radarr.getByText('10')).toBeInTheDocument();
+    expect(radarr.getByRole('img', { name: '7 matched, 3 unmatched' })).toBeInTheDocument();
+  });
+
+  it('marks each reachable service as connected', () => {
+    const stats: RadarrSonarrStats = { radarr_monitored: 10, radarr_matched: 7, sonarr_monitored: 8, sonarr_matched: 6 };
+    renderTab({ stats });
+
+    expect(screen.getAllByText('Connected')).toHaveLength(2);
+  });
+
+  it('shows an unavailable state with a retry for the failing service while the other stays connected', () => {
+    const fetchStats = vi.fn();
+    const stats: RadarrSonarrStats = { radarr_monitored: null, radarr_matched: null, radarr_error: 'radarr_unreachable', sonarr_monitored: 8, sonarr_matched: 6 };
+    renderTab({ stats, fetchStats });
+
+    const radarr = within(screen.getByRole('region', { name: 'Radarr' }));
+    expect(radarr.getByText('Unavailable')).toBeInTheDocument();
+    expect(radarr.getByRole('alert')).toBeInTheDocument();
+    expect(radarr.queryByRole('button', { name: /without a match|View the list/ })).not.toBeInTheDocument();
+    fireEvent.click(radarr.getByRole('button', { name: 'Retry' }));
+    expect(fetchStats).toHaveBeenCalledTimes(1);
+
+    expect(within(screen.getByRole('region', { name: 'Sonarr' })).getByText('Connected')).toBeInTheDocument();
+  });
+
+  it('falls back to the monitored total when matched is null, without breaking the other card', () => {
     const stats: RadarrSonarrStats = { radarr_monitored: 10, radarr_matched: 7, sonarr_monitored: 5, sonarr_matched: null };
     renderTab({ stats });
 
-    expect(screen.getByText('10')).toBeInTheDocument();
-    expect(screen.getByText('7')).toBeInTheDocument();
-    expect(screen.getByText('5')).toBeInTheDocument();
-    expect(screen.getAllByText('-').length).toBeGreaterThan(0);
+    expect(screen.getByText('70 %')).toBeInTheDocument();
+    const sonarr = within(screen.getByRole('region', { name: 'Sonarr' }));
+    expect(sonarr.getByText('5')).toBeInTheDocument();
+    expect(sonarr.getAllByText('-').length).toBeGreaterThan(0);
+  });
+
+  it('shows a request-level error on both cards and no call to action', () => {
+    renderTab({ statsError: 'generic', stats: null });
+
+    expect(screen.getAllByRole('alert')).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: 'Retry' })).toHaveLength(2);
   });
 
   it('switching to the Sonarr sub-tab shows Séries content and hides Films', () => {
@@ -189,34 +198,53 @@ describe('RadarrSonarrTab sub-tabs', () => {
     expect(screen.getByText('Example Movie')).toBeInTheDocument();
   });
 
-  it('clicking the Films (Radarr) summary card on the Résumé sub-tab switches to the Radarr sub-tab', () => {
-    const movie: RadarrMovieListItem = { radarr_id: 1, title: 'Example Movie', year: 2020, monitored: true, file_state: 'downloaded', matched: true, occurrence_count: 0 };
-    const stats: RadarrSonarrStats = { radarr_monitored: 10, radarr_matched: 7, sonarr_monitored: 5, sonarr_matched: null };
-    renderTab({ filmsItems: [movie], stats });
+  it('the Radarr call to action opens the Radarr sub-tab filtered on unmatched titles', () => {
+    const movie: RadarrMovieListItem = { radarr_id: 1, title: 'Example Movie', year: 2020, monitored: true, file_state: 'downloaded', matched: false, occurrence_count: 0 };
+    const stats: RadarrSonarrStats = { radarr_monitored: 10, radarr_matched: 7, sonarr_monitored: 8, sonarr_matched: 6 };
+    const resetFilmsFilters = vi.fn();
+    const setFilmsFilter = vi.fn();
+    renderTab({ filmsItems: [movie], stats, resetFilmsFilters, setFilmsFilter });
 
-    fireEvent.click(screen.getByText('Films (Radarr)').closest('.home-card')!);
+    fireEvent.click(screen.getByRole('button', { name: 'View the 3 without a match' }));
 
     expect(window.location.search).toContain('subtab=radarr');
+    expect(resetFilmsFilters).toHaveBeenCalledTimes(1);
+    expect(setFilmsFilter).toHaveBeenCalledWith('no_match');
     expect(screen.getByText('Example Movie')).toBeInTheDocument();
   });
 
-  it('clicking the Séries (Sonarr) summary card on the Résumé sub-tab switches to the Sonarr sub-tab', () => {
-    const series: SonarrSeriesListItem = { sonarr_id: 1, title: 'Example Series', year: 2019, monitored: true, file_state: 'downloaded', episode_file_count: 4, episode_count: 4, matched_count: 2, monitored_count: 4, occurrence_count: 0 };
-    const stats: RadarrSonarrStats = { radarr_monitored: 10, radarr_matched: 7, sonarr_monitored: 5, sonarr_matched: null };
-    renderTab({ seriesItems: [series], stats });
+  it('the Sonarr call to action opens the Sonarr sub-tab filtered on unmatched titles', () => {
+    const stats: RadarrSonarrStats = { radarr_monitored: 10, radarr_matched: 7, sonarr_monitored: 8, sonarr_matched: 6 };
+    const resetSeriesFilters = vi.fn();
+    const setSeriesFilter = vi.fn();
+    renderTab({ seriesItems: [seriesFixture], stats, resetSeriesFilters, setSeriesFilter });
 
-    fireEvent.click(screen.getByText('Séries (Sonarr)').closest('.home-card')!);
+    fireEvent.click(screen.getByRole('button', { name: 'View the 2 without a match' }));
 
     expect(window.location.search).toContain('subtab=sonarr');
+    expect(resetSeriesFilters).toHaveBeenCalledTimes(1);
+    expect(setSeriesFilter).toHaveBeenCalledWith('no_match');
     expect(screen.getByText('Example Series')).toBeInTheDocument();
   });
 
-  it('the Résumé sub-tab cards present a clickable affordance', () => {
-    const stats: RadarrSonarrStats = { radarr_monitored: 10, radarr_matched: 7, sonarr_monitored: 5, sonarr_matched: null };
+  it('when everything is matched the call to action just opens the list, leaving filters alone', () => {
+    const stats: RadarrSonarrStats = { radarr_monitored: 10, radarr_matched: 10, sonarr_monitored: 8, sonarr_matched: 6 };
+    const resetFilmsFilters = vi.fn();
+    renderTab({ stats, resetFilmsFilters });
+
+    fireEvent.click(within(screen.getByRole('region', { name: 'Radarr' })).getByRole('button', { name: 'View the list' }));
+
+    expect(window.location.search).toContain('subtab=radarr');
+    expect(resetFilmsFilters).not.toHaveBeenCalled();
+  });
+
+  it('each summary panel is a link-style panel, with one focusable control', () => {
+    const stats: RadarrSonarrStats = { radarr_monitored: 10, radarr_matched: 7, sonarr_monitored: 8, sonarr_matched: 6 };
     renderTab({ stats });
 
-    expect(screen.getByText('Films (Radarr)').closest('.home-card')).toHaveClass('home-card--clickable');
-    expect(screen.getByText('Séries (Sonarr)').closest('.home-card')).toHaveClass('home-card--clickable');
+    const radarr = screen.getByRole('region', { name: 'Radarr' });
+    expect(radarr).toHaveClass('arr-panel--link');
+    expect(within(radarr).getAllByRole('button')).toHaveLength(1);
   });
 });
 
@@ -238,65 +266,77 @@ describe('RadarrSonarrTab sub-tab persistence', () => {
   });
 });
 
-describe('RadarrSonarrTab sub-tab icons', () => {
-  it('renders the Radarr and Sonarr icons but not for Résumé', () => {
+describe('RadarrSonarrTab sub-tab labels', () => {
+  it('names the sub-tabs after the software only, without icons', () => {
     renderTab();
 
-    expect(screen.getByRole('tab', { name: 'Radarr' }).querySelector('img')).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Sonarr' }).querySelector('img')).toBeInTheDocument();
-    expect(screen.getByText('Summary').querySelector('img')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Summary', 'Radarr', 'Sonarr']);
+    screen.getAllByRole('tab').forEach(tab => expect(tab.querySelector('img')).toBeNull());
+  });
+
+  it('shows the brand icons on the summary panels', () => {
+    const stats: RadarrSonarrStats = { radarr_monitored: 10, radarr_matched: 7, sonarr_monitored: 8, sonarr_matched: 6 };
+    renderTab({ stats });
+
+    expect(screen.getByRole('region', { name: 'Radarr' }).querySelector('img')).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Sonarr' }).querySelector('img')).toBeInTheDocument();
   });
 });
 
 describe('RadarrSonarrTab Suivi and Fichier filters', () => {
-  it('renders the Suivi and Fichier dropdowns and the Manquants preset in both the Films and Séries filter bars', () => {
+  it('renders Suivi and Fichier toggle chips and the Manquants preset in both the Radarr and Sonarr filter bars', () => {
     renderTab();
 
     fireEvent.mouseDown(screen.getByRole('tab', { name: 'Radarr' }), { button: 0 });
-    expect(screen.getByText('Monitoring: Monitored')).toBeInTheDocument();
-    expect(screen.getByText('File: No filter')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Monitored' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Unmonitored' })).toHaveAttribute('aria-pressed', 'false');
     expect(screen.getByRole('button', { name: 'Missing' })).toBeInTheDocument();
 
     fireEvent.mouseDown(screen.getByRole('tab', { name: 'Sonarr' }), { button: 0 });
-    expect(screen.getByText('Monitoring: Monitored')).toBeInTheDocument();
-    expect(screen.getByText('File: No filter')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Monitored' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'Missing' })).toBeInTheDocument();
   });
 
-  it('calling setFilmsStatus from the Suivi dropdown reports the updated selection', () => {
+  it('pressing a Suivi chip reports the updated selection', () => {
     const setFilmsStatus = vi.fn();
     renderTab({ setFilmsStatus });
     fireEvent.mouseDown(screen.getByRole('tab', { name: 'Radarr' }), { button: 0 });
 
-    fireEvent.keyDown(screen.getByText('Monitoring: Monitored'), { key: 'Enter' });
-    fireEvent.click(screen.getByText('Unmonitored'));
+    fireEvent.click(screen.getByRole('button', { name: 'Unmonitored' }));
 
     expect(setFilmsStatus).toHaveBeenCalledWith(new Set(['monitored', 'unmonitored']));
-  }, 30000);
+  });
 
-  it('calling setFilmsFile from the Fichier dropdown reports the selection', () => {
+  it('pressing a Fichier chip reports the selection', () => {
     const setFilmsFile = vi.fn();
     renderTab({ setFilmsFile });
     fireEvent.mouseDown(screen.getByRole('tab', { name: 'Radarr' }), { button: 0 });
 
-    fireEvent.keyDown(screen.getByText('File: No filter'), { key: 'Enter' });
-    fireEvent.click(screen.getByText('Downloaded'));
+    fireEvent.click(screen.getByRole('button', { name: 'Downloaded' }));
 
     expect(setFilmsFile).toHaveBeenCalledWith(new Set(['downloaded']));
-  }, 30000);
+  });
 
-  it('offers a Partial option for Séries but not for Films', () => {
+  it('offers a Partial chip for Séries but not for Films', () => {
     renderTab();
     fireEvent.mouseDown(screen.getByRole('tab', { name: 'Radarr' }), { button: 0 });
-    fireEvent.keyDown(screen.getByText('File: No filter'), { key: 'Enter' });
-    expect(screen.queryByText('Partial')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Partial' })).not.toBeInTheDocument();
     cleanup();
 
     renderTab();
     fireEvent.mouseDown(screen.getByRole('tab', { name: 'Sonarr' }), { button: 0 });
-    fireEvent.keyDown(screen.getByText('File: No filter'), { key: 'Enter' });
-    expect(screen.getByText('Partial')).toBeInTheDocument();
-  }, 60000);
+    expect(screen.getByRole('button', { name: 'Partial' })).toBeInTheDocument();
+  });
+
+  it('the Playlist chips report the match status', () => {
+    const setFilmsFilter = vi.fn();
+    renderTab({ setFilmsFilter });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Radarr' }), { button: 0 });
+
+    fireEvent.click(screen.getByRole('button', { name: 'No match' }));
+
+    expect(setFilmsFilter).toHaveBeenCalledWith('no_match');
+  });
 
   it('the Manquants preset calls its setter and is not active by default', () => {
     const setSeriesMissing = vi.fn();
@@ -340,7 +380,7 @@ describe('RadarrSonarrTab Suivi and Fichier filters', () => {
     expect(screen.getByText('No monitored movies found')).toBeInTheDocument();
   });
 
-  it('renders Suivi and Fichier as distinct columns in the Films table, with Absent red only when monitored', () => {
+  it('renders Suivi and Fichier as distinct chips on each Radarr row, with Absent red only when monitored', () => {
     const movies: RadarrMovieListItem[] = [
       { radarr_id: 1, title: 'Absent Monitored', year: 2020, monitored: true, file_state: 'none', matched: false, occurrence_count: 0 },
       { radarr_id: 2, title: 'Downloaded Monitored', year: 2021, monitored: true, file_state: 'downloaded', matched: false, occurrence_count: 0 },
@@ -351,8 +391,8 @@ describe('RadarrSonarrTab Suivi and Fichier filters', () => {
     fireEvent.mouseDown(screen.getByRole('tab', { name: 'Radarr' }), { button: 0 });
 
     const rowBadges = (title: string) => {
-      const cells = screen.getByText(title).closest('tr')!.querySelectorAll('td');
-      return { suivi: cells[2].querySelector('.badge')!, fichier: cells[3].querySelector('.badge')! };
+      const row = screen.getByText(title).closest('button')!;
+      return { suivi: row.querySelector('.arr-cell--suivi .badge')!, fichier: row.querySelector('.arr-cell--fichier .badge')! };
     };
 
     let b = rowBadges('Absent Monitored');
@@ -373,22 +413,52 @@ describe('RadarrSonarrTab Suivi and Fichier filters', () => {
     expect(b.fichier.className).toContain('badge-success');
   });
 
-  it('renders a partial series as an orange Fichier badge with the downloaded/aired ratio', () => {
+  it('shows the playlist match as a green chip with the occurrence count, or a hollow chip when unmatched', () => {
+    const movies: RadarrMovieListItem[] = [
+      { radarr_id: 1, title: 'Matched Movie', year: 2020, monitored: true, file_state: 'downloaded', matched: true, occurrence_count: 3 },
+      { radarr_id: 2, title: 'Lonely Movie', year: 2021, monitored: true, file_state: 'none', matched: false, occurrence_count: 0 },
+    ];
+    renderTab({ filmsItems: movies });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Radarr' }), { button: 0 });
+
+    const matched = screen.getByText('Matched Movie').closest('button')!;
+    expect(matched.querySelector('.arr-cell--playlist .badge-success')?.textContent).toBe('Matched');
+    expect(matched.querySelector('.arr-occ')?.textContent).toBe('3 occ.');
+
+    const lonely = screen.getByText('Lonely Movie').closest('button')!;
+    expect(lonely.querySelector('.arr-cell--playlist .badge--hollow')?.textContent).toBe('No match');
+    expect(lonely.querySelector('.arr-occ')).toBeNull();
+  });
+
+  it('gives each row a poster slab inked from the title, stable across renders', () => {
+    const movie: RadarrMovieListItem = { radarr_id: 1, title: 'Ink Movie', year: 2020, monitored: true, file_state: 'none', matched: false, occurrence_count: 0 };
+    renderTab({ filmsItems: [movie] });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Radarr' }), { button: 0 });
+
+    const poster = screen.getByText('Ink Movie').closest('button')!.querySelector('.arr-poster')!;
+    expect(poster).toHaveAttribute('data-ink');
+    expect(poster).not.toHaveClass('is-stacked');
+  });
+
+  it('renders a partial series as a yellow Fichier chip with the downloaded/aired ratio and an episode coverage bar', () => {
     const series: SonarrSeriesListItem[] = [
-      { sonarr_id: 1, title: 'Partial Series', year: 2019, monitored: true, file_state: 'partial', episode_file_count: 18, episode_count: 28, matched_count: 2, monitored_count: 4, occurrence_count: 0 },
+      { sonarr_id: 1, title: 'Partial Series', year: 2019, monitored: true, file_state: 'partial', episode_file_count: 18, episode_count: 28, matched_count: 2, monitored_count: 4, occurrence_count: 5 },
       { sonarr_id: 2, title: 'Absent Series', year: 2019, monitored: true, file_state: 'none', episode_file_count: 0, episode_count: 8, matched_count: 0, monitored_count: 8, occurrence_count: 0 },
     ];
     renderTab({ seriesItems: series });
     fireEvent.mouseDown(screen.getByRole('tab', { name: 'Sonarr' }), { button: 0 });
 
-    const partial = screen.getByText('Partial 18/28');
-    expect(partial.className).toContain('badge-pending');
+    const partialRow = screen.getByText('Partial Series').closest('button')!;
+    expect(within(partialRow).getByText('Partial 18/28').className).toContain('badge-pending');
+    expect(partialRow.querySelector('.arr-progress-text')?.textContent).toBe('2/4 episodes · 5 occ.');
+    expect((partialRow.querySelector('.arr-progress i') as HTMLElement).style.width).toBe('50%');
+    expect(partialRow.querySelector('.arr-poster')).toHaveClass('is-stacked');
 
-    const absentCells = screen.getByText('Absent Series').closest('tr')!.querySelectorAll('td');
-    expect(absentCells[3].querySelector('.badge')!.className).toContain('badge-failed');
+    const absentRow = screen.getByText('Absent Series').closest('button')!;
+    expect(absentRow.querySelector('.arr-cell--fichier .badge')!.className).toContain('badge-failed');
   });
 
-  it('renders Suivi and Fichier as two compact status dots on mobile cards', () => {
+  it('keeps full status chips in the narrow layout too, with no dot-only indicators', () => {
     vi.mocked(useIsMobile).mockReturnValue(true);
     const movies: RadarrMovieListItem[] = [
       { radarr_id: 1, title: 'Mobile Movie', year: 2020, monitored: true, file_state: 'none', matched: false, occurrence_count: 0 },
@@ -396,12 +466,10 @@ describe('RadarrSonarrTab Suivi and Fichier filters', () => {
     renderTab({ filmsItems: movies });
     fireEvent.mouseDown(screen.getByRole('tab', { name: 'Radarr' }), { button: 0 });
 
-    const card = screen.getByText('Mobile Movie').closest('.mobile-list-card')!;
-    const dots = card.querySelectorAll('.status-dot');
-    expect(dots).toHaveLength(2);
-    expect(dots[0]).toHaveAttribute('aria-label', 'Monitored');
-    expect(dots[1]).toHaveAttribute('aria-label', 'Absent');
-    expect(dots[1].className).toContain('badge-failed');
+    const row = screen.getByText('Mobile Movie').closest('button')!;
+    expect(row.querySelectorAll('.status-dot')).toHaveLength(0);
+    expect(within(row).getByText('Monitored')).toBeInTheDocument();
+    expect(within(row).getByText('Absent').className).toContain('badge-failed');
   });
 
   it('shows Suivi and Fichier in the sidepanel header and per episode row', async () => {
@@ -522,12 +590,11 @@ describe('RadarrSonarrTab series season grouping', () => {
 });
 
 describe('RadarrSonarrTab mobile sub-tab switcher', () => {
-  it('renders with its own class and remains operable when isMobile is true', () => {
+  it('stays operable when isMobile is true', () => {
     vi.mocked(useIsMobile).mockReturnValue(true);
     renderTab({ seriesItems: [seriesFixture] });
 
-    const tabsList = screen.getByRole('tab', { name: 'Radarr' }).closest('.segmented-tabs-list');
-    expect(tabsList).toHaveClass('radarr-sonarr-subtabs');
+    expect(screen.getByRole('tab', { name: 'Radarr' }).closest('.segmented')).not.toBeNull();
 
     fireEvent.mouseDown(screen.getByRole('tab', { name: 'Sonarr' }), { button: 0 });
     expect(screen.getByText('Example Series')).toBeInTheDocument();

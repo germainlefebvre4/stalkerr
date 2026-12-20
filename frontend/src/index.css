@@ -238,14 +238,6 @@ html {
   gap: 0.75rem;
 }
 
-.home-card--clickable {
-  cursor: pointer;
-}
-
-.home-card--clickable:hover {
-  background-color: var(--accent-tint);
-}
-
 .home-card-title {
   font-size: 1rem;
   font-weight: 800;
@@ -599,6 +591,27 @@ html {
   border-color: var(--status-neutral-border);
 }
 
+/* Leading dot: reinforces the colour, the meaning stays in the text */
+.badge--dot::before {
+  content: '';
+  flex: none;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* Hollow, dashed chip for an absence (no playlist match) rather than a state */
+.badge--hollow {
+  background: transparent;
+  border-style: dashed;
+}
+
+.badge--hollow::before {
+  background: transparent;
+  border: 1.5px solid currentColor;
+}
+
 /* Compact colored dot variant of .badge, used for mobile status indicators */
 .status-dot {
   display: inline-block;
@@ -606,50 +619,6 @@ html {
   height: 10px;
   padding: 0;
   border-radius: 50%;
-}
-
-/* Multi-select filter dropdown (Radix DropdownMenu): trigger reuses .custom-select's
-   look, content/items get their own small popover styling. */
-.multi-select-trigger {
-  cursor: pointer;
-  white-space: nowrap;
-  text-align: left;
-}
-
-.multi-select-content {
-  min-width: 200px;
-  padding: 0.35rem;
-  background-color: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
-  box-shadow: var(--shadow-md);
-  z-index: 200;
-}
-
-.multi-select-item {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 0.6rem;
-  border-radius: var(--radius-sm);
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--text-main);
-  cursor: pointer;
-  outline: none;
-  user-select: none;
-}
-
-.multi-select-item[data-highlighted] {
-  background-color: var(--bg-active);
-}
-
-.multi-select-item-check {
-  width: 1rem;
-  display: inline-flex;
-  justify-content: center;
-  color: var(--primary-accent);
-  font-weight: 800;
 }
 
 /* Pulsing Active indicator dot */
@@ -1618,16 +1587,6 @@ html {
     display: none;
   }
 
-  .segmented-tabs-list.radarr-sonarr-subtabs {
-    display: flex;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .radarr-sonarr-subtabs .segmented-tabs-trigger {
-    flex-shrink: 0;
-  }
-
   .segmented-tabs-list.playlist-content-tabs {
     display: flex;
     overflow-x: auto;
@@ -1716,112 +1675,6 @@ html {
   .drawer-section-title,
   .settings-section-header {
     font-size: 0.8rem;
-  }
-}
-
-/* "Manquants" preset button next to the Suivi/Fichier filters */
-.missing-preset {
-  white-space: nowrap;
-}
-
-.missing-preset--active {
-  background-color: var(--bg-active);
-  border-color: var(--primary-accent);
-  color: var(--primary-accent);
-}
-
-/* Filter bar of the Films/Séries sections: search on its own line, then labelled
-   groups. Width/height overrides are scoped here so .custom-select stays untouched elsewhere. */
-.arr-filter-bar {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
-}
-
-.arr-filter-groups {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0.75rem 1.5rem;
-}
-
-.arr-filter-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.arr-filter-caption,
-.arr-filter-select-label {
-  font-size: 0.7rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-secondary);
-}
-
-.arr-filter-select-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-}
-
-.arr-filter-controls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.arr-filter-bar .arr-filter-control,
-.arr-filter-bar .multi-select-trigger {
-  width: auto;
-  min-height: 2.5rem;
-  padding: 0.5rem 1rem;
-  font-size: 0.85rem;
-  font-weight: 600;
-  line-height: 1.2;
-  color: var(--text-secondary);
-  background-color: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
-}
-
-.arr-filter-bar .missing-preset--active {
-  background-color: var(--bg-active);
-  border-color: var(--primary-accent);
-  color: var(--primary-accent);
-}
-
-.arr-filter-reset {
-  margin-left: auto;
-}
-
-@media (max-width: 767.98px) {
-  .arr-filter-groups {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.75rem;
-  }
-
-  .arr-filter-controls {
-    display: grid;
-    grid-template-columns: 1fr;
-  }
-
-  .arr-filter-group:first-child {
-    grid-column: 1 / -1;
-  }
-
-  .arr-filter-group:first-child .arr-filter-controls {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .arr-filter-reset {
-    grid-column: 1 / -1;
-    margin-left: 0;
   }
 }
 

@@ -1,17 +1,19 @@
 import React from 'react';
 import * as Tabs from '@radix-ui/react-tabs';
 import * as Dialog from '@radix-ui/react-dialog';
-import * as Progress from '@radix-ui/react-progress';
 import { useTranslation } from 'react-i18next';
-import type { TFunction } from 'i18next';
 import { RadarrMovieListItem, SonarrSeriesListItem, RadarrMovieMatchesResponse, SonarrSeriesEpisodesResponse, SonarrSeriesEpisodeItem, OccurrenceResponse, PlaylistItem, RadarrSonarrStats, MatchStatusFilter, SuiviFilter, FileFilter, FileState } from '../types';
 import { useIsMobile } from '../hooks/useMediaQuery';
 import { useRadarrSonarrView } from '../hooks/useRadarrSonarrView';
 import { getProcessingStatus, getDownloadStatus, getProcessingStatusBadgeClass, getDownloadStatusBadgeClass } from '../utils/pipelineState';
+import { padNumber, seriesBadgeClass } from '../utils/arrStatus';
+import { inkIndex } from '../utils/playlistCards';
 import { Pagination } from './Pagination';
 import { MediaOccurrenceDrawer, MediaOccurrenceDrawerBody } from './MediaOccurrenceDrawer';
-import { MultiSelectDropdownOption } from './MultiSelectDropdown';
 import { ArrFilterBar } from './ArrFilterBar';
+import { ArrSummaryPanel } from './ArrSummaryPanel';
+import { ArrListHeader, MovieRow, SeriesRow } from './ArrRows';
+import { FichierChip, SuiviChip } from './ArrChips';
 import { api, ApiError } from '../services/api';
 import radarrIcon from '../assets/icons/radarr.svg';
 import sonarrIcon from '../assets/icons/sonarr.svg';
@@ -64,60 +66,8 @@ interface RadarrSonarrTabProps {
   onOpenOverride?: (item: PlaylistItem, onSuccess?: () => void) => void;
 }
 
+
 const SEARCH_DEBOUNCE_MS = 300;
-
-function seriesBadgeClass(matched: number, monitored: number): string {
-  if (monitored === 0 || matched === 0) return 'badge-pending';
-  if (matched === monitored) return 'badge-success';
-  return 'badge-progress';
-}
-
-// Suivi badge: Radarr/Sonarr's own monitored flag, kept visually quieter than
-// the Fichier badge. See design.md decision 6.
-function suiviBadgeClass(monitored: boolean): string {
-  return monitored ? 'badge-progress' : 'badge-neutral';
-}
-
-function suiviLabel(t: TFunction, monitored: boolean): string {
-  return monitored ? t('suivi.monitored') : t('suivi.unmonitored');
-}
-
-// Fichier badge: Absent is only alarming (red) when Radarr/Sonarr is waiting
-// for the file, i.e. the item is monitored; otherwise it is intentional (grey).
-function fichierBadgeClass(state: FileState, monitored: boolean): string {
-  switch (state) {
-    case 'downloaded': return 'badge-success';
-    case 'partial': return 'badge-pending';
-    default: return monitored ? 'badge-failed' : 'badge-neutral';
-  }
-}
-
-function fichierLabel(t: TFunction, state: FileState, counts?: { files: number; aired: number }): string {
-  switch (state) {
-    case 'downloaded': return t('fichier.downloaded');
-    case 'partial': return counts ? t('fichier.partialRatio', { files: counts.files, aired: counts.aired }) : t('fichier.partial');
-    default: return t('fichier.none');
-  }
-}
-
-function padNumber(n: number): string {
-  return String(n).padStart(2, '0');
-}
-
-function renderStatusIndicator(isMobile: boolean, badgeClass: string, label: string) {
-  if (isMobile) {
-    return <span className={`status-dot ${badgeClass}`} role="img" title={label} aria-label={label} />;
-  }
-  return <span className={`badge ${badgeClass}`}>{label}</span>;
-}
-
-function renderSuivi(isMobile: boolean, t: TFunction, monitored: boolean) {
-  return renderStatusIndicator(isMobile, suiviBadgeClass(monitored), suiviLabel(t, monitored));
-}
-
-function renderFichier(isMobile: boolean, t: TFunction, state: FileState, monitored: boolean, counts?: { files: number; aired: number }) {
-  return renderStatusIndicator(isMobile, fichierBadgeClass(state, monitored), fichierLabel(t, state, counts));
-}
 
 const MISSING_FILMS_FILE: FileState[] = ['none'];
 const MISSING_SERIES_FILE: FileState[] = ['partial', 'none'];
@@ -134,6 +84,15 @@ function isDefaultFilters(matchStatus: MatchStatusFilter, status: SuiviFilter, f
   return matchStatus === '' && status.size === 1 && status.has('monitored') && file.size === 0;
 }
 
+function renderHero(title: string, year: number) {
+  return (
+    <div className="arr-hero" data-ink={inkIndex(title)}>
+      <h3>{title}</h3>
+      <span className="tabular">{year}</span>
+    </div>
+  );
+}
+
 export function RadarrSonarrTab({
   filmsItems, filmsLoading, filmsError, filmsTotal, filmsPage, setFilmsPage, filmsLimit, fetchFilms,
   filmsSearch, setFilmsSearch, filmsFilter, setFilmsFilter, filmsStatus, setFilmsStatus, filmsFile, setFilmsFile, setFilmsMissing, resetFilmsFilters,
@@ -147,15 +106,15 @@ export function RadarrSonarrTab({
   const { t: tPlaylist } = useTranslation('playlist');
   const isMobile = useIsMobile();
 
-  const suiviOptions: MultiSelectDropdownOption<'monitored' | 'unmonitored'>[] = [
+  const suiviOptions: { value: 'monitored' | 'unmonitored'; label: string }[] = [
     { value: 'monitored', label: t('suivi.monitored') },
     { value: 'unmonitored', label: t('suivi.unmonitored') },
   ];
-  const filmsFileOptions: MultiSelectDropdownOption<FileState>[] = [
+  const filmsFileOptions: { value: FileState; label: string }[] = [
     { value: 'downloaded', label: t('fichier.downloaded') },
     { value: 'none', label: t('fichier.none') },
   ];
-  const seriesFileOptions: MultiSelectDropdownOption<FileState>[] = [
+  const seriesFileOptions: { value: FileState; label: string }[] = [
     { value: 'downloaded', label: t('fichier.downloaded') },
     { value: 'partial', label: t('fichier.partial') },
     { value: 'none', label: t('fichier.none') },
@@ -324,124 +283,90 @@ export function RadarrSonarrTab({
   const filmsEmptyMessage = filmsSearch ? t('films.noResults') : t('films.empty');
   const seriesEmptyMessage = seriesSearch ? t('series.noResults') : t('series.empty');
 
-  const radarrMatchedRatio = stats && stats.radarr_monitored && stats.radarr_matched !== null
-    ? Math.round((stats.radarr_matched / stats.radarr_monitored) * 100)
-    : 0;
+  const openRadarr = (unmatchedOnly: boolean) => {
+    if (unmatchedOnly) {
+      resetFilmsFilters();
+      setFilmsFilter('no_match');
+    }
+    setActiveSubTab('radarr');
+  };
+  const openSonarr = (unmatchedOnly: boolean) => {
+    if (unmatchedOnly) {
+      resetSeriesFilters();
+      setSeriesFilter('no_match');
+    }
+    setActiveSubTab('sonarr');
+  };
 
-  const sonarrMatchedRatio = stats && stats.sonarr_monitored && stats.sonarr_matched !== null
-    ? Math.round((stats.sonarr_matched / stats.sonarr_monitored) * 100)
-    : 0;
+  const renderListState = (error: string | null, retry: () => void, loading: boolean, empty: boolean, loadingText: string, emptyText: string) => {
+    if (error) {
+      return (
+        <div className="arr-state arr-state--error" role="alert">
+          <div>{tCommon(`errors.${error}`, { defaultValue: tCommon('errors.generic') })}</div>
+          <button type="button" onClick={retry} className="btn-secondary">{t('retry')}</button>
+        </div>
+      );
+    }
+    if (loading && empty) return <div className="arr-state">{loadingText}</div>;
+    if (empty) return <div className="arr-state">{emptyText}</div>;
+    return null;
+  };
 
   return (
-    <Tabs.Content value="radarr-sonarr" className="card tab-panel">
+    <Tabs.Content value="radarr-sonarr" className="arr-suite">
       <Tabs.Root value={activeSubTab} onValueChange={(value) => setActiveSubTab(value as 'resume' | 'radarr' | 'sonarr')}>
-        <Tabs.List className="segmented-tabs-list radarr-sonarr-subtabs">
-          <Tabs.Trigger value="resume" className="segmented-tabs-trigger">{t('subTabs.resume')}</Tabs.Trigger>
-          <Tabs.Trigger value="radarr" className="segmented-tabs-trigger"><img src={radarrIcon} alt="" className="tab-icon" />{t('subTabs.radarr')}</Tabs.Trigger>
-          <Tabs.Trigger value="sonarr" className="segmented-tabs-trigger"><img src={sonarrIcon} alt="" className="tab-icon" />{t('subTabs.sonarr')}</Tabs.Trigger>
-        </Tabs.List>
+        <div className="arr-header">
+          <div>
+            <h2 className="arr-title">{t('title')}</h2>
+            <p className="arr-subtitle">{t('subtitle')}</p>
+          </div>
+          <Tabs.List className="segmented" aria-label={t('title')}>
+            <Tabs.Trigger value="resume" className="segmented-option">{t('subTabs.resume')}</Tabs.Trigger>
+            <Tabs.Trigger value="radarr" className="segmented-option">{t('subTabs.radarr')}</Tabs.Trigger>
+            <Tabs.Trigger value="sonarr" className="segmented-option">{t('subTabs.sonarr')}</Tabs.Trigger>
+          </Tabs.List>
+        </div>
 
-        {/* Sous-onglet Résumé */}
-        <Tabs.Content value="resume" className="tab-panel">
-          <section className="home-grid">
-            <div className="home-card home-card--clickable" onClick={() => setActiveSubTab('radarr')}>
-              <header className="home-card-header">
-                <div className="home-card-heading">
-                  <img src={radarrIcon} alt="" className="home-card-brand-icon" />
-                  <h3 className="home-card-title">{t('resume.radarrHeading')}</h3>
-                </div>
-                {!(statsLoading && stats === null) && renderStatusIndicator(
-                  isMobile,
-                  (statsError || stats?.radarr_error) ? 'badge-failed' : 'badge-success',
-                  (statsError || stats?.radarr_error) ? t('resume.status.failed') : t('resume.status.success')
-                )}
-              </header>
-              {statsError ? (
-                <div style={{ textAlign: 'center', color: 'var(--status-failed-text)' }}>
-                  <div>{tCommon(`errors.${statsError}`, { defaultValue: tCommon('errors.generic') })}</div>
-                  <button onClick={(e) => { e.stopPropagation(); fetchStats(); }} className="btn-secondary" style={{ marginTop: '0.75rem' }}>{t('retry')}</button>
-                </div>
-              ) : stats?.radarr_error ? (
-                <div className="home-error">
-                  {tCommon(`errors.${stats.radarr_error}`, { defaultValue: tCommon('errors.generic') })}
-                </div>
-              ) : statsLoading && stats === null ? (
-                <div className="home-card-loading">{t('resume.loading')}</div>
-              ) : (
-                <>
-                  <div className="home-card-hero">{stats?.radarr_monitored ?? '-'}</div>
-                  <div className="home-card-hero-label">{t('resume.monitored')}</div>
-                  <div className="home-fields">
-                    <div className="home-secondary-grid">
-                      <div><strong>{stats?.radarr_matched ?? '-'}</strong> {t('resume.matched')}</div>
-                      <div><strong>{stats && stats.radarr_monitored !== null && stats.radarr_matched !== null ? stats.radarr_monitored - stats.radarr_matched : '-'}</strong> {t('resume.unmatched')}</div>
-                    </div>
-                    <Progress.Root value={radarrMatchedRatio} className="progress-root">
-                      <Progress.Indicator className="progress-indicator" style={{ width: `${radarrMatchedRatio}%` }} />
-                    </Progress.Root>
-                  </div>
-                </>
-              )}
-            </div>
-
-            <div className="home-card home-card--clickable" onClick={() => setActiveSubTab('sonarr')}>
-              <header className="home-card-header">
-                <div className="home-card-heading">
-                  <img src={sonarrIcon} alt="" className="home-card-brand-icon" />
-                  <h3 className="home-card-title">{t('resume.sonarrHeading')}</h3>
-                </div>
-                {!(statsLoading && stats === null) && renderStatusIndicator(
-                  isMobile,
-                  (statsError || stats?.sonarr_error) ? 'badge-failed' : 'badge-success',
-                  (statsError || stats?.sonarr_error) ? t('resume.status.failed') : t('resume.status.success')
-                )}
-              </header>
-              {statsError ? (
-                <div style={{ textAlign: 'center', color: 'var(--status-failed-text)' }}>
-                  <div>{tCommon(`errors.${statsError}`, { defaultValue: tCommon('errors.generic') })}</div>
-                  <button onClick={(e) => { e.stopPropagation(); fetchStats(); }} className="btn-secondary" style={{ marginTop: '0.75rem' }}>{t('retry')}</button>
-                </div>
-              ) : stats?.sonarr_error ? (
-                <div className="home-error">
-                  {tCommon(`errors.${stats.sonarr_error}`, { defaultValue: tCommon('errors.generic') })}
-                </div>
-              ) : statsLoading && stats === null ? (
-                <div className="home-card-loading">{t('resume.loading')}</div>
-              ) : (
-                <>
-                  <div className="home-card-hero">{stats?.sonarr_monitored ?? '-'}</div>
-                  <div className="home-card-hero-label">{t('resume.monitored')}</div>
-                  <div className="home-fields">
-                    <div className="home-secondary-grid">
-                      <div><strong>{stats?.sonarr_matched ?? '-'}</strong> {t('resume.matched')}</div>
-                      <div><strong>{stats && stats.sonarr_monitored !== null && stats.sonarr_matched !== null ? stats.sonarr_monitored - stats.sonarr_matched : '-'}</strong> {t('resume.unmatched')}</div>
-                    </div>
-                    <Progress.Root value={sonarrMatchedRatio} className="progress-root">
-                      <Progress.Indicator className="progress-indicator" style={{ width: `${sonarrMatchedRatio}%` }} />
-                    </Progress.Root>
-                  </div>
-                </>
-              )}
-            </div>
+        {/* Résumé */}
+        <Tabs.Content value="resume">
+          <section className="arr-summary">
+            <ArrSummaryPanel
+              service="radarr"
+              icon={radarrIcon}
+              heading={t('resume.radarrHeading')}
+              monitored={stats ? stats.radarr_monitored : undefined}
+              matched={stats ? stats.radarr_matched : undefined}
+              serviceError={stats?.radarr_error}
+              statsError={statsError}
+              loading={statsLoading}
+              onOpen={openRadarr}
+              onRetry={fetchStats}
+            />
+            <ArrSummaryPanel
+              service="sonarr"
+              icon={sonarrIcon}
+              heading={t('resume.sonarrHeading')}
+              monitored={stats ? stats.sonarr_monitored : undefined}
+              matched={stats ? stats.sonarr_matched : undefined}
+              serviceError={stats?.sonarr_error}
+              statsError={statsError}
+              loading={statsLoading}
+              onOpen={openSonarr}
+              onRetry={fetchStats}
+            />
           </section>
         </Tabs.Content>
 
-        {/* Sous-onglet Radarr (Films) */}
-        <Tabs.Content value="radarr" className="tab-panel">
+        {/* Radarr */}
+        <Tabs.Content value="radarr">
           <section>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
-              <div>
-                <h2 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--primary-slate)' }}>{t('films.heading')}</h2>
-                <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginTop: '0.25rem', fontWeight: 500 }}>{t('films.subtitle')}</p>
-              </div>
-              <button onClick={fetchFilms} className="btn-secondary">{t('films.refresh')}</button>
-            </div>
-
             <ArrFilterBar
               service="radarr"
               searchPlaceholder={t('films.searchPlaceholder')}
               searchValue={filmsSearchInput}
               onSearchChange={setFilmsSearchInput}
+              refreshLabel={t('films.refresh')}
+              onRefresh={fetchFilms}
               matchStatus={filmsFilter}
               onMatchStatusChange={setFilmsFilter}
               suivi={filmsStatus}
@@ -456,71 +381,12 @@ export function RadarrSonarrTab({
               onReset={resetFilmsFilters}
             />
 
-            {filmsError ? (
-              <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--status-failed-text)' }}>
-                <div>{tCommon(`errors.${filmsError}`, { defaultValue: tCommon('errors.generic') })}</div>
-                <button onClick={fetchFilms} className="btn-secondary" style={{ marginTop: '0.75rem' }}>{t('retry')}</button>
-              </div>
-            ) : isMobile ? (
-              <div>
-                {filmsLoading && filmsItems.length === 0 ? (
-                  <div className="mobile-list-empty">{t('films.loading')}</div>
-                ) : filmsItems.length === 0 ? (
-                  <div className="mobile-list-empty">{filmsEmptyMessage}</div>
-                ) : (
-                  filmsItems.map(item => (
-                    <div key={item.radarr_id} className="mobile-list-card" onClick={() => openMovie(item)}>
-                      <div className="mobile-list-card-main">
-                        <span className="mobile-list-card-title">{item.title}</span>
-                        <span className="mobile-list-card-subtitle">{item.year} · {t('films.table.occurrences')}: {item.occurrence_count}</span>
-                      </div>
-                      <div style={{ display: 'flex', gap: '0.4rem', flexShrink: 0 }}>
-                        {renderSuivi(true, t, item.monitored)}
-                        {renderFichier(true, t, item.file_state, item.monitored)}
-                        <span className={`badge ${item.matched ? 'badge-success' : 'badge-pending'}`}>
-                          {item.matched ? t('films.badge.matched') : t('films.badge.unmatched')}
-                        </span>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            ) : (
-              <div className="table-flush" style={{ overflowX: 'auto', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
-                <table className="custom-table">
-                  <thead>
-                    <tr>
-                      <th>{t('films.table.title')}</th>
-                      <th>{t('films.table.year')}</th>
-                      <th>{t('films.table.suivi')}</th>
-                      <th>{t('films.table.fichier')}</th>
-                      <th>{t('films.table.status')}</th>
-                      <th>{t('films.table.occurrences')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filmsLoading && filmsItems.length === 0 ? (
-                      <tr><td colSpan={6} style={{ padding: '4rem', textAlign: 'center', color: 'var(--text-secondary)' }}>{t('films.loading')}</td></tr>
-                    ) : filmsItems.length === 0 ? (
-                      <tr><td colSpan={6} style={{ padding: '4rem', textAlign: 'center', color: 'var(--text-secondary)' }}>{filmsEmptyMessage}</td></tr>
-                    ) : (
-                      filmsItems.map(item => (
-                        <tr key={item.radarr_id} className="clickable-row" onClick={() => openMovie(item)}>
-                          <td style={{ fontWeight: 700, color: 'var(--primary-slate)' }}>{item.title}</td>
-                          <td>{item.year}</td>
-                          <td>{renderSuivi(false, t, item.monitored)}</td>
-                          <td>{renderFichier(false, t, item.file_state, item.monitored)}</td>
-                          <td>
-                            <span className={`badge ${item.matched ? 'badge-success' : 'badge-pending'}`}>
-                              {item.matched ? t('films.badge.matched') : t('films.badge.unmatched')}
-                            </span>
-                          </td>
-                          <td>{item.occurrence_count}</td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
+            {renderListState(filmsError, fetchFilms, filmsLoading, filmsItems.length === 0, t('films.loading'), filmsEmptyMessage) ?? (
+              <div className="arr-list">
+                <ArrListHeader playlistLabel={t('films.table.status')} />
+                <ul>
+                  {filmsItems.map(item => <MovieRow key={item.radarr_id} item={item} onOpen={() => openMovie(item)} />)}
+                </ul>
               </div>
             )}
 
@@ -530,22 +396,16 @@ export function RadarrSonarrTab({
           </section>
         </Tabs.Content>
 
-        {/* Sous-onglet Sonarr (Séries) */}
-        <Tabs.Content value="sonarr" className="tab-panel">
+        {/* Sonarr */}
+        <Tabs.Content value="sonarr">
           <section>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '0.75rem' }}>
-              <div>
-                <h2 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--primary-slate)' }}>{t('series.heading')}</h2>
-                <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginTop: '0.25rem', fontWeight: 500 }}>{t('series.subtitle')}</p>
-              </div>
-              <button onClick={refreshSeries} className="btn-secondary">{t('series.refresh')}</button>
-            </div>
-
             <ArrFilterBar
               service="sonarr"
               searchPlaceholder={t('series.searchPlaceholder')}
               searchValue={seriesSearchInput}
               onSearchChange={setSeriesSearchInput}
+              refreshLabel={t('series.refresh')}
+              onRefresh={refreshSeries}
               matchStatus={seriesFilter}
               onMatchStatusChange={setSeriesFilter}
               suivi={seriesStatus}
@@ -560,71 +420,12 @@ export function RadarrSonarrTab({
               onReset={resetSeriesFilters}
             />
 
-            {seriesError ? (
-              <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--status-failed-text)' }}>
-                <div>{tCommon(`errors.${seriesError}`, { defaultValue: tCommon('errors.generic') })}</div>
-                <button onClick={fetchSeries} className="btn-secondary" style={{ marginTop: '0.75rem' }}>{t('retry')}</button>
-              </div>
-            ) : isMobile ? (
-              <div>
-                {seriesLoading && seriesItems.length === 0 ? (
-                  <div className="mobile-list-empty">{t('series.loading')}</div>
-                ) : seriesItems.length === 0 ? (
-                  <div className="mobile-list-empty">{seriesEmptyMessage}</div>
-                ) : (
-                  seriesItems.map(item => (
-                    <div key={item.sonarr_id} className="mobile-list-card" onClick={() => openSeries(item)}>
-                      <div className="mobile-list-card-main">
-                        <span className="mobile-list-card-title">{item.title}</span>
-                        <span className="mobile-list-card-subtitle">{item.year} · {t('series.table.occurrences')}: {item.occurrence_count}</span>
-                      </div>
-                      <div style={{ display: 'flex', gap: '0.4rem', flexShrink: 0 }}>
-                        {renderSuivi(true, t, item.monitored)}
-                        {renderFichier(true, t, item.file_state, item.monitored, { files: item.episode_file_count, aired: item.episode_count })}
-                        <span className={`badge ${seriesBadgeClass(item.matched_count, item.monitored_count)}`}>
-                          {t('series.ratio', { matched: item.matched_count, monitored: item.monitored_count })}
-                        </span>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            ) : (
-              <div className="table-flush" style={{ overflowX: 'auto', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
-                <table className="custom-table">
-                  <thead>
-                    <tr>
-                      <th>{t('series.table.title')}</th>
-                      <th>{t('series.table.year')}</th>
-                      <th>{t('series.table.suivi')}</th>
-                      <th>{t('series.table.fichier')}</th>
-                      <th>{t('series.table.status')}</th>
-                      <th>{t('series.table.occurrences')}</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {seriesLoading && seriesItems.length === 0 ? (
-                      <tr><td colSpan={6} style={{ padding: '4rem', textAlign: 'center', color: 'var(--text-secondary)' }}>{t('series.loading')}</td></tr>
-                    ) : seriesItems.length === 0 ? (
-                      <tr><td colSpan={6} style={{ padding: '4rem', textAlign: 'center', color: 'var(--text-secondary)' }}>{seriesEmptyMessage}</td></tr>
-                    ) : (
-                      seriesItems.map(item => (
-                        <tr key={item.sonarr_id} className="clickable-row" onClick={() => openSeries(item)}>
-                          <td style={{ fontWeight: 700, color: 'var(--primary-slate)' }}>{item.title}</td>
-                          <td>{item.year}</td>
-                          <td>{renderSuivi(false, t, item.monitored)}</td>
-                          <td>{renderFichier(false, t, item.file_state, item.monitored, { files: item.episode_file_count, aired: item.episode_count })}</td>
-                          <td>
-                            <span className={`badge ${seriesBadgeClass(item.matched_count, item.monitored_count)}`}>
-                              {t('series.ratio', { matched: item.matched_count, monitored: item.monitored_count })}
-                            </span>
-                          </td>
-                          <td>{item.occurrence_count}</td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
+            {renderListState(seriesError, fetchSeries, seriesLoading, seriesItems.length === 0, t('series.loading'), seriesEmptyMessage) ?? (
+              <div className="arr-list">
+                <ArrListHeader playlistLabel={t('series.table.status')} />
+                <ul>
+                  {seriesItems.map(item => <SeriesRow key={item.sonarr_id} item={item} onOpen={() => openSeries(item)} />)}
+                </ul>
               </div>
             )}
 
@@ -686,11 +487,11 @@ export function RadarrSonarrTab({
                 {!detailLoading && !detailError && selectedMovie && movieDetail && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                      <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--primary-accent)' }}>
-                        {selectedMovie.title} <span style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 600 }}>({selectedMovie.year})</span>
+                      {renderHero(selectedMovie.title, selectedMovie.year)}
+                      <div className="arr-hero-chips">
+                        <SuiviChip monitored={selectedMovie.monitored} />
+                        <FichierChip state={selectedMovie.file_state} monitored={selectedMovie.monitored} />
                       </div>
-                      {renderSuivi(isMobile, t, selectedMovie.monitored)}
-                      {renderFichier(isMobile, t, selectedMovie.file_state, selectedMovie.monitored)}
                     </div>
 
                     {!movieDetail.matched ? (
@@ -711,11 +512,11 @@ export function RadarrSonarrTab({
                 {!detailLoading && !detailError && selectedSeries && seriesDetail && (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
-                      <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--primary-accent)' }}>
-                        {selectedSeries.title} <span style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 600 }}>({selectedSeries.year})</span>
+                      {renderHero(selectedSeries.title, selectedSeries.year)}
+                      <div className="arr-hero-chips">
+                        <SuiviChip monitored={selectedSeries.monitored} />
+                        <FichierChip state={selectedSeries.file_state} monitored={selectedSeries.monitored} counts={{ files: selectedSeries.episode_file_count, aired: selectedSeries.episode_count }} />
                       </div>
-                      {renderSuivi(isMobile, t, selectedSeries.monitored)}
-                      {renderFichier(isMobile, t, selectedSeries.file_state, selectedSeries.monitored, { files: selectedSeries.episode_file_count, aired: selectedSeries.episode_count })}
                     </div>
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
@@ -762,8 +563,8 @@ export function RadarrSonarrTab({
                                                 </span>
                                               </div>
                                               <div style={{ display: 'flex', gap: '0.4rem', flexShrink: 0 }}>
-                                                {renderSuivi(true, t, ep.monitored)}
-                                                {renderFichier(true, t, ep.file_state, ep.monitored)}
+                                                <SuiviChip monitored={ep.monitored} />
+                                                <FichierChip state={ep.file_state} monitored={ep.monitored} />
                                                 <span className={`badge ${ep.matched ? 'badge-success' : 'badge-pending'}`}>
                                                   {ep.matched ? t('drawer.episodeMatched') : t('drawer.episodeUnmatched')}
                                                 </span>
@@ -805,8 +606,8 @@ export function RadarrSonarrTab({
                                                   <span style={{ marginRight: '0.5rem', display: 'inline-block', transform: isEpExpanded ? 'rotate(90deg)' : 'none' }}>▸</span>
                                                   <span>{t('drawer.episode', { season: padNumber(ep.season), episode: padNumber(ep.episode) })}</span>
                                                 </td>
-                                                <td>{renderSuivi(false, t, ep.monitored)}</td>
-                                                <td>{renderFichier(false, t, ep.file_state, ep.monitored)}</td>
+                                                <td><SuiviChip monitored={ep.monitored} /></td>
+                                                <td><FichierChip state={ep.file_state} monitored={ep.monitored} /></td>
                                                 <td>
                                                   <span className={`badge ${ep.matched ? 'badge-success' : 'badge-pending'}`}>
                                                     {ep.matched ? t('drawer.episodeMatched') : t('drawer.episodeUnmatched')}

@@ -6,20 +6,25 @@
     "sonarr": "Sonarr"
   },
   "resume": {
-    "radarrHeading": "Films (Radarr)",
-    "sonarrHeading": "Séries (Sonarr)",
+    "radarrHeading": "Radarr",
+    "sonarrHeading": "Sonarr",
     "loading": "Loading summary...",
     "monitored": "monitored",
     "matched": "matched",
     "unmatched": "unmatched",
     "status": {
-      "success": "Success",
-      "failed": "Failed"
-    }
+      "success": "Connected",
+      "failed": "Unavailable"
+    },
+    "coverage": {
+      "radarr": "of monitored movies are in the playlist",
+      "sonarr": "of monitored series are in the playlist"
+    },
+    "viewUnmatched_one": "View the one without a match",
+    "viewUnmatched_other": "View the {{count}} without a match",
+    "viewList": "View the list"
   },
   "films": {
-    "heading": "Films (Radarr)",
-    "subtitle": "Movies currently monitored in Radarr and their playlist match status",
     "refresh": "Refresh",
     "loading": "Loading movies...",
     "empty": "No monitored movies found",
@@ -27,11 +32,9 @@
     "noResults": "No movies match this search",
     "table": {
       "title": "Title",
-      "year": "Year",
       "suivi": "Monitoring",
       "fichier": "File",
-      "status": "Playlist match",
-      "occurrences": "Occurrences"
+      "status": "Playlist match"
     },
     "badge": {
       "matched": "Matched",
@@ -39,8 +42,6 @@
     }
   },
   "series": {
-    "heading": "Séries (Sonarr)",
-    "subtitle": "Series currently monitored in Sonarr and their playlist match ratio",
     "refresh": "Refresh",
     "loading": "Loading series...",
     "empty": "No monitored series found",
@@ -48,16 +49,14 @@
     "noResults": "No series match this search",
     "table": {
       "title": "Title",
-      "year": "Year",
       "suivi": "Monitoring",
       "fichier": "File",
-      "status": "Monitored episodes matched",
-      "occurrences": "Occurrences"
+      "status": "Monitored episodes matched"
     },
-    "ratio": "{{matched}}/{{monitored}}"
+    "ratio": "{{matched}}/{{monitored}}",
+    "matchedEpisodes": "{{matched}}/{{monitored}} episodes"
   },
   "filterStatus": {
-    "all": "All",
     "matched": "Matched",
     "noMatch": "No match",
     "suivi": {
@@ -66,16 +65,12 @@
     "fichier": {
       "label": "File"
     },
-    "none": "No filter",
     "missingPreset": "Missing"
   },
   "filterBar": {
     "group": {
-      "radarr": "Radarr",
-      "sonarr": "Sonarr",
       "playlist": "Playlist"
     },
-    "correspondance": "Match",
     "reset": "Reset"
   },
   "suivi": {
@@ -112,5 +107,9 @@
     "loading": "Loading details...",
     "loadFailed": "Failed to load details.",
     "backToOccurrences": "← Back to occurrences"
-  }
+  },
+  "title": "Arr-Suite",
+  "subtitle": "What Radarr and Sonarr monitor, and what the playlist can already provide.",
+  "occurrencesShort_one": "{{count}} occ.",
+  "occurrencesShort_other": "{{count}} occ."
 }

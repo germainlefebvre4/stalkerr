@@ -1,99 +1,119 @@
+import { RefreshCw, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { MatchStatusFilter, SuiviFilter, FileFilter } from '../types';
-import { MultiSelectDropdown, MultiSelectDropdownOption } from './MultiSelectDropdown';
+import { MatchStatusFilter, SuiviFilter, FileFilter, FileState } from '../types';
+
+interface ChipOption<T extends string> {
+  value: T;
+  label: string;
+}
 
 interface ArrFilterBarProps {
   service: 'radarr' | 'sonarr';
   searchPlaceholder: string;
   searchValue: string;
   onSearchChange: (value: string) => void;
+  refreshLabel: string;
+  onRefresh: () => void;
   matchStatus: MatchStatusFilter;
   onMatchStatusChange: (value: MatchStatusFilter) => void;
   suivi: SuiviFilter;
   onSuiviChange: (value: SuiviFilter) => void;
-  suiviOptions: MultiSelectDropdownOption<'monitored' | 'unmonitored'>[];
+  suiviOptions: ChipOption<'monitored' | 'unmonitored'>[];
   file: FileFilter;
   onFileChange: (value: FileFilter) => void;
-  fileOptions: MultiSelectDropdownOption<'downloaded' | 'partial' | 'none'>[];
+  fileOptions: ChipOption<FileState>[];
   missingActive: boolean;
   onMissing: () => void;
   isDefault: boolean;
   onReset: () => void;
 }
 
-// Filter bar shared by the Films and Séries sections: the search field on its
-// own line, then labelled groups (Radarr/Sonarr, Playlist) and a reset button.
-// Purely presentational - all state and URL handling stays in the caller.
+function Chip({ pressed, onClick, children }: { pressed: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" className="filter-chip" aria-pressed={pressed} onClick={onClick}>
+      {children}
+    </button>
+  );
+}
+
+function toggled<T extends string>(set: Set<T>, value: T): Set<T> {
+  const next = new Set(set);
+  if (next.has(value)) next.delete(value);
+  else next.add(value);
+  return next;
+}
+
+// Filter bar shared by the Radarr and Sonarr sections: the search field and
+// refresh on one row, then groups of toggle chips (Suivi, Fichier, Playlist),
+// the "Manquants" preset and a reset button. Purely presentational - all state
+// and URL handling stays in the caller.
 export function ArrFilterBar({
-  service, searchPlaceholder, searchValue, onSearchChange,
+  service, searchPlaceholder, searchValue, onSearchChange, refreshLabel, onRefresh,
   matchStatus, onMatchStatusChange,
   suivi, onSuiviChange, suiviOptions, file, onFileChange, fileOptions,
   missingActive, onMissing, isDefault, onReset,
 }: ArrFilterBarProps) {
   const { t } = useTranslation('radarrSonarr');
-  const selectId = `arr-match-status-${service}`;
+  const id = `arr-filter-${service}`;
 
   return (
     <div className="arr-filter-bar">
-      <input
-        type="text"
-        placeholder={searchPlaceholder}
-        value={searchValue}
-        onChange={e => onSearchChange(e.target.value)}
-        className="custom-input arr-filter-search"
-      />
+      <div className="arr-filter-top">
+        <label className="arr-search">
+          <Search size={16} aria-hidden="true" />
+          <input
+            type="search"
+            placeholder={searchPlaceholder}
+            aria-label={searchPlaceholder}
+            value={searchValue}
+            onChange={e => onSearchChange(e.target.value)}
+          />
+        </label>
+        <button type="button" className="btn-secondary arr-refresh" onClick={onRefresh}>
+          <RefreshCw size={15} aria-hidden="true" />
+          {refreshLabel}
+        </button>
+      </div>
       <div className="arr-filter-groups">
-        <div className="arr-filter-group" role="group" aria-labelledby={`${selectId}-arr-caption`}>
-          <span className="arr-filter-caption" id={`${selectId}-arr-caption`}>{t(`filterBar.group.${service}`)}</span>
-          <div className="arr-filter-controls">
-            <MultiSelectDropdown
-              label={t('filterStatus.suivi.label')}
-              value={suivi}
-              onChange={onSuiviChange}
-              options={suiviOptions}
-              noneLabel={t('filterStatus.none')}
-            />
-            <MultiSelectDropdown
-              label={t('filterStatus.fichier.label')}
-              value={file}
-              onChange={onFileChange}
-              options={fileOptions}
-              noneLabel={t('filterStatus.none')}
-            />
-            <button
-              type="button"
-              className={`btn-secondary arr-filter-control missing-preset${missingActive ? ' missing-preset--active' : ''}`}
-              aria-pressed={missingActive}
-              onClick={onMissing}
-            >
-              {t('filterStatus.missingPreset')}
+        <div className="filter-group" role="group" aria-labelledby={`${id}-suivi`}>
+          <span className="filter-caption" id={`${id}-suivi`}>{t('filterStatus.suivi.label')}</span>
+          <div className="filter-chips">
+            {suiviOptions.map(option => (
+              <Chip key={option.value} pressed={suivi.has(option.value)} onClick={() => onSuiviChange(toggled(suivi, option.value))}>
+                {option.label}
+              </Chip>
+            ))}
+          </div>
+        </div>
+        <div className="filter-group" role="group" aria-labelledby={`${id}-fichier`}>
+          <span className="filter-caption" id={`${id}-fichier`}>{t('filterStatus.fichier.label')}</span>
+          <div className="filter-chips">
+            {fileOptions.map(option => (
+              <Chip key={option.value} pressed={file.has(option.value)} onClick={() => onFileChange(toggled(file, option.value))}>
+                {option.label}
+              </Chip>
+            ))}
+          </div>
+        </div>
+        <div className="filter-group" role="group" aria-labelledby={`${id}-playlist`}>
+          <span className="filter-caption" id={`${id}-playlist`}>{t('filterBar.group.playlist')}</span>
+          <div className="filter-chips">
+            <Chip pressed={matchStatus === 'matched'} onClick={() => onMatchStatusChange(matchStatus === 'matched' ? '' : 'matched')}>
+              {t('filterStatus.matched')}
+            </Chip>
+            <Chip pressed={matchStatus === 'no_match'} onClick={() => onMatchStatusChange(matchStatus === 'no_match' ? '' : 'no_match')}>
+              {t('filterStatus.noMatch')}
+            </Chip>
+          </div>
+        </div>
+        <div className="filter-group filter-group--actions">
+          <div className="filter-chips">
+            <Chip pressed={missingActive} onClick={onMissing}>{t('filterStatus.missingPreset')}</Chip>
+            <button type="button" className="btn-secondary arr-reset" disabled={isDefault} onClick={onReset}>
+              {t('filterBar.reset')}
             </button>
           </div>
         </div>
-        <div className="arr-filter-group" role="group" aria-labelledby={`${selectId}-playlist-caption`}>
-          <span className="arr-filter-caption" id={`${selectId}-playlist-caption`}>{t('filterBar.group.playlist')}</span>
-          <div className="arr-filter-controls">
-            <label className="arr-filter-select-label" htmlFor={selectId}>{t('filterBar.correspondance')}</label>
-            <select
-              id={selectId}
-              className="arr-filter-control arr-filter-select"
-              value={matchStatus}
-              onChange={e => onMatchStatusChange(e.target.value as MatchStatusFilter)}
-            >
-              <option value="">{t('filterStatus.all')}</option>
-              <option value="matched">{t('filterStatus.matched')}</option>
-              <option value="no_match">{t('filterStatus.noMatch')}</option>
-            </select>
-          </div>
-        </div>
-        <button
-          type="button"
-          className="btn-secondary arr-filter-control arr-filter-reset"
-          disabled={isDefault}
-          onClick={onReset}
-        >
-          {t('filterBar.reset')}
-        </button>
       </div>
     </div>
   );

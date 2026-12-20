@@ -1,0 +1,549 @@
+/* Arr-Suite: Résumé panels, Radarr/Sonarr lists, filter chips, detail hero. */
+
+.arr-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.arr-title {
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--text-main);
+}
+
+.arr-subtitle {
+  margin-top: 0.15rem;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+/* ---------- Résumé ---------- */
+
+.arr-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  gap: 1rem;
+}
+
+.arr-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1.25rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.arr-panel--link:hover {
+  border-color: var(--primary-accent);
+  background: color-mix(in srgb, var(--bg-card) 92%, var(--accent-button));
+}
+
+.arr-panel-header {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.arr-panel-header h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.arr-panel-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.arr-panel-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: auto;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.arr-panel-dot {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 50%;
+  background: var(--badge-ok-bg);
+}
+
+.arr-panel-state.is-failed .arr-panel-dot {
+  background: var(--badge-error-bg);
+}
+
+.arr-panel-note {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.arr-panel-error {
+  padding: 0.65rem 0.8rem;
+  font-size: 0.9rem;
+  color: var(--status-failed-text);
+  background: var(--status-failed-bg);
+  border: 1px solid var(--status-failed-border);
+  border-radius: var(--radius-md);
+}
+
+.arr-panel-retry {
+  align-self: flex-start;
+}
+
+.arr-coverage {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+}
+
+.arr-coverage strong {
+  font-variant-numeric: tabular-nums;
+  font-size: 2.1rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--text-main);
+}
+
+.arr-coverage-bar {
+  display: flex;
+  height: 0.6rem;
+  overflow: hidden;
+  background: var(--border-color);
+  border-radius: 9999px;
+}
+
+.arr-coverage-bar i,
+.arr-legend i {
+  display: block;
+}
+
+.arr-coverage-bar i {
+  height: 100%;
+}
+
+.arr-coverage-bar .is-matched,
+.arr-legend .is-matched { background: var(--badge-ok-bg); }
+
+.arr-coverage-bar .is-unmatched,
+.arr-legend .is-unmatched { background: var(--status-pending-text); }
+
+.arr-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.1rem;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.arr-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.arr-legend i {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 3px;
+}
+
+.arr-legend strong {
+  color: var(--text-main);
+}
+
+.arr-panel-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  align-self: flex-start;
+  padding: 0.55rem 0.95rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--on-accent);
+  background: var(--accent-button);
+  border-radius: var(--radius-sm);
+}
+
+.arr-panel--link:hover .arr-panel-cta {
+  background: var(--accent-button-hover);
+}
+
+/* Stretched link: the whole panel is the click target, the button its anchor. */
+.arr-panel-cta::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+}
+
+.arr-panel-cta:focus-visible {
+  outline: none;
+}
+
+.arr-panel-cta:focus-visible::after {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* ---------- Filters ---------- */
+
+.arr-filter-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.arr-filter-top {
+  display: flex;
+  gap: 0.6rem;
+}
+
+.arr-search {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.8rem;
+  color: var(--text-muted);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.arr-search:focus-within {
+  border-color: var(--primary-accent);
+}
+
+.arr-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.6rem 0;
+  font: inherit;
+  color: var(--text-main);
+  background: none;
+  border: 0;
+  outline: none;
+}
+
+.arr-refresh {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
+.arr-filter-groups {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1.25rem;
+}
+
+.filter-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.filter-group--actions {
+  margin-left: auto;
+}
+
+.filter-caption {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.filter-chip {
+  padding: 0.35rem 0.8rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: transparent;
+  border: 1px solid var(--border-color);
+  border-radius: 9999px;
+  transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.filter-chip:hover {
+  color: var(--text-main);
+  border-color: var(--border-color-strong);
+}
+
+.filter-chip[aria-pressed="true"] {
+  color: var(--on-accent);
+  background: var(--accent-button);
+  border-color: var(--accent-button);
+}
+
+.arr-reset {
+  padding: 0.35rem 0.8rem;
+  font-size: 0.82rem;
+}
+
+/* ---------- List ---------- */
+
+/* Chips keep their sentence case (the shared .badge capitalises). */
+.arr-list .badge,
+.arr-hero-chips .badge {
+  text-transform: none;
+}
+
+.arr-list {
+  container-type: inline-size;
+  overflow: hidden;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+}
+
+.arr-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.arr-row {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr) 8rem 8.5rem 14.5rem 1rem;
+  column-gap: 1rem;
+  align-items: center;
+  width: 100%;
+  min-height: 4.5rem;
+  padding: 0 1.1rem 0 0;
+  text-align: left;
+  color: var(--text-main);
+  border-top: 1px solid var(--border-color);
+}
+
+.arr-list li:first-child .arr-row {
+  border-top: 0;
+}
+
+button.arr-row {
+  cursor: pointer;
+}
+
+button.arr-row:hover {
+  background: var(--accent-tint);
+}
+
+button.arr-row:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.arr-row--header {
+  min-height: 0;
+  padding-block: 0.7rem;
+  border-top: 0;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+/* Poster: a full-height slab in the title's ink, as in the Playlist cards. */
+.arr-poster {
+  align-self: stretch;
+  min-height: 4.5rem;
+  background: var(--ink-1);
+}
+
+.arr-poster[data-ink="1"] { background: var(--ink-2); }
+.arr-poster[data-ink="2"] { background: var(--ink-3); }
+.arr-poster[data-ink="3"] { background: var(--ink-4); }
+.arr-poster[data-ink="4"] { background: var(--ink-5); }
+.arr-poster[data-ink="5"] { background: var(--ink-6); }
+
+/* Series: a darker edge hints at the stacked card of a multi-episode title. */
+.arr-poster.is-stacked {
+  border-right: 5px solid rgba(0, 0, 0, 0.35);
+}
+
+.arr-row-title {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  min-width: 0;
+  padding-block: 0.75rem;
+}
+
+.arr-row-title b {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.arr-row-title small {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+/* Wide layout: the three cells are grid items of the row. */
+.arr-cells {
+  display: contents;
+}
+
+.arr-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.arr-occ {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.arr-cell--progress {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.3rem;
+}
+
+.arr-progress-text {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.arr-progress {
+  display: block;
+  height: 0.4rem;
+  overflow: hidden;
+  background: var(--border-color);
+  border-radius: 9999px;
+}
+
+.arr-progress i {
+  display: block;
+  height: 100%;
+  background: var(--badge-ok-bg);
+}
+
+.arr-chevron {
+  justify-self: end;
+  color: var(--text-muted);
+}
+
+.arr-state {
+  padding: 3rem 1rem;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.arr-state--error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--status-failed-text);
+}
+
+/* Narrow list (measured on the list, not the viewport, since the rail eats width):
+   the poster spans two lines, the chips wrap under the title, offset past it. */
+@container (max-width: 43.75rem) {
+  .arr-row {
+    grid-template-columns: 3.25rem minmax(0, 1fr) 1rem;
+    column-gap: 0.9rem;
+    padding-right: 0.9rem;
+  }
+
+  .arr-row--header {
+    display: none;
+  }
+
+  .arr-poster {
+    grid-row: 1 / 3;
+  }
+
+  .arr-row-title {
+    padding-bottom: 0.25rem;
+  }
+
+  .arr-row-title b {
+    white-space: normal;
+  }
+
+  .arr-chevron {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .arr-cells {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    grid-column: 2 / 4;
+    grid-row: 2;
+    padding-bottom: 0.75rem;
+  }
+
+  .arr-cell--progress {
+    flex-basis: 100%;
+  }
+}
+
+/* ---------- Detail drawer ---------- */
+
+.arr-hero {
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.4rem;
+  min-height: 7rem;
+  padding: 1rem;
+  color: var(--on-ink);
+  background: var(--ink-1);
+  border-radius: var(--radius-lg);
+}
+
+.arr-hero[data-ink="1"] { background: var(--ink-2); }
+.arr-hero[data-ink="2"] { background: var(--ink-3); }
+.arr-hero[data-ink="3"] { background: var(--ink-4); }
+.arr-hero[data-ink="4"] { background: var(--ink-5); }
+.arr-hero[data-ink="5"] { background: var(--ink-6); }
+
+.arr-hero h3 {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.arr-hero-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
