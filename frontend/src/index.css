@@ -1682,13 +1682,143 @@ input, select {
   }
 }
 
-/* Scores and external links share one line; links wrap under the scores on narrow panels. */
+/* Track details: TMDB enrichment card. Three bands, top to bottom:
+   identity (poster, title, facts), scores + links, synopsis. Bands are split
+   by a hairline rule rather than nested boxes; the card adapts to the panel
+   width (container query), not the viewport. */
+.tmdb-card {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+  padding: 1rem;
+  background-color: rgba(99, 102, 241, 0.03);
+  border: 1px solid rgba(99, 102, 241, 0.1);
+  border-radius: var(--radius-md);
+}
+
+.tmdb-card-head {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.tmdb-card-poster {
+  width: 5.5rem;
+  height: auto;
+  flex-shrink: 0;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+}
+
+.tmdb-card-identity {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.tmdb-card-title {
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--primary-accent);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+.tmdb-card-year {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Facts read as a label/value table: labels share one column so values align. */
+.tmdb-card-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  column-gap: 0.75rem;
+  row-gap: 0.25rem;
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.tmdb-card-fact {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+}
+
+.tmdb-card-fact dt {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.tmdb-card-fact dd {
+  margin: 0;
+  color: var(--text-secondary);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.tmdb-card-fact--quiet {
+  font-size: 0.8rem;
+}
+
+.tmdb-card-fact--quiet dd {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.tmdb-card-synopsis {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  text-wrap: pretty;
+}
+
+.tmdb-card-synopsis strong {
+  color: var(--text-main);
+}
+
+/* Scores on the left, external links pushed to the right edge; links wrap
+   under the scores when the card is too narrow for both. */
 .media-links-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   column-gap: 0.75rem;
   row-gap: 0.25rem;
+}
+
+.tmdb-card .media-links-row,
+.tmdb-card-synopsis {
+  padding-top: 0.875rem;
+  border-top: 1px solid var(--border-color-strong);
+}
+
+.media-links-row .external-links {
+  margin-inline-start: auto;
+}
+
+@container (max-width: 19rem) {
+  .tmdb-card-head {
+    flex-direction: column;
+  }
+
+  .tmdb-card-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tmdb-card-fact {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+  }
 }
 
 /* Pipeline state: two sequential stages (processing, download) each pair a

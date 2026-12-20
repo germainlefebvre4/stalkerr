@@ -123,50 +123,58 @@ export function MediaOccurrenceDrawerBody({ item, onOpenOverride }: MediaOccurre
             const imdbUrl = tmdb.imdb_id ? `https://www.imdb.com/title/${tmdb.imdb_id}` : null;
             const tvdbUrl = tmdb.tvdb_id ? `https://thetvdb.com/?tab=series&id=${tmdb.tvdb_id}` : null;
             return (
-              <div style={{ backgroundColor: 'rgba(99, 102, 241, 0.03)', border: '1px solid rgba(99, 102, 241, 0.1)', borderRadius: 'var(--radius-md)', padding: '1rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                <div style={{ display: 'flex', gap: '1rem' }}>
+              <div className="tmdb-card">
+                <div className="tmdb-card-head">
                   {posterUrl && (
                     <img
+                      className="tmdb-card-poster"
                       src={posterUrl}
                       alt={t('drawer.posterAlt', { title: tmdb.tmdb_title })}
-                      style={{ width: '80px', height: 'auto', borderRadius: 'var(--radius-sm)', flexShrink: 0, objectFit: 'cover' }}
                     />
                   )}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', flex: 1, minWidth: 0 }}>
-                    <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--primary-accent)' }}>
-                      {tmdb.tmdb_title} <span style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', fontWeight: 600 }}>({tmdb.tmdb_year})</span>
+                  <div className="tmdb-card-identity">
+                    <div className="tmdb-card-title">
+                      {tmdb.tmdb_title} <span className="tmdb-card-year">({tmdb.tmdb_year})</span>
                     </div>
-                    {tmdb.genres && (
-                      <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 500 }}>
-                        <strong>{t('drawer.genres')}</strong> {tmdb.genres}
+                    <dl className="tmdb-card-facts">
+                      {tmdb.genres && (
+                        <div className="tmdb-card-fact">
+                          <dt>{t('drawer.genres')}</dt>
+                          <dd>{tmdb.genres}</dd>
+                        </div>
+                      )}
+                      {isMovie && item.movie?.duration && (
+                        <div className="tmdb-card-fact">
+                          <dt>{t('drawer.duration')}</dt>
+                          <dd>{t('drawer.durationMinutes', { count: item.movie.duration })}</dd>
+                        </div>
+                      )}
+                      {!isMovie && (item.tvshow?.season !== undefined || legacySeasonEpisode.season !== undefined) && (
+                        <div className="tmdb-card-fact">
+                          <dt>{t('drawer.position')}</dt>
+                          <dd>
+                            {t('drawer.seasonEpisode', {
+                              season: item.tvshow?.season ?? legacySeasonEpisode.season,
+                              episode: item.tvshow?.episode ?? legacySeasonEpisode.episode,
+                            })}
+                          </dd>
+                        </div>
+                      )}
+                      <div className="tmdb-card-fact tmdb-card-fact--quiet">
+                        <dt>{t('drawer.tmdbId')}</dt>
+                        <dd>{tmdb.tmdb_id}</dd>
                       </div>
-                    )}
-                    {isMovie && item.movie?.duration && (
-                      <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 500 }}>
-                        <strong>{t('drawer.duration')}</strong> {t('drawer.durationMinutes', { count: item.movie.duration })}
-                      </div>
-                    )}
-                    {!isMovie && (item.tvshow?.season !== undefined || legacySeasonEpisode.season !== undefined) && (
-                      <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 500 }}>
-                        <strong>{t('drawer.position')}</strong> {t('drawer.seasonEpisode', {
-                          season: item.tvshow?.season ?? legacySeasonEpisode.season,
-                          episode: item.tvshow?.episode ?? legacySeasonEpisode.episode,
-                        })}
-                      </div>
-                    )}
-                    <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 500 }}>
-                      <strong>{t('drawer.tmdbId')}</strong> {tmdb.tmdb_id}
-                    </div>
-                    <div className="media-links-row">
-                      <RatingsBadges ratings={ratings} loading={ratingsLoading} tmdbUrl={tmdbUrl} />
-                      <ExternalLinks imdbUrl={imdbUrl} tvdbUrl={tvdbUrl} />
-                    </div>
+                    </dl>
                   </div>
                 </div>
+                <div className="media-links-row">
+                  <RatingsBadges ratings={ratings} loading={ratingsLoading} tmdbUrl={tmdbUrl} />
+                  <ExternalLinks imdbUrl={imdbUrl} tvdbUrl={tvdbUrl} />
+                </div>
                 {tmdb.overview && (
-                  <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                  <p className="tmdb-card-synopsis">
                     <strong>{t('drawer.synopsis')}</strong> {tmdb.overview}
-                  </div>
+                  </p>
                 )}
               </div>
             );
