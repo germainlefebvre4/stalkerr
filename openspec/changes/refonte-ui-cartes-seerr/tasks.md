@@ -2,10 +2,10 @@
 
 ## 1. Backend: group counts on `/items/grouped`
 
-- [ ] 1.1 Add `ItemCount` and `StateCounts` to `itemGroupRow`/`ItemGroupResponse` (`internal/api/handlers_grouped.go`, `dto.go`) and compute them in the four UNION arms from the same row set as the season range (latest run, or all rows when no run is attributed), after `buildItemFilterConditions`; verify `go build ./...` passes and `go test ./internal/api -run Grouped` passes
-- [ ] 1.2 Add tests in `handlers_grouped_test.go` for: latest-run counts (8 downloaded + 1 failed of 9, with older runs excluded), counts under a `state=downloaded` filter, fallback to full history without run attribution, movie group count of 1, unmatched pseudo-groups, and unchanged ordering/pagination total; verify they fail before and pass after the SQL change
-- [ ] 1.3 Add a test that iterates over every `models.ProcessingState` constant and asserts it is counted in `state_counts`, so a new state fails the test; verify it passes
-- [ ] 1.4 Document `item_count` and `state_counts` in the endpoint's README/API docs; verify the example response in the docs matches a real response from the dev API (`make wt-up`, `curl /api/v1/items/grouped`)
+- [x] 1.1 Add `ItemCount` and `StateCounts` to `itemGroupRow`/`ItemGroupResponse` (`internal/api/handlers_grouped.go`, `dto.go`) and compute them in the four UNION arms from the same row set as the season range (latest run, or all rows when no run is attributed), after `buildItemFilterConditions`; verify `go build ./...` passes and `go test ./internal/api -run Grouped` passes
+- [x] 1.2 Add tests in `handlers_grouped_test.go` for: latest-run counts (8 downloaded + 1 failed of 9, with older runs excluded), counts under a `state=downloaded` filter, fallback to full history without run attribution, movie group count of 1, unmatched pseudo-groups, and unchanged ordering/pagination total; verify they fail before and pass after the SQL change
+- [x] 1.3 Add a test that iterates over every `models.ProcessingState` constant and asserts it is counted in `state_counts`, so a new state fails the test; verify it passes
+- [x] 1.4 Document `item_count` and `state_counts` in the endpoint's README/API docs; verify the example response in the docs matches a real response from the dev API (`make wt-up`, `curl /api/v1/items/grouped`)
 
 ## 2. Frontend foundations: tokens, theme, fonts
 

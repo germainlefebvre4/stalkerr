@@ -1,6 +1,10 @@
 package models
 
 import (
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"strings"
 	"testing"
 	"time"
 )
@@ -198,5 +202,42 @@ func TestManualMapping_Creation(t *testing.T) {
 	}
 	if *mapping.Episode != 10 {
 		t.Errorf("expected Episode 10, got %d", *mapping.Episode)
+	}
+}
+
+// AllProcessingStates must list every ProcessingState constant declared in
+// processed_line.go so per-state aggregates cannot silently miss a new state.
+func TestAllProcessingStatesListsEveryConstant(t *testing.T) {
+	fset := token.NewFileSet()
+	file, err := parser.ParseFile(fset, "processed_line.go", nil, 0)
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	declared := map[string]bool{}
+	for _, decl := range file.Decls {
+		gen, ok := decl.(*ast.GenDecl)
+		if !ok || gen.Tok != token.CONST {
+			continue
+		}
+		for _, spec := range gen.Specs {
+			vs := spec.(*ast.ValueSpec)
+			if id, ok := vs.Type.(*ast.Ident); ok && id.Name == "ProcessingState" {
+				for _, v := range vs.Values {
+					declared[strings.Trim(v.(*ast.BasicLit).Value, `"`)] = true
+				}
+			}
+		}
+	}
+	listed := map[string]bool{}
+	for _, st := range AllProcessingStates {
+		listed[string(st)] = true
+	}
+	for name := range declared {
+		if !listed[name] {
+			t.Errorf("ProcessingState %q is not in AllProcessingStates", name)
+		}
+	}
+	if len(declared) != len(listed) {
+		t.Errorf("declared %d states, AllProcessingStates lists %d", len(declared), len(listed))
 	}
 }

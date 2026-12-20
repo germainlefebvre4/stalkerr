@@ -610,6 +610,13 @@ POST /api/v1/items/:id/override       # Manually override an item's match
 POST /api/v1/items/:id/force-download # Force (re-)download an item (202 = queued; the transfer runs at the next scheduled `download` run, and re-forcing a cancelled occurrence reactivates it)
 ```
 
+Each entry of `GET /api/v1/items/grouped` also carries `item_count` and `state_counts` (items per pipeline state, zero entries omitted). They cover the same items as `season_start`/`season_end`: the group's latest processing run, or its whole history when no run is attributed, after the active filters.
+
+```json
+{ "type": "tvshow", "title": "Stranger Things", "season_start": 4, "season_end": 4,
+  "item_count": 9, "state_counts": { "downloaded": 8, "failed": 1 } }
+```
+
 ### Movies
 
 ```bash

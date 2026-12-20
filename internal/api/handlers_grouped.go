@@ -9,6 +9,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/glefebvre/stalkeer/internal/database"
+	"github.com/glefebvre/stalkeer/internal/models"
 )
 
 // flexTime scans a timestamp column regardless of whether the underlying driver
@@ -68,7 +69,59 @@ type itemGroupRow struct {
 	SeasonEnd             *int     `gorm:"column:season_end"`
 	LatestActivity        flexTime `gorm:"column:latest_activity"`
 	LatestProcessingLogID *uint    `gorm:"column:latest_processing_log_id"`
+	ItemCount             int      `gorm:"column:item_count"`
+
+	// One column per models.ProcessingState (see groupedCountColumns).
+	CountProcessed   int `gorm:"column:count_processed"`
+	CountPending     int `gorm:"column:count_pending"`
+	CountDownloading int `gorm:"column:count_downloading"`
+	CountOrganizing  int `gorm:"column:count_organizing"`
+	CountDownloaded  int `gorm:"column:count_downloaded"`
+	CountFailed      int `gorm:"column:count_failed"`
+	CountCancelled   int `gorm:"column:count_cancelled"`
 }
+
+// stateCounts assembles the per-state columns into the response map, omitting
+// zero entries.
+func (r itemGroupRow) stateCounts() map[string]int {
+	byState := map[models.ProcessingState]int{
+		models.StateProcessed:   r.CountProcessed,
+		models.StatePending:     r.CountPending,
+		models.StateDownloading: r.CountDownloading,
+		models.StateOrganizing:  r.CountOrganizing,
+		models.StateDownloaded:  r.CountDownloaded,
+		models.StateFailed:      r.CountFailed,
+		models.StateCancelled:   r.CountCancelled,
+	}
+	counts := make(map[string]int, len(byState))
+	for state, n := range byState {
+		if n > 0 {
+			counts[string(state)] = n
+		}
+	}
+	return counts
+}
+
+// groupedStateColumn is the SQL alias holding the number of scoped items in a
+// given pipeline state for a group (one column per models.ProcessingState).
+func groupedStateColumn(state models.ProcessingState) string {
+	return "count_" + string(state)
+}
+
+// groupedCountColumns renders the item_count and per-state count select-list
+// shared by the four UNION arms. scope is a SQL boolean expression selecting
+// the rows that belong to the group's counted set (latest run, or all rows
+// when no run is attributed).
+func groupedCountColumns(scope string) string {
+	cols := fmt.Sprintf("SUM(CASE WHEN %s THEN 1 ELSE 0 END) AS item_count", scope)
+	for _, st := range models.AllProcessingStates {
+		cols += fmt.Sprintf(",\n\t\t\tSUM(CASE WHEN %s AND state = '%s' THEN 1 ELSE 0 END) AS %s",
+			scope, st, groupedStateColumn(st))
+	}
+	return cols
+}
+
+const groupedLatestRunScope = "(group_latest_log_id IS NULL OR processing_log_id = group_latest_log_id)"
 
 func (r itemGroupRow) toResponse() ItemGroupResponse {
 	return ItemGroupResponse{
@@ -81,6 +134,8 @@ func (r itemGroupRow) toResponse() ItemGroupResponse {
 		SeasonEnd:             r.SeasonEnd,
 		LatestActivity:        r.LatestActivity.Format("2006-01-02T15:04:05Z07:00"),
 		LatestProcessingLogID: r.LatestProcessingLogID,
+		ItemCount:             r.ItemCount,
+		StateCounts:           r.stateCounts(),
 	}
 }
 
@@ -98,22 +153,36 @@ func (s *Server) listItemGroups(c *gin.Context) {
 		filterClause = "AND " + filterSQL
 	}
 
+	// item_count and the per-state counts are scoped like the season range
+	// below: the group's latest processing run, or its whole history when no
+	// run is attributed. See groupedCountColumns.
 	moviesArm := fmt.Sprintf(`
 		SELECT
 			'movie' AS type,
-			m.id AS movie_id,
+			movie_id AS movie_id,
 			CAST(NULL AS INTEGER) AS tmdb_id,
-			m.tmdb_title AS title,
-			m.tmdb_year AS year,
+			MAX(tmdb_title) AS title,
+			MAX(tmdb_year) AS year,
 			CAST(NULL AS INTEGER) AS season_start,
 			CAST(NULL AS INTEGER) AS season_end,
-			MAX(pl.created_at) AS latest_activity,
-			MAX(pl.processing_log_id) AS latest_processing_log_id
-		FROM processed_lines pl
-		JOIN movies m ON m.id = pl.movie_id
-		WHERE pl.content_type = 'movies' AND pl.movie_id IS NOT NULL %s
-		GROUP BY m.id, m.tmdb_title, m.tmdb_year
-	`, filterClause)
+			MAX(created_at) AS latest_activity,
+			MAX(processing_log_id) AS latest_processing_log_id,
+			%s
+		FROM (
+			SELECT
+				m.id AS movie_id,
+				m.tmdb_title AS tmdb_title,
+				m.tmdb_year AS tmdb_year,
+				pl.created_at AS created_at,
+				pl.processing_log_id AS processing_log_id,
+				pl.state AS state,
+				MAX(pl.processing_log_id) OVER (PARTITION BY m.id) AS group_latest_log_id
+			FROM processed_lines pl
+			JOIN movies m ON m.id = pl.movie_id
+			WHERE pl.content_type = 'movies' AND pl.movie_id IS NOT NULL %s
+		) movie_rows
+		GROUP BY movie_id
+	`, groupedCountColumns(groupedLatestRunScope), filterClause)
 
 	// season_start/season_end are scoped to the group's most-recent processing
 	// run (group_latest_log_id), falling back to the full history when no run
@@ -129,7 +198,8 @@ func (s *Server) listItemGroups(c *gin.Context) {
 			MIN(CASE WHEN group_latest_log_id IS NULL OR processing_log_id = group_latest_log_id THEN season END) AS season_start,
 			MAX(CASE WHEN group_latest_log_id IS NULL OR processing_log_id = group_latest_log_id THEN season END) AS season_end,
 			MAX(created_at) AS latest_activity,
-			MAX(processing_log_id) AS latest_processing_log_id
+			MAX(processing_log_id) AS latest_processing_log_id,
+			%s
 		FROM (
 			SELECT
 				t.tmdb_id AS tmdb_id,
@@ -138,13 +208,14 @@ func (s *Server) listItemGroups(c *gin.Context) {
 				t.season AS season,
 				pl.created_at AS created_at,
 				pl.processing_log_id AS processing_log_id,
+				pl.state AS state,
 				MAX(pl.processing_log_id) OVER (PARTITION BY t.tmdb_id) AS group_latest_log_id
 			FROM processed_lines pl
 			JOIN tvshows t ON t.id = pl.tv_show_id
 			WHERE pl.content_type = 'tvshows' AND pl.tv_show_id IS NOT NULL %s
 		) tvshow_rows
 		GROUP BY tmdb_id
-	`, filterClause)
+	`, groupedCountColumns(groupedLatestRunScope), filterClause)
 
 	unmatchedMoviesArm := fmt.Sprintf(`
 		SELECT
@@ -155,12 +226,20 @@ func (s *Server) listItemGroups(c *gin.Context) {
 			CAST(NULL AS INTEGER) AS year,
 			CAST(NULL AS INTEGER) AS season_start,
 			CAST(NULL AS INTEGER) AS season_end,
-			MAX(pl.created_at) AS latest_activity,
-			MAX(pl.processing_log_id) AS latest_processing_log_id
-		FROM processed_lines pl
-		WHERE pl.content_type = 'movies' AND pl.movie_id IS NULL %s
+			MAX(created_at) AS latest_activity,
+			MAX(processing_log_id) AS latest_processing_log_id,
+			%s
+		FROM (
+			SELECT
+				pl.created_at AS created_at,
+				pl.processing_log_id AS processing_log_id,
+				pl.state AS state,
+				MAX(pl.processing_log_id) OVER () AS group_latest_log_id
+			FROM processed_lines pl
+			WHERE pl.content_type = 'movies' AND pl.movie_id IS NULL %s
+		) unmatched_rows
 		HAVING COUNT(*) > 0
-	`, filterClause)
+	`, groupedCountColumns(groupedLatestRunScope), filterClause)
 
 	unmatchedTVShowsArm := fmt.Sprintf(`
 		SELECT
@@ -171,12 +250,20 @@ func (s *Server) listItemGroups(c *gin.Context) {
 			CAST(NULL AS INTEGER) AS year,
 			CAST(NULL AS INTEGER) AS season_start,
 			CAST(NULL AS INTEGER) AS season_end,
-			MAX(pl.created_at) AS latest_activity,
-			MAX(pl.processing_log_id) AS latest_processing_log_id
-		FROM processed_lines pl
-		WHERE pl.content_type = 'tvshows' AND pl.tv_show_id IS NULL %s
+			MAX(created_at) AS latest_activity,
+			MAX(processing_log_id) AS latest_processing_log_id,
+			%s
+		FROM (
+			SELECT
+				pl.created_at AS created_at,
+				pl.processing_log_id AS processing_log_id,
+				pl.state AS state,
+				MAX(pl.processing_log_id) OVER () AS group_latest_log_id
+			FROM processed_lines pl
+			WHERE pl.content_type = 'tvshows' AND pl.tv_show_id IS NULL %s
+		) unmatched_rows
 		HAVING COUNT(*) > 0
-	`, filterClause)
+	`, groupedCountColumns(groupedLatestRunScope), filterClause)
 
 	// SQLite's compound-select grammar rejects parenthesized arms (each arm
 	// must be a bare SELECT), unlike postgres which allows either form, so the

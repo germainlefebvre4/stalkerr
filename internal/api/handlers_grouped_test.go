@@ -9,14 +9,15 @@ import (
 	"time"
 
 	"github.com/glefebvre/stalkeer/internal/models"
+	"gorm.io/gorm"
 )
 
 type typedGroupedResponse struct {
 	Data       []ItemGroupResponse `json:"data"`
-	Total      int64                `json:"total"`
-	Limit      int                  `json:"limit"`
-	Offset     int                  `json:"offset"`
-	TotalPages int                  `json:"total_pages"`
+	Total      int64               `json:"total"`
+	Limit      int                 `json:"limit"`
+	Offset     int                 `json:"offset"`
+	TotalPages int                 `json:"total_pages"`
 }
 
 func listItemGroupsRequest(t *testing.T, server *Server, query string) typedGroupedResponse {
@@ -494,5 +495,169 @@ func TestListItemGroups_ChannelsNeverAppear(t *testing.T) {
 
 	if resp.Total != 0 || len(resp.Data) != 0 {
 		t.Fatalf("expected no groups derived from channels, got total=%d data=%+v", resp.Total, resp.Data)
+	}
+}
+
+// seedShowRun adds one episode per entry of states to the show (tmdb 333),
+// attributed to run (nil = no run attribution), and returns nothing: callers
+// read the result through the endpoint.
+func seedShowRun(t *testing.T, db *gorm.DB, run *models.ProcessingLog, tag string, base time.Time, states []models.ProcessingState) {
+	t.Helper()
+	for i, st := range states {
+		ep := models.TVShow{TMDBID: 333, TMDBTitle: "The Show", TMDBYear: 2020, Season: intPtr(4), Episode: intPtr(i + 1)}
+		if err := db.Create(&ep).Error; err != nil {
+			t.Fatalf("seed error: %v", err)
+		}
+		line := models.ProcessedLine{
+			LineContent: fmt.Sprintf("%s-%d", tag, i), LineHash: fmt.Sprintf("h%s%d", tag, i), TvgName: fmt.Sprintf("Show %s E%d", tag, i),
+			GroupTitle: "g", ContentType: "tvshows", State: st, TVShowID: &ep.ID,
+			CreatedAt: base.Add(time.Duration(i) * time.Minute), UpdatedAt: base,
+		}
+		if run != nil {
+			line.ProcessingLogID = &run.ID
+		}
+		if err := db.Create(&line).Error; err != nil {
+			t.Fatalf("seed error: %v", err)
+		}
+	}
+}
+
+func repeatState(st models.ProcessingState, n int) []models.ProcessingState {
+	out := make([]models.ProcessingState, n)
+	for i := range out {
+		out[i] = st
+	}
+	return out
+}
+
+func TestListItemGroups_CountsCoverLatestRunOnly(t *testing.T) {
+	db := setupTestDB(t)
+	older := models.ProcessingLog{Status: "completed"}
+	db.Create(&older)
+	newer := models.ProcessingLog{Status: "completed"}
+	db.Create(&newer)
+
+	base := time.Now()
+	seedShowRun(t, db, &older, "old", base, repeatState(models.StateDownloaded, 40))
+	seedShowRun(t, db, &newer, "new", base.Add(time.Hour), append(repeatState(models.StateDownloaded, 8), models.StateFailed))
+
+	resp := listItemGroupsRequest(t, NewServer(), "")
+	if len(resp.Data) != 1 {
+		t.Fatalf("expected one group, got %+v", resp.Data)
+	}
+	g := resp.Data[0]
+	if g.ItemCount != 9 {
+		t.Errorf("expected item_count 9, got %d", g.ItemCount)
+	}
+	if g.StateCounts["downloaded"] != 8 || g.StateCounts["failed"] != 1 || len(g.StateCounts) != 2 {
+		t.Errorf("expected {downloaded:8, failed:1}, got %v", g.StateCounts)
+	}
+}
+
+func TestListItemGroups_CountsRespectStateFilter(t *testing.T) {
+	db := setupTestDB(t)
+	run := models.ProcessingLog{Status: "completed"}
+	db.Create(&run)
+	seedShowRun(t, db, &run, "r", time.Now(), append(repeatState(models.StateDownloaded, 8), models.StateFailed))
+
+	resp := listItemGroupsRequest(t, NewServer(), "?state=downloaded")
+	if len(resp.Data) != 1 {
+		t.Fatalf("expected one group, got %+v", resp.Data)
+	}
+	g := resp.Data[0]
+	if g.ItemCount != 8 || g.StateCounts["downloaded"] != 8 {
+		t.Errorf("expected item_count 8 / downloaded 8, got %d / %v", g.ItemCount, g.StateCounts)
+	}
+	if _, ok := g.StateCounts["failed"]; ok {
+		t.Errorf("failed must be absent under state=downloaded, got %v", g.StateCounts)
+	}
+}
+
+func TestListItemGroups_CountsFallBackToFullHistoryWithoutRunAttribution(t *testing.T) {
+	db := setupTestDB(t)
+	seedShowRun(t, db, nil, "u", time.Now(), []models.ProcessingState{models.StateDownloaded, models.StateDownloaded, models.StatePending})
+
+	resp := listItemGroupsRequest(t, NewServer(), "")
+	g := resp.Data[0]
+	if g.ItemCount != 3 || g.StateCounts["downloaded"] != 2 || g.StateCounts["pending"] != 1 {
+		t.Errorf("expected all 3 rows counted, got %d / %v", g.ItemCount, g.StateCounts)
+	}
+}
+
+func TestListItemGroups_MovieReportsOneItem(t *testing.T) {
+	db := setupTestDB(t)
+	run := models.ProcessingLog{Status: "completed"}
+	db.Create(&run)
+	movie := models.Movie{TMDBID: 444, TMDBTitle: "One Movie", TMDBYear: 2001}
+	db.Create(&movie)
+	line := models.ProcessedLine{LineContent: "m", LineHash: "hm", TvgName: "One Movie", GroupTitle: "g", ContentType: "movies",
+		State: models.StateDownloaded, MovieID: &movie.ID, ProcessingLogID: &run.ID, CreatedAt: time.Now(), UpdatedAt: time.Now()}
+	db.Create(&line)
+
+	resp := listItemGroupsRequest(t, NewServer(), "")
+	g := resp.Data[0]
+	if g.Type != "movie" || g.ItemCount != 1 || g.StateCounts["downloaded"] != 1 || len(g.StateCounts) != 1 {
+		t.Errorf("expected a single downloaded item, got %+v", g)
+	}
+}
+
+func TestListItemGroups_UnmatchedPseudoGroupsReportCounts(t *testing.T) {
+	db := setupTestDB(t)
+	now := time.Now()
+	lines := []models.ProcessedLine{
+		{LineContent: "u1", LineHash: "hu1", TvgName: "Unknown A", GroupTitle: "g", ContentType: "movies", State: models.StateProcessed, CreatedAt: now, UpdatedAt: now},
+		{LineContent: "u2", LineHash: "hu2", TvgName: "Unknown B", GroupTitle: "g", ContentType: "movies", State: models.StateFailed, CreatedAt: now, UpdatedAt: now},
+		{LineContent: "u3", LineHash: "hu3", TvgName: "Unknown S", GroupTitle: "g", ContentType: "tvshows", State: models.StatePending, CreatedAt: now, UpdatedAt: now},
+	}
+	for i := range lines {
+		db.Create(&lines[i])
+	}
+
+	resp := listItemGroupsRequest(t, NewServer(), "")
+	byType := map[string]ItemGroupResponse{}
+	for _, g := range resp.Data {
+		byType[g.Type] = g
+	}
+	if g := byType["unmatched_movies"]; g.ItemCount != 2 || g.StateCounts["processed"] != 1 || g.StateCounts["failed"] != 1 {
+		t.Errorf("unmatched_movies counts wrong: %+v", g)
+	}
+	if g := byType["unmatched_tvshows"]; g.ItemCount != 1 || g.StateCounts["pending"] != 1 {
+		t.Errorf("unmatched_tvshows counts wrong: %+v", g)
+	}
+}
+
+// A state added to models.ProcessingState but not to the grouped aggregate
+// must fail here rather than silently vanish from state_counts.
+func TestListItemGroups_EveryProcessingStateIsCounted(t *testing.T) {
+	db := setupTestDB(t)
+	run := models.ProcessingLog{Status: "completed"}
+	db.Create(&run)
+	seedShowRun(t, db, &run, "all", time.Now(), models.AllProcessingStates)
+
+	g := listItemGroupsRequest(t, NewServer(), "").Data[0]
+	if g.ItemCount != len(models.AllProcessingStates) {
+		t.Errorf("expected item_count %d, got %d", len(models.AllProcessingStates), g.ItemCount)
+	}
+	for _, st := range models.AllProcessingStates {
+		if g.StateCounts[string(st)] != 1 {
+			t.Errorf("state %q not counted in state_counts: %v", st, g.StateCounts)
+		}
+	}
+}
+
+func TestListItemGroups_CountsDoNotChangeOrderingOrTotal(t *testing.T) {
+	db := setupTestDB(t)
+	run := models.ProcessingLog{Status: "completed"}
+	db.Create(&run)
+	seedShowRun(t, db, &run, "show", time.Now(), repeatState(models.StateDownloaded, 3))
+	movie := models.Movie{TMDBID: 555, TMDBTitle: "Later Movie", TMDBYear: 2010}
+	db.Create(&movie)
+	later := time.Now().Add(time.Hour)
+	db.Create(&models.ProcessedLine{LineContent: "lm", LineHash: "hlm", TvgName: "Later Movie", GroupTitle: "g", ContentType: "movies",
+		State: models.StateProcessed, MovieID: &movie.ID, ProcessingLogID: &run.ID, CreatedAt: later, UpdatedAt: later})
+
+	resp := listItemGroupsRequest(t, NewServer(), "?limit=1")
+	if resp.Total != 2 || len(resp.Data) != 1 || resp.Data[0].Type != "movie" {
+		t.Errorf("expected total 2 and newest group first, got total=%d data=%+v", resp.Total, resp.Data)
 	}
 }

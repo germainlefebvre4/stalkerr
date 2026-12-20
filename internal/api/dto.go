@@ -177,6 +177,11 @@ type ItemGroupResponse struct {
 	SeasonEnd             *int    `json:"season_end,omitempty"`
 	LatestActivity        string  `json:"latest_activity"`
 	LatestProcessingLogID *uint   `json:"latest_processing_log_id,omitempty"`
+	// ItemCount and StateCounts cover the same items as the season range: the
+	// group's latest processing run, or its whole history when no run is
+	// attributed, after the active filters. StateCounts omits zero entries.
+	ItemCount   int            `json:"item_count"`
+	StateCounts map[string]int `json:"state_counts"`
 }
 
 // FilterResponse represents a filter configuration
