@@ -67,7 +67,6 @@
   --tabs-well-bg: rgba(15, 23, 42, 0.04);
   --tabs-well-border: rgba(15, 23, 42, 0.02);
   --shadow-drawer: -4px 0 24px rgba(15, 23, 42, 0.15);
-  --copy-btn-bg: rgba(255, 255, 255, 0.95);
 }
 
 /* Dark theme token overrides, toggled via [data-theme="dark"] on <html>.
@@ -121,5 +120,4 @@
   --tabs-well-bg: rgba(255, 255, 255, 0.04);
   --tabs-well-border: rgba(255, 255, 255, 0.06);
   --shadow-drawer: -4px 0 24px rgba(0, 0, 0, 0.5);
-  --copy-btn-bg: rgba(30, 41, 59, 0.9);
 }

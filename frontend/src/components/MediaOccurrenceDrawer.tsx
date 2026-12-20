@@ -1,6 +1,7 @@
 import React from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useTranslation } from 'react-i18next';
+import { Check, Copy } from 'lucide-react';
 import { PlaylistItem } from '../types';
 import { formatDate } from '../utils/date';
 import {
@@ -26,6 +27,8 @@ interface MediaOccurrenceDrawerBodyProps {
  */
 export function MediaOccurrenceDrawerBody({ item, onOpenOverride }: MediaOccurrenceDrawerBodyProps) {
   const { t, i18n } = useTranslation('playlist');
+  const rawLineTitleId = React.useId();
+  const rawUrlTitleId = React.useId();
   const [copiedText, setCopiedText] = React.useState<'content' | 'url' | null>(null);
   const [forceDownloadStatus, setForceDownloadStatus] = React.useState<'idle' | 'loading' | 'queued' | 'error'>('idle');
   const [forceDownloadError, setForceDownloadError] = React.useState<string | null>(null);
@@ -246,67 +249,69 @@ export function MediaOccurrenceDrawerBody({ item, onOpenOverride }: MediaOccurre
         <h3 className="drawer-section-title">
           {t('drawer.m3uSection')}
         </h3>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', fontSize: '0.85rem' }}>
-          <div>
-            <strong style={{ color: 'var(--text-secondary)' }}>{t('drawer.originalName')}</strong>{' '}
-            <span style={{ color: 'var(--primary-slate)', fontWeight: 600 }}>{item.tvg_name}</span>
+        <dl className="m3u-origin">
+          <div className="m3u-origin-row">
+            <dt>{t('drawer.originalName')}</dt>
+            <dd className="m3u-origin-name">{item.tvg_name}</dd>
           </div>
-          <div>
-            <strong style={{ color: 'var(--text-secondary)' }}>{t('drawer.originalCategory')}</strong>{' '}
-            <span style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>{item.group_title}</span>
+          <div className="m3u-origin-row">
+            <dt>{t('drawer.originalCategory')}</dt>
+            <dd>{item.group_title}</dd>
           </div>
-          <div>
-            <strong style={{ color: 'var(--text-secondary)' }}>{t('drawer.m3uLineNumber')}</strong>{' '}
-            <span style={{ color: 'var(--primary-slate)', fontWeight: 600 }}>
+          <div className="m3u-origin-row">
+            <dt>{t('drawer.m3uLineNumber')}</dt>
+            <dd>
               {item.line_number > 0 ? (
-                <span style={{ backgroundColor: 'rgba(99, 102, 241, 0.08)', padding: '0.15rem 0.4rem', borderRadius: '4px', border: '1px solid rgba(99, 102, 241, 0.15)' }}>
-                  {t('drawer.line', { number: item.line_number })}
-                </span>
+                <span className="m3u-origin-line">{t('drawer.line', { number: item.line_number })}</span>
               ) : (
-                <span style={{ fontStyle: 'italic', color: 'var(--text-muted)' }}>{t('drawer.unknownLegacyImport')}</span>
+                <span className="m3u-origin-unknown">{t('drawer.unknownLegacyImport')}</span>
               )}
-            </span>
+            </dd>
           </div>
-        </div>
+        </dl>
       </div>
 
       {/* Section 4: Ligne M3U d'origine complète (Copiable) */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-        <h3 className="drawer-section-title">
-          {t('drawer.rawLineSection')}
-        </h3>
-        <div className="technical-block-container">
-          <pre className="technical-block">
-            {item.line_content}
-          </pre>
+      <div className="drawer-raw">
+        <div className="drawer-section-head">
+          <h3 className="drawer-section-title" id={rawLineTitleId}>
+            {t('drawer.rawLineSection')}
+          </h3>
           <button
             type="button"
-            className="copy-btn"
+            className={`copy-btn${copiedText === 'content' ? ' copy-btn--done' : ''}`}
+            aria-label={t('drawer.copyRawLine')}
             onClick={() => handleCopy(item.line_content, 'content')}
           >
-            {copiedText === 'content' ? t('drawer.copiedBang') : t('drawer.copyIcon')}
+            {copiedText === 'content' ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+            <span aria-live="polite">{copiedText === 'content' ? t('drawer.copiedBang') : t('drawer.copyIcon')}</span>
           </button>
         </div>
+        <pre className="technical-block" tabIndex={0} role="region" aria-labelledby={rawLineTitleId}>
+          {item.line_content}
+        </pre>
       </div>
 
       {/* Section 5: URL Brute de streaming (Copiable) */}
       {item.line_url && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-          <h3 className="drawer-section-title">
-            {t('drawer.rawUrlSection')}
-          </h3>
-          <div className="technical-block-container">
-            <pre className="technical-block" style={{ maxHeight: '80px' }}>
-              {item.line_url}
-            </pre>
+        <div className="drawer-raw">
+          <div className="drawer-section-head">
+            <h3 className="drawer-section-title" id={rawUrlTitleId}>
+              {t('drawer.rawUrlSection')}
+            </h3>
             <button
               type="button"
-              className="copy-btn"
+              className={`copy-btn${copiedText === 'url' ? ' copy-btn--done' : ''}`}
+              aria-label={t('drawer.copyRawUrl')}
               onClick={() => handleCopy(item.line_url!, 'url')}
             >
-              {copiedText === 'url' ? t('drawer.copiedBang') : t('drawer.copyIcon')}
+              {copiedText === 'url' ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+              <span aria-live="polite">{copiedText === 'url' ? t('drawer.copiedBang') : t('drawer.copyIcon')}</span>
             </button>
           </div>
+          <pre className="technical-block technical-block--url" tabIndex={0} role="region" aria-labelledby={rawUrlTitleId}>
+            {item.line_url}
+          </pre>
         </div>
       )}
 
