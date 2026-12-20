@@ -1,8 +1,4 @@
 {
-  "view": {
-    "switchToGrouped": "Basculer vers Films & Séries",
-    "switchToItems": "Basculer vers Items"
-  },
   "contentFilter": {
     "all": "Tous",
     "movies": "Films",
@@ -34,7 +30,8 @@
     "downloading": "En Cours (Downloading)",
     "organizing": "En cours d'organisation (Organizing)",
     "downloaded": "Téléchargé (Downloaded)",
-    "failed": "Échoué (Failed)"
+    "failed": "Échoué (Failed)",
+    "cancelled": "Annulé"
   },
   "pipelineStatus": {
     "notDownloaded": "Non téléchargé"
@@ -69,8 +66,9 @@
     "table": {
       "headers": {
         "title": "Titre",
-        "year": "Année",
-        "season": "Saison"
+        "episodes": "Épisodes",
+        "state": "État",
+        "latest": "Dernier"
       },
       "loading": "Chargement des films et séries en cours...",
       "empty": "Aucun film ou série trouvé"
@@ -159,5 +157,74 @@
       "tmdbVotes_other": "{{count, number}} votes",
       "loading": "Chargement des notes…"
     }
+  },
+  "controls": {
+    "searchLabel": "Rechercher un titre",
+    "searchPlaceholder": "Rechercher par titre...",
+    "typeLabel": "Type",
+    "stateLabel": "État",
+    "display": {
+      "label": "Affichage",
+      "list": "Liste",
+      "album": "Album"
+    },
+    "titles": {
+      "label": "Titres",
+      "loose": "En vrac",
+      "bySeries": "Par série"
+    },
+    "sort": {
+      "label": "Tri",
+      "recent": "Derniers traités",
+      "az": "Titre A → Z",
+      "custom": "Tri par colonne",
+      "lockedBySeries": "Les séries sont toujours classées par activité récente."
+    },
+    "moreFilters": "Plus de filtres"
+  },
+  "cards": {
+    "badge": {
+      "downloaded": "Récupéré",
+      "downloading": "En cours",
+      "organizing": "Rangement",
+      "failed": "Erreur",
+      "pending": "En attente",
+      "processed": "À récupérer",
+      "cancelled": "Annulé"
+    },
+    "seriesBadge": {
+      "failed_one": "{{count}} erreur",
+      "failed_other": "{{count}} erreurs",
+      "downloading": "{{count}} en cours",
+      "organizing": "{{count}} en rangement",
+      "pending": "En attente",
+      "processed": "{{count}} à récupérer",
+      "cancelled": "Annulée",
+      "downloaded": "Récupérée"
+    },
+    "episodes_one": "{{count}} ép.",
+    "episodes_other": "{{count}} ép.",
+    "seriesAria": "{{title}}, série, {{count}} épisodes, {{state}}",
+    "itemAria": "{{title}} {{meta}}, {{state}}",
+    "progress": "{{done}} sur {{total}} récupérés",
+    "dayCount_one": "{{count}} titre",
+    "dayCount_other": "{{count}} titres",
+    "loading": "Chargement des titres...",
+    "empty": "Aucun titre trouvé"
+  },
+  "seriesPanel": {
+    "title": "Détails de la série",
+    "close": "Fermer",
+    "episodes": "Épisodes du dernier traitement",
+    "downloadedCount": "{{done}} sur {{total}} récupérés",
+    "loading": "Chargement des épisodes...",
+    "empty": "Aucun épisode trouvé",
+    "openEpisode": "Ouvrir le détail de {{label}}",
+    "backToSeries": "← Retour à la série",
+    "unnamedEpisode": "Épisode"
+  },
+  "list": {
+    "expand": "Afficher les épisodes de {{title}}",
+    "episodesShort": "{{count}} ép."
   }
 }

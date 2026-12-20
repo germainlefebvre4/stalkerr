@@ -1,12 +1,15 @@
 import React from 'react';
 import * as Tabs from '@radix-ui/react-tabs';
 import { useTranslation } from 'react-i18next';
+import { Search } from 'lucide-react';
 import { PlaylistItem, MediaGroupItem } from '../types';
-import { useIsMobile } from '../hooks/useMediaQuery';
+import type { PlaylistDisplay } from '../hooks/usePlaylistDisplay';
 import { PlaylistItemsTable } from './PlaylistItemsTable';
 import { PlaylistGroupedView } from './PlaylistGroupedView';
 import { Pagination } from './Pagination';
 import { MediaOccurrenceDrawer } from './MediaOccurrenceDrawer';
+import { SeriesPanel } from './SeriesPanel';
+import { groupKey } from '../utils/playlistCards';
 import { api } from '../services/api';
 
 interface PlaylistTabProps {
@@ -29,11 +32,14 @@ interface PlaylistTabProps {
   playlistSort: string;
   playlistOrder: string;
   setPlaylistSort: (column: string) => void;
+  setPlaylistSortOrder: (column: string, order: 'asc' | 'desc') => void;
   playlistLoading: boolean;
   onOpenOverride: (item: PlaylistItem, onSuccess?: () => void) => void;
   onResetPipeline: (id: number, contentType: string) => void;
   playlistView: 'items' | 'grouped';
   setPlaylistView: (view: 'items' | 'grouped') => void;
+  playlistDisplay: PlaylistDisplay;
+  setPlaylistDisplay: (display: PlaylistDisplay) => void;
   groups: MediaGroupItem[];
   groupsLoading: boolean;
   groupsTotal: number;
@@ -62,11 +68,14 @@ export function PlaylistTab({
   playlistSort,
   playlistOrder,
   setPlaylistSort,
+  setPlaylistSortOrder,
   playlistLoading,
   onOpenOverride,
   onResetPipeline,
   playlistView,
   setPlaylistView,
+  playlistDisplay,
+  setPlaylistDisplay,
   groups,
   groupsLoading,
   groupsTotal,
@@ -75,9 +84,39 @@ export function PlaylistTab({
   groupsLimit,
 }: PlaylistTabProps) {
   const { t } = useTranslation('playlist');
-  const isMobile = useIsMobile();
   const [selectedItem, setSelectedItem] = React.useState<PlaylistItem | null>(null);
   const [advancedFiltersOpen, setAdvancedFiltersOpen] = React.useState(false);
+  const [seriesPanel, setSeriesPanel] = React.useState<{ group: MediaGroupItem; title: string } | null>(null);
+  const [backToSeries, setBackToSeries] = React.useState<{ group: MediaGroupItem; title: string } | null>(null);
+  const [panelTrigger, setPanelTrigger] = React.useState<HTMLElement | null>(null);
+
+  const isBySeries = playlistView === 'grouped';
+  const sortPreset = playlistSort === 'created_at' && playlistOrder === 'desc'
+    ? 'recent'
+    : playlistSort === 'tvg_name' && playlistOrder === 'asc' ? 'az' : 'custom';
+
+  const handleSortPreset = (preset: string) => {
+    if (preset === 'recent') setPlaylistSortOrder('created_at', 'desc');
+    else if (preset === 'az') setPlaylistSortOrder('tvg_name', 'asc');
+  };
+
+  const handleOpenSeries = (group: MediaGroupItem, title: string, trigger: HTMLElement) => {
+    setPanelTrigger(trigger);
+    setBackToSeries(null);
+    setSeriesPanel({ group, title });
+  };
+
+  const handleOpenEpisode = (item: PlaylistItem) => {
+    setBackToSeries(seriesPanel);
+    setSeriesPanel(null);
+    setSelectedItem(item);
+  };
+
+  const handleBackToSeries = () => {
+    setSelectedItem(null);
+    setSeriesPanel(backToSeries);
+    setBackToSeries(null);
+  };
 
   const handleDrawerOpenOverride = (item: PlaylistItem) => {
     onOpenOverride(item, () => {
@@ -93,153 +132,139 @@ export function PlaylistTab({
   ].filter(Boolean).length;
 
   return (
-    <Tabs.Content value="playlist" className="card tab-panel">
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', marginBottom: '1.5rem' }}>
-        {/* Block Supérieur : Boutons de Type de Contenu + Bascule Items / Films & Séries */}
-        <div style={{ display: 'flex', gap: isMobile ? '0.35rem' : '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
-          <Tabs.Root
-            value={playlistFilter}
-            onValueChange={(value) => { setPlaylistFilter(value as 'all' | 'movies' | 'tvshows'); setPlaylistPage(1); }}
-          >
-            <Tabs.List className="segmented-tabs-list playlist-content-tabs">
-              <Tabs.Trigger value="all" className="segmented-tabs-trigger">{t('contentFilter.all')}</Tabs.Trigger>
-              <Tabs.Trigger value="movies" className="segmented-tabs-trigger">{t('contentFilter.movies')}</Tabs.Trigger>
-              <Tabs.Trigger value="tvshows" className="segmented-tabs-trigger">{t('contentFilter.tvshows')}</Tabs.Trigger>
-            </Tabs.List>
-          </Tabs.Root>
-
-          <label
-            className="view-toggle-switch"
-            style={{ marginLeft: 'auto' }}
-            title={playlistView === 'grouped' ? t('view.switchToItems') : t('view.switchToGrouped')}
-          >
-            <span className={`view-toggle-switch-icon${playlistView === 'items' ? ' is-active' : ''}`} aria-hidden="true">☰</span>
+    <Tabs.Content value="playlist" className="tab-panel">
+      <div className="playlist-controls">
+        <div className="playlist-controls-row">
+          <label className="search-field">
+            <Search size={16} aria-hidden="true" />
             <input
-              type="checkbox"
-              className="view-toggle-switch-input"
-              checked={playlistView === 'grouped'}
-              onChange={e => setPlaylistView(e.target.checked ? 'grouped' : 'items')}
+              type="search"
+              aria-label={t('controls.searchLabel')}
+              placeholder={t('controls.searchPlaceholder')}
+              value={playlistSearchName}
+              onChange={e => { setPlaylistSearchName(e.target.value); setPlaylistPage(1); }}
             />
-            <span className="view-toggle-switch-track">
-              <span className="view-toggle-switch-knob" />
-            </span>
-            <span className={`view-toggle-switch-icon${playlistView === 'grouped' ? ' is-active' : ''}`} aria-hidden="true">🎬</span>
           </label>
+
+          <div className="control-group">
+            <label className="control-label" htmlFor="playlist-type">{t('controls.typeLabel')}</label>
+            <select
+              id="playlist-type"
+              className="custom-select"
+              value={playlistFilter}
+              onChange={e => { setPlaylistFilter(e.target.value as 'all' | 'movies' | 'tvshows'); setPlaylistPage(1); }}
+            >
+              <option value="all">{t('contentFilter.all')}</option>
+              <option value="movies">{t('contentFilter.movies')}</option>
+              <option value="tvshows">{t('contentFilter.tvshows')}</option>
+            </select>
+          </div>
+
+          <div className="control-group">
+            <label className="control-label" htmlFor="playlist-state">{t('controls.stateLabel')}</label>
+            <select
+              id="playlist-state"
+              className="custom-select"
+              value={playlistStateFilter}
+              onChange={e => { setPlaylistStateFilter(e.target.value); setPlaylistPage(1); }}
+            >
+              <option value="all">{t('stateFilter.all')}</option>
+              <option value="processed">{t('stateFilter.processed')}</option>
+              <option value="pending">{t('stateFilter.pending')}</option>
+              <option value="downloading">{t('stateFilter.downloading')}</option>
+              <option value="organizing">{t('stateFilter.organizing')}</option>
+              <option value="downloaded">{t('stateFilter.downloaded')}</option>
+              <option value="failed">{t('stateFilter.failed')}</option>
+            </select>
+          </div>
+
+          <div className="control-group">
+            <label className="control-label" htmlFor="playlist-sort">{t('controls.sort.label')}</label>
+            <select
+              id="playlist-sort"
+              className="custom-select"
+              value={isBySeries ? 'recent' : sortPreset}
+              disabled={isBySeries}
+              aria-describedby={isBySeries ? 'playlist-sort-hint' : undefined}
+              onChange={e => handleSortPreset(e.target.value)}
+            >
+              <option value="recent">{t('controls.sort.recent')}</option>
+              <option value="az">{t('controls.sort.az')}</option>
+              {sortPreset === 'custom' && !isBySeries && (
+                <option value="custom" disabled>{t('controls.sort.custom')}</option>
+              )}
+            </select>
+          </div>
         </div>
 
-        {/* Block Inférieur : Grille de 4 colonnes pour filtres avancés */}
-        {isMobile ? (
-          <div>
-            <button
-              type="button"
-              className="advanced-filters-toggle"
-              onClick={() => setAdvancedFiltersOpen(open => !open)}
-              aria-expanded={advancedFiltersOpen}
-            >
-              <span className="advanced-filters-toggle-label">
-                {t('advancedFilters.toggle')}
-                {activeAdvancedFilterCount > 0 && (
-                  <span className="advanced-filters-count-badge" title={t('advancedFilters.activeCount', { count: activeAdvancedFilterCount })}>
-                    {activeAdvancedFilterCount}
-                  </span>
-                )}
-              </span>
-              <span className={`advanced-filters-chevron${advancedFiltersOpen ? ' is-open' : ''}`}>▾</span>
-            </button>
-
-            {advancedFiltersOpen && (
-              <div className="advanced-filters-grid" style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                gap: '1rem',
-                alignItems: 'center'
-              }}>
-                {/* 1. Recherche VOD (Nom du Média) */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                  <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)' }}>{t('fields.mediaName')}</label>
-                  <input
-                    type="text"
-                    placeholder={t('search.byTitlePlaceholder')}
-                    value={playlistSearchName}
-                    onChange={e => { setPlaylistSearchName(e.target.value); setPlaylistPage(1); }}
-                    className="custom-input"
-                    style={{ width: '100%' }}
-                  />
-                </div>
-
-                {/* 2. Recherche Groupe / Catégorie */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                  <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)' }}>{t('fields.groupCategory')}</label>
-                  <input
-                    type="text"
-                    placeholder={t('search.byGroupPlaceholder')}
-                    value={playlistSearch}
-                    onChange={e => { setPlaylistSearch(e.target.value); setPlaylistPage(1); }}
-                    className="custom-input"
-                    style={{ width: '100%' }}
-                  />
-                </div>
-
-                {/* 3. Filtrage d'enrichissement TMDB */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                  <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)' }}>{t('fields.tmdbEnrichment')}</label>
-                  <select
-                    value={playlistTMDBFilter}
-                    onChange={e => { setPlaylistTMDBFilter(e.target.value as 'all' | 'yes' | 'no'); setPlaylistPage(1); }}
-                    className="custom-select"
-                    style={{ width: '100%', padding: '0.4rem 1.5rem 0.4rem 1rem' }}
-                  >
-                    <option value="all">{t('tmdbFilter.all')}</option>
-                    <option value="yes">{t('tmdbFilter.yes')}</option>
-                    <option value="no">{t('tmdbFilter.no')}</option>
-                  </select>
-                </div>
-
-                {/* 4. État Pipeline */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                  <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)' }}>{t('fields.pipelineState')}</label>
-                  <select
-                    value={playlistStateFilter}
-                    onChange={e => { setPlaylistStateFilter(e.target.value); setPlaylistPage(1); }}
-                    className="custom-select"
-                    style={{ width: '100%', padding: '0.4rem 1.5rem 0.4rem 1rem' }}
-                  >
-                    <option value="all">{t('stateFilter.all')}</option>
-                    <option value="processed">{t('stateFilter.processed')}</option>
-                    <option value="pending">{t('stateFilter.pending')}</option>
-                    <option value="downloading">{t('stateFilter.downloading')}</option>
-                    <option value="organizing">{t('stateFilter.organizing')}</option>
-                    <option value="downloaded">{t('stateFilter.downloaded')}</option>
-                    <option value="failed">{t('stateFilter.failed')}</option>
-                  </select>
-                </div>
-              </div>
-            )}
-          </div>
-        ) : (
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-            gap: '1rem',
-            alignItems: 'center'
-          }}>
-            {/* 1. Recherche VOD (Nom du Média) */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-              <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)' }}>{t('fields.mediaName')}</label>
-              <input
-                type="text"
-                placeholder={t('search.byTitlePlaceholder')}
-                value={playlistSearchName}
-                onChange={e => { setPlaylistSearchName(e.target.value); setPlaylistPage(1); }}
-                className="custom-input"
-                style={{ width: '100%' }}
-              />
+        <div className="playlist-controls-row">
+          <div className="control-group">
+            <span className="control-label" id="playlist-display-label">{t('controls.display.label')}</span>
+            <div className="segmented" role="radiogroup" aria-labelledby="playlist-display-label">
+              {(['list', 'album'] as const).map(value => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={playlistDisplay === value}
+                  className="segmented-option"
+                  data-state={playlistDisplay === value ? 'active' : 'inactive'}
+                  onClick={() => setPlaylistDisplay(value)}
+                >
+                  {t(`controls.display.${value}`)}
+                </button>
+              ))}
             </div>
+          </div>
 
-            {/* 2. Recherche Groupe / Catégorie */}
+          <div className="control-group">
+            <span className="control-label" id="playlist-titles-label">{t('controls.titles.label')}</span>
+            <div className="segmented" role="radiogroup" aria-labelledby="playlist-titles-label">
+              {([['items', 'loose'], ['grouped', 'bySeries']] as const).map(([value, key]) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="radio"
+                  aria-checked={playlistView === value}
+                  className="segmented-option"
+                  data-state={playlistView === value ? 'active' : 'inactive'}
+                  onClick={() => setPlaylistView(value)}
+                >
+                  {t(`controls.titles.${key}`)}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className="advanced-filters-toggle"
+            style={{ marginLeft: 'auto', width: 'auto' }}
+            onClick={() => setAdvancedFiltersOpen(open => !open)}
+            aria-expanded={advancedFiltersOpen}
+          >
+            <span className="advanced-filters-toggle-label">
+              {t('controls.moreFilters')}
+              {activeAdvancedFilterCount > 0 && (
+                <span className="advanced-filters-count-badge" title={t('advancedFilters.activeCount', { count: activeAdvancedFilterCount })}>
+                  {activeAdvancedFilterCount}
+                </span>
+              )}
+            </span>
+            <span className={`advanced-filters-chevron${advancedFiltersOpen ? ' is-open' : ''}`} aria-hidden="true">▾</span>
+          </button>
+        </div>
+
+        {isBySeries && (
+          <p id="playlist-sort-hint" className="control-hint">{t('controls.sort.lockedBySeries')}</p>
+        )}
+
+        {advancedFiltersOpen && (
+          <div className="advanced-filters-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-              <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)' }}>{t('fields.groupCategory')}</label>
+              <label className="control-label" htmlFor="playlist-group-search">{t('fields.groupCategory')}</label>
               <input
+                id="playlist-group-search"
                 type="text"
                 placeholder={t('search.byGroupPlaceholder')}
                 value={playlistSearch}
@@ -248,38 +273,18 @@ export function PlaylistTab({
                 style={{ width: '100%' }}
               />
             </div>
-
-            {/* 3. Filtrage d'enrichissement TMDB */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-              <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)' }}>{t('fields.tmdbEnrichment')}</label>
+              <label className="control-label" htmlFor="playlist-tmdb">{t('fields.tmdbEnrichment')}</label>
               <select
+                id="playlist-tmdb"
                 value={playlistTMDBFilter}
                 onChange={e => { setPlaylistTMDBFilter(e.target.value as 'all' | 'yes' | 'no'); setPlaylistPage(1); }}
                 className="custom-select"
-                style={{ width: '100%', padding: '0.4rem 1.5rem 0.4rem 1rem' }}
+                style={{ width: '100%' }}
               >
                 <option value="all">{t('tmdbFilter.all')}</option>
                 <option value="yes">{t('tmdbFilter.yes')}</option>
                 <option value="no">{t('tmdbFilter.no')}</option>
-              </select>
-            </div>
-
-            {/* 4. État Pipeline */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-              <label style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary)' }}>{t('fields.pipelineState')}</label>
-              <select
-                value={playlistStateFilter}
-                onChange={e => { setPlaylistStateFilter(e.target.value); setPlaylistPage(1); }}
-                className="custom-select"
-                style={{ width: '100%', padding: '0.4rem 1.5rem 0.4rem 1rem' }}
-              >
-                <option value="all">{t('stateFilter.all')}</option>
-                <option value="processed">{t('stateFilter.processed')}</option>
-                <option value="pending">{t('stateFilter.pending')}</option>
-                <option value="downloading">{t('stateFilter.downloading')}</option>
-                <option value="organizing">{t('stateFilter.organizing')}</option>
-                <option value="downloaded">{t('stateFilter.downloaded')}</option>
-                <option value="failed">{t('stateFilter.failed')}</option>
               </select>
             </div>
           </div>
@@ -291,6 +296,7 @@ export function PlaylistTab({
           <PlaylistItemsTable
             items={playlist}
             loading={playlistLoading}
+            display={playlistDisplay}
             onRowClick={setSelectedItem}
             onOpenOverride={onOpenOverride}
             onResetPipeline={onResetPipeline}
@@ -315,16 +321,29 @@ export function PlaylistTab({
           groupsPage={groupsPage}
           setGroupsPage={setGroupsPage}
           groupsLimit={groupsLimit}
+          display={playlistDisplay}
           onOpenOverride={onOpenOverride}
           onResetPipeline={onResetPipeline}
           onRowClick={setSelectedItem}
+          onOpenSeries={handleOpenSeries}
+          selectedSeriesKey={seriesPanel ? groupKey(seriesPanel.group) : null}
         />
       )}
 
+      <SeriesPanel
+        group={seriesPanel?.group ?? null}
+        title={seriesPanel?.title ?? ''}
+        onClose={() => setSeriesPanel(null)}
+        onOpenItem={handleOpenEpisode}
+        returnFocusTo={panelTrigger}
+      />
+
       <MediaOccurrenceDrawer
         item={selectedItem}
-        onOpenChange={(open) => !open && setSelectedItem(null)}
+        onOpenChange={(open) => { if (!open) { setSelectedItem(null); setBackToSeries(null); } }}
         onOpenOverride={handleDrawerOpenOverride}
+        backLabel={backToSeries ? t('seriesPanel.backToSeries') : undefined}
+        onBack={backToSeries ? handleBackToSeries : undefined}
       />
     </Tabs.Content>
   );

@@ -10,6 +10,7 @@ import { useApiErrorMessage } from './hooks/useApiErrorMessage';
 import { useHealthAndStats } from './hooks/useHealthAndStats';
 import { usePlaylist } from './hooks/usePlaylist';
 import { usePlaylistView } from './hooks/usePlaylistView';
+import { usePlaylistDisplay } from './hooks/usePlaylistDisplay';
 import { usePlaylistGroups } from './hooks/usePlaylistGroups';
 import { useFilters } from './hooks/useFilters';
 import { useLogs } from './hooks/useLogs';
@@ -126,10 +127,11 @@ export default function App() {
     playlistFilter, setPlaylistFilter, playlistStateFilter, setPlaylistStateFilter,
     playlistTotal, playlistPage, setPlaylistPage, playlistLoading, fetchPlaylist,
     playlistLimit, setPlaylistLimit,
-    playlistSort, playlistOrder, setPlaylistSort
+    playlistSort, playlistOrder, setPlaylistSort, setPlaylistSortOrder
   } = usePlaylist();
 
   const { playlistView, setPlaylistView } = usePlaylistView();
+  const { playlistDisplay, setPlaylistDisplay } = usePlaylistDisplay();
   const {
     groups, groupsLoading, groupsTotal, groupsPage, setGroupsPage, groupsLimit,
   } = usePlaylistGroups(
@@ -357,10 +359,11 @@ export default function App() {
           playlistStateFilter={playlistStateFilter} setPlaylistStateFilter={setPlaylistStateFilter}
           playlistTotal={playlistTotal} playlistPage={playlistPage} setPlaylistPage={setPlaylistPage}
           playlistLimit={playlistLimit} setPlaylistLimit={setPlaylistLimit}
-          playlistSort={playlistSort} playlistOrder={playlistOrder} setPlaylistSort={setPlaylistSort}
+          playlistSort={playlistSort} playlistOrder={playlistOrder} setPlaylistSort={setPlaylistSort} setPlaylistSortOrder={setPlaylistSortOrder}
           playlistLoading={playlistLoading} onOpenOverride={handleOpenOverride}
           onResetPipeline={handleResetPipeline}
           playlistView={playlistView} setPlaylistView={setPlaylistView}
+          playlistDisplay={playlistDisplay} setPlaylistDisplay={setPlaylistDisplay}
           groups={groups} groupsLoading={groupsLoading} groupsTotal={groupsTotal}
           groupsPage={groupsPage} setGroupsPage={setGroupsPage} groupsLimit={groupsLimit}
         />

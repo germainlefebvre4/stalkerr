@@ -337,8 +337,9 @@ interface MediaOccurrenceDrawerProps {
   withOverlay?: boolean;
   modal?: boolean;
   onOpenOverride?: (item: PlaylistItem) => void;
-  /** Adds a "Not interested" action to the details; see MediaOccurrenceDrawerBody. */
-  onDismiss?: (item: PlaylistItem) => void;
+  /** When set, a link above the details returns to the series panel the item was opened from. */
+  backLabel?: string;
+  onBack?: () => void;
 }
 
 export function MediaOccurrenceDrawer({
@@ -348,7 +349,8 @@ export function MediaOccurrenceDrawer({
   withOverlay = true,
   modal = true,
   onOpenOverride,
-  onDismiss,
+  backLabel,
+  onBack,
 }: MediaOccurrenceDrawerProps) {
   const { t } = useTranslation('playlist');
 
@@ -370,7 +372,13 @@ export function MediaOccurrenceDrawer({
             {t('drawer.description')}
           </Dialog.Description>
 
-          {item && <MediaOccurrenceDrawerBody key={item.id} item={item} onOpenOverride={onOpenOverride} onDismiss={onDismiss} />}
+          {onBack && backLabel && (
+            <button type="button" className="back-link" style={{ marginBottom: '1rem' }} onClick={onBack}>
+              {backLabel}
+            </button>
+          )}
+
+          {item && <MediaOccurrenceDrawerBody key={item.id} item={item} onOpenOverride={onOpenOverride} />}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

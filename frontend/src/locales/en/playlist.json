@@ -1,8 +1,4 @@
 {
-  "view": {
-    "switchToGrouped": "Switch to Movies & TV Shows",
-    "switchToItems": "Switch to Items"
-  },
   "contentFilter": {
     "all": "All",
     "movies": "Movies",
@@ -34,7 +30,8 @@
     "downloading": "Downloading",
     "organizing": "Organizing",
     "downloaded": "Downloaded",
-    "failed": "Failed"
+    "failed": "Failed",
+    "cancelled": "Cancelled"
   },
   "pipelineStatus": {
     "notDownloaded": "Not downloaded"
@@ -69,8 +66,9 @@
     "table": {
       "headers": {
         "title": "Title",
-        "year": "Year",
-        "season": "Season"
+        "episodes": "Episodes",
+        "state": "State",
+        "latest": "Latest"
       },
       "loading": "Loading movies & TV shows...",
       "empty": "No movies or TV shows found"
@@ -159,5 +157,74 @@
       "tmdbVotes_other": "{{count, number}} votes",
       "loading": "Loading ratings…"
     }
+  },
+  "controls": {
+    "searchLabel": "Search titles",
+    "searchPlaceholder": "Search by title...",
+    "typeLabel": "Type",
+    "stateLabel": "State",
+    "display": {
+      "label": "Display",
+      "list": "List",
+      "album": "Album"
+    },
+    "titles": {
+      "label": "Titles",
+      "loose": "Loose",
+      "bySeries": "By series"
+    },
+    "sort": {
+      "label": "Sort",
+      "recent": "Latest processed",
+      "az": "Title A → Z",
+      "custom": "Column sort",
+      "lockedBySeries": "Series are always ordered by latest activity."
+    },
+    "moreFilters": "More filters"
+  },
+  "cards": {
+    "badge": {
+      "downloaded": "Downloaded",
+      "downloading": "Downloading",
+      "organizing": "Organizing",
+      "failed": "Failed",
+      "pending": "Pending",
+      "processed": "To download",
+      "cancelled": "Cancelled"
+    },
+    "seriesBadge": {
+      "failed_one": "{{count}} error",
+      "failed_other": "{{count}} errors",
+      "downloading": "{{count}} downloading",
+      "organizing": "{{count}} organizing",
+      "pending": "Pending",
+      "processed": "{{count}} to download",
+      "cancelled": "Cancelled",
+      "downloaded": "Complete"
+    },
+    "episodes_one": "{{count}} ep.",
+    "episodes_other": "{{count}} ep.",
+    "seriesAria": "{{title}}, series, {{count}} episodes, {{state}}",
+    "itemAria": "{{title}} {{meta}}, {{state}}",
+    "progress": "{{done}} of {{total}} downloaded",
+    "dayCount_one": "{{count}} title",
+    "dayCount_other": "{{count}} titles",
+    "loading": "Loading titles...",
+    "empty": "No titles found"
+  },
+  "seriesPanel": {
+    "title": "Series details",
+    "close": "Close",
+    "episodes": "Episodes of the latest run",
+    "downloadedCount": "{{done}} of {{total}} downloaded",
+    "loading": "Loading episodes...",
+    "empty": "No episodes found",
+    "openEpisode": "Open details of {{label}}",
+    "backToSeries": "← Back to series",
+    "unnamedEpisode": "Episode"
+  },
+  "list": {
+    "expand": "Show episodes of {{title}}",
+    "episodesShort": "{{count}} ep."
   }
 }

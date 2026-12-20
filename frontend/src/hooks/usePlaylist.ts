@@ -125,6 +125,15 @@ export function usePlaylist() {
     [patchURLState, urlState.sort, urlState.order]
   );
 
+  // Sets sort and order together (the sort selector's presets), unlike the
+  // column-header toggle above.
+  const setPlaylistSortOrder = useCallback(
+    (column: string, order: 'asc' | 'desc') => {
+      patchURLState({ sort: column, order, page: 1 });
+    },
+    [patchURLState]
+  );
+
   // Reset to page 1 when any filter actually changes value, but not on the
   // initial mount (which would otherwise clobber a page number restored from
   // the URL). Compares against the previous values rather than a boolean
@@ -202,6 +211,7 @@ export function usePlaylist() {
     playlistSort: urlState.sort,
     playlistOrder: urlState.order,
     setPlaylistSort,
+    setPlaylistSortOrder,
     playlistLoading,
     fetchPlaylist,
   };
