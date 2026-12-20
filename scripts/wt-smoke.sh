@@ -67,6 +67,34 @@ if [ -f .wt/state.env ]; then
   check "make wt-logs prints logs"         env WT_FOLLOW=0 make -s wt-logs
 fi
 
+echo "== restart / stop / start keep the data"
+if [ -f .wt/state.env ]; then
+  psql_wt "create table wt_marker(x int); insert into wt_marker values (42)" >/dev/null 2>&1
+  ap="$(st API_PORT)"; fp="$(st FRONT_PORT)"
+  make wt-restart-api >/dev/null 2>&1 && ok "wt-restart-api succeeds" || bad "wt-restart-api failed"
+  [ "$(st API_PORT)" = "$ap" ] && check "API healthy on the same port" curl -fsS "http://localhost:$ap/health" || bad "API port changed on restart"
+  [ "$(psql_wt 'select x from wt_marker')" = 42 ] && ok "data kept across wt-restart-api" || bad "data lost on wt-restart-api"
+  make wt-restart-front >/dev/null 2>&1 && ok "wt-restart-front succeeds" || bad "wt-restart-front failed"
+  check "frontend healthy after restart" curl -fsS "http://localhost:$fp/"
+  [ "$(leftovers)" -gt 0 ] && ok "processes alive before wt-stop" || bad "no process before wt-stop"
+  make wt-stop >/dev/null 2>&1 && ok "wt-stop succeeds" || bad "wt-stop failed"
+  [ "$(leftovers)" = 0 ] && ok "wt-stop leaves no process" || bad "processes left after wt-stop"
+  [ -z "$(docker compose -f docker-compose.wt.yml -p "$(st WT_PROJECT)" ps -q --status running)" ] && ok "database container stopped" || bad "database container still running"
+  check "volume kept after wt-stop" bash -c "docker volume ls -q | grep -q \"^\$(sed -n 's/^WT_PROJECT=//p' .wt/state.env)_\""
+  make wt-restart-api >/dev/null 2>&1 && bad "wt-restart-api accepted on a stopped instance" || ok "wt-restart-api refused while stopped"
+  make wt-up >/dev/null 2>&1 && ok "wt-up resumes the stopped instance" || bad "wt-up did not resume"
+  [ "$(psql_wt 'select x from wt_marker')" = 42 ] && ok "data kept across wt-stop / wt-up" || bad "data lost across stop/start"
+  check "API healthy after resume"      curl -fsS "http://localhost:$(st API_PORT)/health"
+  check "frontend healthy after resume" curl -fsS "http://localhost:$(st FRONT_PORT)/"
+  make wt-stop >/dev/null 2>&1; make wt-start >/dev/null 2>&1 && ok "wt-start resumes" || bad "wt-start failed"
+  kill -TERM -- "-$(st API_PGID)" 2>/dev/null; sleep 1
+  make wt-start >/dev/null 2>&1 && check "wt-start revives a dead API" curl -fsS "http://localhost:$(st API_PORT)/health" || bad "wt-start did not revive the API"
+  make wt-seed >/dev/null 2>&1 && [ "$(psql_wt 'select count(*) from download_info')" -gt 0 ] && ok "wt-seed replays the seed" || bad "wt-seed failed"
+  make wt-seed >/dev/null 2>&1 && ok "wt-seed is repeatable" || bad "second wt-seed failed"
+  [ "$(WT_SQL='select 1' scripts/wt.sh psql -At)" = 1 ] && ok "wt-psql runs a query" || bad "wt-psql failed"
+  check "wt-logs filters (api/front/db)" bash -c 'for w in api front db; do WT_FOLLOW=0 scripts/wt.sh logs $w >/dev/null || exit 1; done'
+fi
+
 echo "== wt-down"
 make wt-down >/dev/null 2>&1 && ok "wt-down succeeds" || bad "wt-down failed"
 [ "$(leftovers)" = 0 ] && ok "no process left" || bad "processes left"

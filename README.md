@@ -552,14 +552,30 @@ make wt-up                                # dynamic API and frontend ports
 make wt-up FRONT_PORT=3000                # pin the frontend port (alias: FRONTEND_PORT=3000), API stays dynamic
 make wt-up API_PORT=8080                  # pin the API port, frontend stays dynamic
 make wt-up FRONT_PORT=3000 API_PORT=8080  # pin both
-make wt-status                            # URLs, database port, health of each component
-make wt-logs                              # follow the API and frontend logs
+make wt-status                            # URLs, database port, health of each component (+ the next useful command)
 make wt-down                              # stop everything and DESTROY the database and its data
+```
+
+Day-to-day actions on a running instance (the database and its data are never touched by the restarts):
+
+```bash
+make wt-restart-api                       # rebuild + restart only the API (same ports)
+make wt-restart-front                     # restart only the Vite dev server
+make wt-restart                           # both
+make wt-stop                              # stop API, frontend and database but KEEP the data
+make wt-start                             # resume it (also revives a component that died); `make wt-up` does the same
+make wt-logs                              # follow the API and frontend logs (WT_FOLLOW=0 to just print)
+make wt-logs-api | wt-logs-front | wt-logs-db   # a single component
+make wt-seed                              # empty the seeded tables and replay the seed
+make wt-psql                              # psql shell in this worktree's database
+make wt-psql SQL="select count(*) from download_info"   # one query
+make wt-open                              # open the frontend in the browser
 ```
 
 *   Without a pin, ports are picked deterministically from the worktree path (range 20000-29999): the same worktree gets the same ports whenever they are free. A pinned port that is busy makes the command fail; it is never silently replaced.
 *   The database is a dedicated container (`docker-compose.wt.yml`, loopback-only dynamic host port), seeded with `scripts/seed-test-data.sql` on every `wt-up`. Use `make wt-up WT_SEED=0` to skip the seed.
-*   **`make wt-down` destroys the instance data**: the next `wt-up` starts from a fresh, re-seeded database.
+*   **`make wt-down` destroys the instance data**: the next `wt-up` starts from a fresh, re-seeded database. Use `make wt-stop` / `make wt-start` to pause an instance without losing its data. The Docker-assigned database port may change on resume; the API is relaunched with the new one automatically.
+*   `wt-up` stays detached and idempotent, so scripts and agents can rely on it; the other actions are likewise non-interactive (except `wt-psql` without `SQL=`).
 *   No `config.yml` is needed or generated: the backend is configured only through environment variables, so no secret is copied between worktrees.
 *   Runtime state (ports, PIDs, logs) lives in the git-ignored `.wt/` directory. `wt-down` works even if it was deleted.
 *   Prerequisites: Docker with the `docker compose` v2 plugin, `go`, `node`/`npm`, `curl`. Frontend dependencies are installed (`npm ci`) on first use.
