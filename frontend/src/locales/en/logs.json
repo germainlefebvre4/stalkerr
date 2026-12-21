@@ -1,25 +1,40 @@
 {
-  "heading": "Latest Task Executions",
-  "subtitle": "History of M3U refreshes, database cleanups, and enrichments",
-  "refresh": "Refresh ↻",
+  "heading": "Processing",
+  "subtitle": "History of M3U refreshes, database cleanups, and enrichments.",
+  "refresh": "Refresh",
   "table": {
-    "action": "Action Executed",
-    "itemCount": "Items Processed",
-    "status": "Pipeline Status",
+    "status": "Status",
+    "run": "Run",
+    "outcome": "Outcome",
+    "itemCount": "Items processed",
+    "action": "Action",
     "startedAt": "Started",
-    "errorDetails": "Error Details"
+    "duration": "Duration",
+    "items": "Items"
   },
-  "itemsCount": "{{count}} items",
   "status": {
     "inProgress": "In progress",
     "success": "Success",
     "failed": "Failed"
   },
   "loading": "Loading...",
-  "empty": "No logs recorded in the database",
-  "noError": "No error",
+  "empty": "No processing run recorded",
   "runItemsDialog": {
     "title": "Run Items",
-    "description": "Items processed or updated by this run."
+    "description": "Items processed or updated by this run.",
+    "close": "Close"
+  },
+  "filter": {
+    "status": "Status",
+    "all": "All"
+  },
+  "emptyFiltered": "No run matches this status.",
+  "itemsLabel": "items",
+  "noDetail": "No detail",
+  "counts": {
+    "movies": "movies",
+    "tvShows": "TV shows",
+    "newItems": "new",
+    "tmdbUnmatched": "TMDB unmatched"
   }
 }

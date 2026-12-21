@@ -1,25 +1,40 @@
 {
-  "heading": "Dernières Exécutions de Tâches",
-  "subtitle": "Historique des rafraîchissements M3U, nettoyages de base et enrichissements",
-  "refresh": "Actualiser ↻",
+  "heading": "Traitements",
+  "subtitle": "Historique des rafraîchissements M3U, nettoyages de base et enrichissements.",
+  "refresh": "Actualiser",
   "table": {
-    "action": "Action exécutée",
-    "itemCount": "Éléments Traités",
-    "status": "Statut Pipeline",
+    "status": "Statut",
+    "run": "Exécution",
+    "outcome": "Résultat",
+    "itemCount": "Éléments traités",
+    "action": "Action",
     "startedAt": "Lancement",
-    "errorDetails": "Détails d'Erreur"
+    "duration": "Durée",
+    "items": "Éléments"
   },
-  "itemsCount": "{{count}} items",
   "status": {
     "inProgress": "En cours",
     "success": "Réussi",
     "failed": "Échoué"
   },
-  "loading": "Chargement en cours...",
-  "empty": "Aucun log enregistré en base de données",
-  "noError": "Aucune erreur",
+  "loading": "Chargement...",
+  "empty": "Aucun traitement enregistré",
   "runItemsDialog": {
     "title": "Éléments du run",
-    "description": "Éléments traités ou mis à jour par ce run."
+    "description": "Éléments traités ou mis à jour par ce run.",
+    "close": "Fermer"
+  },
+  "filter": {
+    "status": "Statut",
+    "all": "Tous"
+  },
+  "emptyFiltered": "Aucune exécution ne correspond à ce statut.",
+  "itemsLabel": "items",
+  "noDetail": "Aucun détail",
+  "counts": {
+    "movies": "films",
+    "tvShows": "séries",
+    "newItems": "nouveaux",
+    "tmdbUnmatched": "TMDB non trouvés"
   }
 }

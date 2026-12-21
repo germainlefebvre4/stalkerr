@@ -11,6 +11,7 @@ import './arr.css';
 import './downloads.css';
 import './errors.css';
 import './home.css';
+import './logs.css';
 import { initAuthSessionRecovery } from './services/authSession';
 
 initAuthSessionRecovery();

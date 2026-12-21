@@ -3,10 +3,10 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { useTranslation } from 'react-i18next';
 import { api } from '../services/api';
 import { ProcessingLog, PlaylistItem } from '../types';
-import { formatDate } from '../utils/date';
+import { formatDate, formatRunDuration } from '../utils/date';
 import { PlaylistItemsTable } from './PlaylistItemsTable';
 import { Pagination } from './Pagination';
-import { getLogStatusBadgeClass } from '../utils/logState';
+import { getLogStatusBadgeClass, logStatusLabel } from '../utils/logState';
 import { MediaOccurrenceDrawer } from './MediaOccurrenceDrawer';
 
 const RUN_ITEMS_LIMIT = 10;
@@ -32,6 +32,7 @@ export function RunItemsDialog({
   const [loading, setLoading] = useState(false);
   const [page, setPage] = useState(1);
   const [selectedItem, setSelectedItem] = useState<PlaylistItem | null>(null);
+  const duration = log ? formatRunDuration(log.started_at, log.completed_at) : null;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -82,27 +83,25 @@ export function RunItemsDialog({
     <Dialog.Root open={isOpen} onOpenChange={handleOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay" />
-        <Dialog.Content
-          className="dialog-content"
-          style={{ maxWidth: '90%', display: 'flex', flexDirection: 'column', maxHeight: '85vh', overflowY: 'auto' }}
-        >
-          <Dialog.Title style={{ fontSize: '1.25rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--primary-slate)', marginBottom: '0.5rem' }}>
-            {t('runItemsDialog.title')}
-          </Dialog.Title>
-          <Dialog.Description style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', lineHeight: 1.4, marginBottom: '1rem', fontWeight: 500 }}>
-            {t('runItemsDialog.description')}
-          </Dialog.Description>
+        <Dialog.Content className="dialog-content run-dialog">
+          <div className="run-dialog-head">
+            <div>
+              <Dialog.Title className="run-dialog-title">{t('runItemsDialog.title')}</Dialog.Title>
+              <Dialog.Description className="run-dialog-desc">{t('runItemsDialog.description')}</Dialog.Description>
+            </div>
+            <Dialog.Close className="btn-secondary">{t('runItemsDialog.close')}</Dialog.Close>
+          </div>
 
           {log && (
-            <div style={{ backgroundColor: 'var(--bg-app)', padding: '0.75rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-color)', marginBottom: '1rem', display: 'flex', flexWrap: 'wrap', gap: '1rem', fontSize: '0.8rem', alignItems: 'center' }}>
-              <div><strong>{t('table.action')}:</strong> <span style={{ color: 'var(--text-secondary)' }}>{log.action}</span></div>
-              <span className={`badge ${getLogStatusBadgeClass(log.status)}`}>
-                {log.status === 'in_progress' ? t('status.inProgress') : log.status === 'success' ? t('status.success') : t('status.failed')}
-              </span>
-              <div><strong>{t('table.startedAt')}:</strong> <span style={{ color: 'var(--text-secondary)' }}>{formatDate(log.started_at, i18n.language)}</span></div>
-              <div><strong>{t('table.itemCount')}:</strong> <span style={{ color: 'var(--text-secondary)' }}>{log.item_count}</span></div>
-            </div>
+            <dl className="run-summary">
+              <div><dt>{t('table.action')}</dt><dd className="mono">{log.action}</dd></div>
+              <div><dt>{t('table.status')}</dt><dd><span className={`badge badge--dot ${getLogStatusBadgeClass(log.status)}`}>{logStatusLabel(log.status, t)}</span></dd></div>
+              <div><dt>{t('table.startedAt')}</dt><dd>{formatDate(log.started_at, i18n.language)}</dd></div>
+              {duration && <div><dt>{t('table.duration')}</dt><dd className="tabular">{duration}</dd></div>}
+              <div><dt>{t('table.itemCount')}</dt><dd className="tabular">{log.item_count}</dd></div>
+            </dl>
           )}
+          {log?.error_message && <div className="arr-panel-error" role="alert">{log.error_message}</div>}
 
           <PlaylistItemsTable
             items={items}
@@ -114,11 +113,6 @@ export function RunItemsDialog({
           />
           <Pagination total={total} page={page} setPage={setPage} limit={RUN_ITEMS_LIMIT} />
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '1rem' }}>
-            <Dialog.Close className="btn-secondary" style={{ padding: '0.5rem 1rem' }}>
-              {t('playlist:drawer.close')}
-            </Dialog.Close>
-          </div>
         </Dialog.Content>
       </Dialog.Portal>
 
