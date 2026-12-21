@@ -1,8 +1,9 @@
+import { ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { TFunction } from 'i18next';
 import { DownloadEnriched } from '../types';
 import { formatDate } from '../utils/date';
-import { getErrorReasons } from '../utils/errorReasons';
+import { errorTitle, errorTypeLabel, getErrorReasons } from '../utils/errorReasons';
+import { inkIndex } from '../utils/playlistCards';
 
 interface ErrorsTableProps {
   downloads: DownloadEnriched[];
@@ -10,82 +11,66 @@ interface ErrorsTableProps {
   onRowClick: (item: DownloadEnriched) => void;
 }
 
-function buildRow(item: DownloadEnriched, t: TFunction) {
-  const title = item.content?.title || item.file_info?.file_name || item.file_info?.folder_name || item.url;
-  const year = item.content?.year ? `(${item.content.year})` : '';
-  const typeIcon = item.content?.type === 'movies' ? '🎬' : item.content?.type === 'tvshows' ? '📺' : '🔗';
-  const reasons = getErrorReasons(item, t);
-  const hasYearReason = reasons.some(r => r.key === 'missing_year' || r.key === 'year_mismatch');
-
-  return { item, title, year, typeIcon, reasons, hasYearReason };
-}
-
+// The queue of naming problems, one dense row per download: what it is and where
+// it lives under the title, the reasons as chips, and the year evidence on the
+// right when a year is part of the problem.
 export function ErrorsTable({ downloads, loading, onRowClick }: ErrorsTableProps) {
   const { t, i18n } = useTranslation('errors');
 
-  const rows = downloads.map(item => buildRow(item, t));
+  if (loading) return <div className="arr-state">{t('loading')}</div>;
+  if (downloads.length === 0) return <div className="arr-state">{t('empty')}</div>;
 
   return (
-    <div className="table-flush" style={{ overflowX: 'auto', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
-      <table className="custom-table">
-        <thead>
-          <tr>
-            <th>{t('table.headers.title')}</th>
-            <th>{t('table.headers.reasons')}</th>
-            <th>{t('table.headers.year')}</th>
-            <th>{t('table.headers.extension')}</th>
-            <th>{t('table.headers.location')}</th>
-            <th>{t('table.headers.completedAt')}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {loading ? (
-            <tr>
-              <td colSpan={6} style={{ padding: '4rem', textAlign: 'center', color: 'var(--text-secondary)' }}>
-                <span style={{ fontWeight: 600 }}>{t('loading')}</span>
-              </td>
-            </tr>
-          ) : downloads.length === 0 ? (
-            <tr>
-              <td colSpan={6} style={{ padding: '4rem', textAlign: 'center', color: 'var(--text-secondary)' }}>{t('empty')}</td>
-            </tr>
-          ) : (
-            rows.map(({ item, title, year, typeIcon, reasons, hasYearReason }) => (
-              <tr key={item.id} className="clickable-row" onClick={() => onRowClick(item)}>
-                <td style={{ fontWeight: 600, color: 'var(--primary-slate)' }}>
-                  <span style={{ marginRight: '0.5rem' }}>{typeIcon}</span>{title} {year}
-                </td>
-                <td>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+    <div className="err-list">
+      <div className="err-row err-row--header" aria-hidden="true">
+        <span />
+        <span>{t('table.headers.title')}</span>
+        <span>{t('table.headers.reasons')}</span>
+        <span>{t('table.headers.year')}</span>
+        <span />
+      </div>
+      <ul>
+        {downloads.map(item => {
+          const title = errorTitle(item);
+          const reasons = getErrorReasons(item, t);
+          const hasYearReason = reasons.some(r => r.key === 'missing_year' || r.key === 'year_mismatch');
+          const extension = item.file_info?.extension || t('unknownExtension');
+          return (
+            <li key={item.id}>
+              <button type="button" className="err-row" onClick={() => onRowClick(item)}>
+                <span className="arr-poster" data-ink={inkIndex(title)} aria-hidden="true" />
+                <span className="dl-title">
+                  <span className="dl-title-main">
+                    <b>{title}</b>
+                    {item.content?.year ? <small className="tabular">{item.content.year}</small> : null}
+                  </span>
+                  <span className="dl-meta">
+                    {errorTypeLabel(item, t)} · <span className="tabular">{extension}</span>
+                    {item.completed_at && <> · {t('completedAt', { date: formatDate(item.completed_at, i18n.language) })}</>}
+                  </span>
+                  {item.file_info?.folder_name && <span className="err-folder tabular">{item.file_info.folder_name}</span>}
+                </span>
+                <span className="err-cells">
+                  <span className="err-reasons">
                     {reasons.map(reason => (
-                      <span key={reason.key} className="badge badge-failed" style={{ fontSize: '0.75rem', padding: '0.2rem 0.5rem', fontWeight: 600 }}>
-                        {reason.label}
-                      </span>
+                      <span key={reason.key} className="badge badge--dot badge-failed">{reason.label}</span>
                     ))}
-                  </div>
-                </td>
-                <td>
-                  {hasYearReason ? (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem', fontSize: '0.8rem', color: 'var(--text-secondary)', fontWeight: 500 }}>
-                      <span>{t('year.detected', { year: item.file_info?.detected_year ?? t('year.unknown') })}</span>
-                      <span>{t('year.expected', { year: item.content?.year ?? t('year.unknown') })}</span>
-                    </div>
-                  ) : null}
-                </td>
-                <td style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 500 }}>
-                  {item.file_info?.extension || t('unknownExtension')}
-                </td>
-                <td style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 500 }}>
-                  {item.file_info?.folder_name}
-                </td>
-                <td style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 500 }}>
-                  {item.completed_at ? formatDate(item.completed_at, i18n.language) : ''}
-                </td>
-              </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+                  </span>
+                  <span className="err-year">
+                    {hasYearReason && (
+                      <>
+                        <span>{t('year.detected', { year: item.file_info?.detected_year ?? t('year.unknown') })}</span>
+                        <span>{t('year.expected', { year: item.content?.year ?? t('year.unknown') })}</span>
+                      </>
+                    )}
+                  </span>
+                </span>
+                <ChevronRight size={16} className="arr-chevron" aria-hidden="true" />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

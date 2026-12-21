@@ -1,4 +1,5 @@
 import React from 'react';
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useIsMobile } from '../hooks/useMediaQuery';
 
@@ -28,75 +29,60 @@ export function Pagination({ total, page, setPage, limit, setLimit, limitOptions
 
   if (total === 0) return null;
 
+  const atStart = page === 1;
+  const atEnd = page === totalPages;
+
   return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '1.5rem', flexWrap: 'wrap', gap: '1rem' }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
-        <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', fontWeight: 500 }}>
+    <nav className="pagination" aria-label={t('pagination.label')}>
+      <div className="pagination-info">
+        <span className="pagination-summary tabular">
           {t('pagination.showing', {
-            from: total === 0 ? 0 : (page - 1) * limit + 1,
+            from: (page - 1) * limit + 1,
             to: Math.min(page * limit, total),
             total,
           })}
         </span>
 
         {limitOptions && setLimit && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{t('pagination.show')}</span>
+          <label className="pagination-limit">
+            <span>{t('pagination.show')}</span>
             <select
               value={limit}
               onChange={e => setLimit(parseInt(e.target.value, 10))}
-              className="custom-select"
-              style={{ padding: '0.2rem 1.5rem 0.2rem 0.5rem', fontSize: '0.8rem', width: 'auto', height: 'auto' }}
+              className="custom-select pagination-select"
             >
               {limitOptions.map(option => (
                 <option key={option} value={option}>{option}</option>
               ))}
             </select>
-            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{t('pagination.perPage')}</span>
-          </div>
+            <span>{t('pagination.perPage')}</span>
+          </label>
         )}
       </div>
 
       {totalPages > 1 && (
-        <div style={{ display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
-          <button
-            disabled={page === 1}
-            onClick={() => setPage(1)}
-            className="btn-secondary"
-            style={{ padding: '0.4rem 0.6rem', fontSize: '0.8rem', opacity: page === 1 ? 0.5 : 1 }}
-            title={t('pagination.firstPage')}
-          >
-            &lt;&lt;
+        <div className="pagination-controls">
+          <button type="button" disabled={atStart} onClick={() => setPage(1)} className="btn-secondary pagination-btn" title={t('pagination.firstPage')} aria-label={t('pagination.firstPage')}>
+            <ChevronsLeft size={16} aria-hidden="true" />
           </button>
-          <button
-            disabled={page === 1}
-            onClick={() => setPage(p => Math.max(1, p - 1))}
-            className="btn-secondary"
-            style={{ padding: '0.4rem 0.6rem', fontSize: '0.8rem', opacity: page === 1 ? 0.5 : 1 }}
-            title={t('pagination.prevPage')}
-          >
-            &lt;
+          <button type="button" disabled={atStart} onClick={() => setPage(p => Math.max(1, p - 1))} className="btn-secondary pagination-btn" title={t('pagination.prevPage')} aria-label={t('pagination.prevPage')}>
+            <ChevronLeft size={16} aria-hidden="true" />
           </button>
 
           {isMobile ? (
-            <span style={{ padding: '0.4rem 0.6rem', fontSize: '0.8rem', color: 'var(--text-secondary)', fontWeight: 500 }}>
-              {t('pagination.page', { current: page, total: totalPages })}
-            </span>
+            <span className="pagination-page tabular">{t('pagination.page', { current: page, total: totalPages })}</span>
           ) : (
             getPaginationRange(page, totalPages).map((p, index) => {
               if (p === '...') {
-                return (
-                  <span key={`ellipsis-${index}`} style={{ padding: '0.4rem 0.6rem', color: 'var(--text-muted)', fontWeight: 'bold' }}>
-                    ...
-                  </span>
-                );
+                return <span key={`ellipsis-${index}`} className="pagination-ellipsis" aria-hidden="true">…</span>;
               }
               return (
                 <button
+                  type="button"
                   key={`page-${p}`}
                   onClick={() => setPage(p as number)}
-                  className={page === p ? 'btn-primary' : 'btn-secondary'}
-                  style={{ padding: '0.4rem 0.8rem', fontSize: '0.8rem' }}
+                  className={`${page === p ? 'btn-primary' : 'btn-secondary'} pagination-btn tabular`}
+                  aria-current={page === p ? 'page' : undefined}
                 >
                   {p}
                 </button>
@@ -104,29 +90,18 @@ export function Pagination({ total, page, setPage, limit, setLimit, limitOptions
             })
           )}
 
-          <button
-            disabled={page === totalPages}
-            onClick={() => setPage(p => Math.min(totalPages, p + 1))}
-            className="btn-secondary"
-            style={{ padding: '0.4rem 0.6rem', fontSize: '0.8rem', opacity: page === totalPages ? 0.5 : 1 }}
-            title={t('pagination.nextPage')}
-          >
-            &gt;
+          <button type="button" disabled={atEnd} onClick={() => setPage(p => Math.min(totalPages, p + 1))} className="btn-secondary pagination-btn" title={t('pagination.nextPage')} aria-label={t('pagination.nextPage')}>
+            <ChevronRight size={16} aria-hidden="true" />
           </button>
-          <button
-            disabled={page === totalPages}
-            onClick={() => setPage(totalPages)}
-            className="btn-secondary"
-            style={{ padding: '0.4rem 0.6rem', fontSize: '0.8rem', opacity: page === totalPages ? 0.5 : 1 }}
-            title={t('pagination.lastPage')}
-          >
-            &gt;&gt;
+          <button type="button" disabled={atEnd} onClick={() => setPage(totalPages)} className="btn-secondary pagination-btn" title={t('pagination.lastPage')} aria-label={t('pagination.lastPage')}>
+            <ChevronsRight size={16} aria-hidden="true" />
           </button>
 
           {!isMobile && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', marginLeft: '0.4rem' }}>
-              <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{t('pagination.goTo')}</span>
+            <div className="pagination-goto">
+              <label htmlFor="pagination-goto-input">{t('pagination.goTo')}</label>
               <input
+                id="pagination-goto-input"
                 type="number"
                 min={1}
                 max={totalPages}
@@ -134,21 +109,16 @@ export function Pagination({ total, page, setPage, limit, setLimit, limitOptions
                 onChange={e => setGotoPageInput(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') handleGotoPage(); }}
                 placeholder={String(page)}
-                className="custom-input"
-                style={{ width: '4rem', padding: '0.35rem 0.5rem', fontSize: '0.8rem' }}
+                className="custom-input pagination-input"
               />
-              <button
-                onClick={handleGotoPage}
-                className="btn-secondary"
-                style={{ padding: '0.4rem 0.6rem', fontSize: '0.8rem' }}
-              >
+              <button type="button" onClick={handleGotoPage} className="btn-secondary pagination-btn">
                 {t('pagination.go')}
               </button>
             </div>
           )}
         </div>
       )}
-    </div>
+    </nav>
   );
 }
 

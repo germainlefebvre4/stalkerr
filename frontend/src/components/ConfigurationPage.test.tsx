@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, cleanup, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, cleanup, waitFor, fireEvent, within } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
 import i18n from '../i18n';
 import { ConfigurationPage, ConfigurationPageProps } from './ConfigurationPage';
@@ -40,7 +40,7 @@ vi.mock('../services/api', () => ({
 function baseProps(overrides: Partial<ConfigurationPageProps> = {}): ConfigurationPageProps {
   return {
     onBack: vi.fn(),
-    theme: 'light', onSetTheme: vi.fn(),
+    themePreference: 'dark', onSetThemePreference: vi.fn(),
     reduceMotion: false, onSetReduceMotion: vi.fn(),
     startupTab: 'home', onSetStartupTab: vi.fn(), tabOptions: [{ value: 'home', label: 'Home' }],
     playlistLimit: 10, onSetPlaylistLimit: vi.fn(),
@@ -86,6 +86,48 @@ describe('ConfigurationPage', () => {
     expect(screen.getByText('Appearance')).toBeInTheDocument();
     expect(screen.getAllByText('Language').length).toBeGreaterThan(0);
     expect(screen.getByText('Preferences')).toBeInTheDocument();
+  });
+
+  it('offers Dark, Light and System, marks the current one and reports a selection', () => {
+    const onSetThemePreference = vi.fn();
+    renderPage({ themePreference: 'dark', onSetThemePreference });
+
+    const group = screen.getByRole('radiogroup', { name: 'Theme' });
+    const options = within(group).getAllByRole('radio');
+    expect(options.map(el => el.textContent)).toEqual(['Dark', 'Light', 'System']);
+    expect(within(group).getByRole('radio', { name: 'Dark' })).toHaveAttribute('aria-checked', 'true');
+
+    fireEvent.click(within(group).getByRole('radio', { name: 'System' }));
+    expect(onSetThemePreference).toHaveBeenCalledWith('system');
+    fireEvent.click(within(group).getByRole('radio', { name: 'Light' }));
+    expect(onSetThemePreference).toHaveBeenCalledWith('light');
+  });
+
+  it('offers the default playlist view as a List / Grouped choice and reports a selection', () => {
+    const onSetPlaylistView = vi.fn();
+    renderPage({ playlistView: 'items', onSetPlaylistView });
+
+    const group = screen.getByRole('radiogroup', { name: 'Default playlist view' });
+    expect(within(group).getAllByRole('radio').map(el => el.textContent)).toEqual(['List', 'Grouped']);
+    expect(within(group).getByRole('radio', { name: 'List' })).toHaveAttribute('aria-checked', 'true');
+
+    fireEvent.click(within(group).getByRole('radio', { name: 'Grouped' }));
+    expect(onSetPlaylistView).toHaveBeenCalledWith('grouped');
+  });
+
+  it('groups the general settings into Appearance, Language and Preferences panels', () => {
+    renderPage();
+
+    ['Appearance', 'Language', 'Preferences'].forEach(name => {
+      expect(screen.getByRole('region', { name })).toBeInTheDocument();
+    });
+  });
+
+  it('shows the override summary as chips and keeps the general tab free of emoji', () => {
+    renderPage();
+
+    expect(screen.getByText('No settings are currently overridden.')).toHaveClass('badge-neutral');
+    expect(document.querySelector('.configuration-page')!.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
   });
 
   it('calls onBack when the close button is clicked', () => {
@@ -267,7 +309,7 @@ describe('ConfigurationPage', () => {
       const select = screen.getByRole('combobox', { name: 'Settings section' }) as HTMLSelectElement;
       await waitFor(() => {
         const integrationsOption = Array.from(select.querySelectorAll('option')).find(o => o.value === 'integrations');
-        expect(integrationsOption?.textContent).toBe('⚠ Integrations (1)');
+        expect(integrationsOption?.textContent).toBe('Integrations (1) – Restart required');
       });
     });
 

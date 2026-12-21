@@ -66,6 +66,10 @@ export interface MediaGroupItem {
   season_end?: number;
   latest_activity: string;
   latest_processing_log_id?: number;
+  // Items of the group's latest run (or whole history without run attribution)
+  // and their count per pipeline state; zero entries are omitted.
+  item_count?: number;
+  state_counts?: Record<string, number>;
 }
 
 export interface ProcessingLog {

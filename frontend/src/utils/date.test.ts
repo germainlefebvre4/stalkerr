@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatRunDuration, getDateGroupLabel, getDateGroupStarts } from './date';
+import { formatRunDuration, getDateGroupLabel, getDateGroupStarts, groupEntriesByDay } from './date';
 
 describe('formatRunDuration', () => {
   it('returns null for an in-progress run (no completedAt)', () => {
@@ -84,5 +84,20 @@ describe('getDateGroupLabel', () => {
   it('falls back to the full formatted date for an older day, in en', () => {
     const older = new Date('2020-01-15T12:00:00');
     expect(getDateGroupLabel(older, t, 'en')).toBe('01/15/2020');
+  });
+});
+
+describe('groupEntriesByDay', () => {
+  it('groups consecutive entries of the same local day', () => {
+    const entries = [
+      { at: '2026-12-20T14:00:00' }, { at: '2026-12-20T09:00:00' },
+      { at: '2026-12-19T22:00:00' }, { at: '2026-12-10T08:00:00' },
+    ];
+    const groups = groupEntriesByDay(entries, e => e.at);
+    expect(groups.map(g => g.entries.length)).toEqual([2, 1, 1]);
+  });
+
+  it('returns no groups for no entries', () => {
+    expect(groupEntriesByDay([], () => '')).toEqual([]);
   });
 });

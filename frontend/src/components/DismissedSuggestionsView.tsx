@@ -1,6 +1,8 @@
+import { Clapperboard, Tv } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useDismissedSuggestions, dismissedKey } from '../hooks/useDismissedSuggestions';
 import { formatDate } from '../utils/date';
+import { inkIndex } from '../utils/playlistCards';
 import { Pagination } from './Pagination';
 
 interface DismissedSuggestionsViewProps {
@@ -25,27 +27,24 @@ export function DismissedSuggestionsView({ onRestored }: DismissedSuggestionsVie
   const showEmpty = !loading && !error && total === 0;
 
   return (
-    <section className="suggestions-section suggestions-dismissed" aria-labelledby="suggestions-dismissed-heading" aria-busy={loading}>
-      <h3 id="suggestions-dismissed-heading" className="suggestions-section-heading">{t('dismissed.heading')}</h3>
-      <p className="suggestions-section-subtitle">{t('dismissed.subtitle')}</p>
-
+    <section className="suggestions-section suggestions-dismissed" aria-label={t('dismissed.heading')} aria-busy={loading}>
       {restoreError && (
-        <p className="suggestions-library-notice suggestions-dismissed-notice" role="alert">
+        <p className="suggestions-notice suggestions-notice--error" role="alert">
           {t('dismissed.restoreError')}{' '}
           <button type="button" className="suggestions-link-button" onClick={clearRestoreError}>{t('states.close')}</button>
         </p>
       )}
 
       {error && (
-        <div className="suggestions-state suggestions-state--error" role="alert">
+        <div className="arr-state arr-state--error" role="alert">
           <p className="suggestions-state-body">{t('dismissed.errorBody')}</p>
           <button type="button" className="btn-primary" onClick={reload}>{t('states.retry')}</button>
         </div>
       )}
 
-      {showLoading && <p className="suggestions-state" role="status">{t('dismissed.loading')}</p>}
+      {showLoading && <p className="arr-state" role="status">{t('dismissed.loading')}</p>}
 
-      {showEmpty && <p className="suggestions-state" role="status">{t('dismissed.empty')}</p>}
+      {showEmpty && <p className="arr-state" role="status">{t('dismissed.empty')}</p>}
 
       {items.length > 0 && (
         <>
@@ -55,10 +54,13 @@ export function DismissedSuggestionsView({ onRestored }: DismissedSuggestionsVie
               const title = entry.title || t('dismissed.unknownTitle', { id: entry.tmdb_id });
               return (
                 <li key={key} className="suggestions-dismissed-item" data-media-type={entry.media_type}>
+                  <span className="arr-poster suggestion-card-slab" data-ink={inkIndex(title)} aria-hidden="true">
+                    {entry.media_type === 'movie' ? <Clapperboard size={20} /> : <Tv size={20} />}
+                  </span>
                   <div className="suggestions-dismissed-main">
                     <div className="suggestion-card-title-row">
                       <span className="suggestion-card-title">{title}</span>
-                      {entry.year ? <span className="suggestion-card-year">({entry.year})</span> : null}
+                      {entry.year ? <span className="suggestion-card-year tabular">({entry.year})</span> : null}
                     </div>
                     <div className="suggestion-card-meta">
                       <span className="badge badge-neutral">{t(entry.media_type === 'movie' ? 'card.movie' : 'card.tv')}</span>

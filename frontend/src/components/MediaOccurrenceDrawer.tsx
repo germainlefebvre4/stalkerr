@@ -1,7 +1,6 @@
 import React from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useTranslation } from 'react-i18next';
-import { Check, Copy } from 'lucide-react';
 import { PlaylistItem } from '../types';
 import { formatDate } from '../utils/date';
 import {
@@ -11,6 +10,8 @@ import {
   getDownloadStatusBadgeClass,
 } from '../utils/pipelineState';
 import { api, ApiError } from '../services/api';
+import { ArrowLeft, Check, Copy } from 'lucide-react';
+import { inkIndex } from '../utils/playlistCards';
 import { useItemRatings } from '../hooks/useItemRatings';
 import { RatingsBadges } from './RatingsBadges';
 import { ExternalLinks } from './ExternalLinks';
@@ -41,9 +42,8 @@ export function MediaOccurrenceDrawerBody({ item, onOpenOverride, onDismiss }: M
 
   // Ratings are requested only for an item matched to a movie or TV show, and
   // load in the background: nothing below waits for them.
-  const isMovieItem = item.content_type === 'movies';
-  const isMatched = !!(isMovieItem ? item.movie : item.tvshow);
-  const { ratings, loading: ratingsLoading } = useItemRatings(item.id, isMatched);
+  const isMatchedItem = !!(item.content_type === 'movies' ? item.movie : item.tvshow);
+  const { ratings, loading: ratingsLoading } = useItemRatings(item.id, isMatchedItem);
 
   const isForceDownloadEligible = !!(item.movie || item.tvshow)
     && item.state !== 'downloaded'
@@ -68,19 +68,39 @@ export function MediaOccurrenceDrawerBody({ item, onOpenOverride, onDismiss }: M
     });
   };
 
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', flex: 1, paddingBottom: '1rem' }}>
+  const isMovie = item.content_type === 'movies';
+  const tmdb = isMovie ? item.movie : item.tvshow;
+  const legacySeasonEpisode = item as PlaylistItem & { season?: number; episode?: number };
+  const season = item.tvshow?.season ?? legacySeasonEpisode.season;
+  const episode = item.tvshow?.episode ?? legacySeasonEpisode.episode;
+  const title = tmdb?.tmdb_title || item.tvg_name;
+  const posterUrl = tmdb?.poster_path ? `https://image.tmdb.org/t/p/w342${tmdb.poster_path}` : null;
+  const tmdbUrl = tmdb?.tmdb_id ? `https://www.themoviedb.org/${isMovie ? 'movie' : 'tv'}/${tmdb.tmdb_id}` : null;
+  const imdbUrl = tmdb?.imdb_id ? `https://www.imdb.com/title/${tmdb.imdb_id}` : null;
+  const tvdbUrl = tmdb?.tvdb_id ? `https://thetvdb.com/?tab=series&id=${tmdb.tvdb_id}` : null;
+  const unavailableReason = !(item.movie || item.tvshow)
+    ? t('drawer.forceDownload.unavailableNotMatched')
+    : t('drawer.forceDownload.unavailableAlreadyHandled');
+  const processingStatus = getProcessingStatus(item.state);
+  const downloadStatus = getDownloadStatus(item.state);
 
-      {/* Action bar: Associate + Force Download */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-        <div style={{ display: 'flex', flexDirection: 'row', gap: '0.5rem', flexWrap: 'wrap' }}>
+  return (
+    <div className="dl-drawer-body">
+      <div className="arr-hero" data-ink={inkIndex(title)}>
+        <h3>{title}</h3>
+        <span className="dl-hero-meta">
+          {tmdb?.tmdb_year ? <span className="tabular">{tmdb.tmdb_year}</span> : null}
+          <span className="occ-type">{item.content_type}</span>
+          {!isMovie && season !== undefined && (
+            <span>{t('drawer.seasonEpisode', { season, episode })}</span>
+          )}
+        </span>
+      </div>
+
+      <section className="dl-section">
+        <div className="dl-actions">
           {onOpenOverride && (
-            <button
-              type="button"
-              className="btn-primary"
-              onClick={() => onOpenOverride(item)}
-              title={t('drawer.associate.title')}
-            >
+            <button type="button" className="btn-primary" onClick={() => onOpenOverride(item)} title={t('drawer.associate.title')}>
               {t('drawer.associate.action')}
             </button>
           )}
@@ -89,11 +109,7 @@ export function MediaOccurrenceDrawerBody({ item, onOpenOverride, onDismiss }: M
             className="btn-secondary"
             disabled={!isForceDownloadEligible || forceDownloadStatus === 'loading'}
             onClick={handleForceDownload}
-            title={!isForceDownloadEligible ? (
-              !(item.movie || item.tvshow)
-                ? t('drawer.forceDownload.unavailableNotMatched')
-                : t('drawer.forceDownload.unavailableAlreadyHandled')
-            ) : undefined}
+            title={!isForceDownloadEligible ? unavailableReason : undefined}
           >
             {forceDownloadStatus === 'loading' ? t('drawer.forceDownload.loading') : t('drawer.forceDownload.action')}
           </button>
@@ -103,191 +119,90 @@ export function MediaOccurrenceDrawerBody({ item, onOpenOverride, onDismiss }: M
             </button>
           )}
         </div>
-        {!isForceDownloadEligible && (
-          <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
-            {!(item.movie || item.tvshow)
-              ? t('drawer.forceDownload.unavailableNotMatched')
-              : t('drawer.forceDownload.unavailableAlreadyHandled')}
-          </span>
-        )}
+        {!isForceDownloadEligible && <span className="dl-note">{unavailableReason}</span>}
         {forceDownloadStatus === 'queued' && (
-          <span className="badge badge-success" style={{ fontSize: '0.8rem' }}>
-            {t('drawer.forceDownload.queued')}
-          </span>
+          <span className="badge badge--dot badge-success occ-chip">{t('drawer.forceDownload.queued')}</span>
         )}
         {forceDownloadStatus === 'error' && (
-          <span className="badge badge-failed" style={{ fontSize: '0.8rem' }}>
+          <span className="badge badge--dot badge-failed occ-chip">
             {t('drawer.forceDownload.errorPrefix')} {forceDownloadError}
           </span>
         )}
-      </div>
+      </section>
 
-      {/* Section 1: Enrichissement Métadonnées */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-        <h3 className="drawer-section-title">
-          {t('drawer.tmdbSection')}
-        </h3>
-        {(() => {
-          const isMovie = item.content_type === 'movies';
-          const tmdb = isMovie ? item.movie : item.tvshow;
-          const legacySeasonEpisode = item as PlaylistItem & { season?: number; episode?: number };
-          if (tmdb) {
-            const posterUrl = tmdb.poster_path ? `https://image.tmdb.org/t/p/w342${tmdb.poster_path}` : null;
-            const tmdbUrl = tmdb.tmdb_id ? `https://www.themoviedb.org/${isMovie ? 'movie' : 'tv'}/${tmdb.tmdb_id}` : null;
-            const imdbUrl = tmdb.imdb_id ? `https://www.imdb.com/title/${tmdb.imdb_id}` : null;
-            const tvdbUrl = tmdb.tvdb_id ? `https://thetvdb.com/?tab=series&id=${tmdb.tvdb_id}` : null;
-            return (
-              <div className="tmdb-card">
-                <div className="tmdb-card-head">
-                  {posterUrl && (
-                    <img
-                      className="tmdb-card-poster"
-                      src={posterUrl}
-                      alt={t('drawer.posterAlt', { title: tmdb.tmdb_title })}
-                    />
-                  )}
-                  <div className="tmdb-card-identity">
-                    <div className="tmdb-card-title">
-                      {tmdb.tmdb_title} <span className="tmdb-card-year">({tmdb.tmdb_year})</span>
-                    </div>
-                    <dl className="tmdb-card-facts">
-                      {tmdb.genres && (
-                        <div className="tmdb-card-fact">
-                          <dt>{t('drawer.genres')}</dt>
-                          <dd>{tmdb.genres}</dd>
-                        </div>
-                      )}
-                      {isMovie && item.movie?.duration && (
-                        <div className="tmdb-card-fact">
-                          <dt>{t('drawer.duration')}</dt>
-                          <dd>{t('drawer.durationMinutes', { count: item.movie.duration })}</dd>
-                        </div>
-                      )}
-                      {!isMovie && (item.tvshow?.season !== undefined || legacySeasonEpisode.season !== undefined) && (
-                        <div className="tmdb-card-fact">
-                          <dt>{t('drawer.position')}</dt>
-                          <dd>
-                            {t('drawer.seasonEpisode', {
-                              season: item.tvshow?.season ?? legacySeasonEpisode.season,
-                              episode: item.tvshow?.episode ?? legacySeasonEpisode.episode,
-                            })}
-                          </dd>
-                        </div>
-                      )}
-                      <div className="tmdb-card-fact tmdb-card-fact--quiet">
-                        <dt>{t('drawer.tmdbId')}</dt>
-                        <dd>{tmdb.tmdb_id}</dd>
-                      </div>
-                    </dl>
-                  </div>
-                </div>
-                <div className="media-links-row">
-                  <RatingsBadges ratings={ratings} loading={ratingsLoading} tmdbUrl={tmdbUrl} />
-                  <ExternalLinks imdbUrl={imdbUrl} tvdbUrl={tvdbUrl} />
-                </div>
-                {tmdb.overview && (
-                  <p className="tmdb-card-synopsis">
-                    <strong>{t('drawer.synopsis')}</strong> {tmdb.overview}
-                  </p>
+      <section className="dl-section">
+        <h3 className="drawer-section-title">{t('drawer.tmdbSection')}</h3>
+        {tmdb ? (
+          <>
+            <div className="occ-tmdb">
+              {posterUrl && (
+                <img src={posterUrl} alt={t('drawer.posterAlt', { title: tmdb.tmdb_title })} className="occ-poster" />
+              )}
+              <dl className="dl-facts occ-facts">
+                {tmdb.genres && <div><dt>{t('drawer.genres')}</dt><dd>{tmdb.genres}</dd></div>}
+                {isMovie && item.movie?.duration && (
+                  <div><dt>{t('drawer.duration')}</dt><dd>{t('drawer.durationMinutes', { count: item.movie.duration })}</dd></div>
                 )}
-              </div>
-            );
-          } else {
-            return (
-              <div style={{ backgroundColor: 'var(--bg-app)', border: '1px dashed var(--border-color)', borderRadius: 'var(--radius-md)', padding: '1rem', textAlign: 'center', color: 'var(--text-muted)', fontStyle: 'italic', fontSize: '0.85rem' }}>
-                {t('drawer.noTmdbAssociation', { type: item.content_type })}
-              </div>
-            );
-          }
-        })()}
-      </div>
-
-      {/* Section 2: État du Pipeline d'Ingestion */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-        <h3 className="drawer-section-title">
-          {t('drawer.pipelineSection')}
-        </h3>
-        <div className="pipeline">
-          <dl className="pipeline-stages">
-            <div className="pipeline-stage">
-              <dt>{t('drawer.processingStatus')}</dt>
-              <dd className="pipeline-stage-status">
-                <span className={`badge ${getProcessingStatusBadgeClass(getProcessingStatus(item.state))}`}>
-                  {getProcessingStatus(item.state)}
-                </span>
-              </dd>
-              <dd className="pipeline-stage-date">
-                <span>{t('drawer.importDate')}</span>
-                <span>{formatDate(item.created_at, i18n.language)}</span>
-              </dd>
+                {!isMovie && season !== undefined && (
+                  <div><dt>{t('drawer.position')}</dt><dd>{t('drawer.seasonEpisode', { season, episode })}</dd></div>
+                )}
+                <div><dt>{t('drawer.tmdbId')}</dt><dd className="tabular">{tmdb.tmdb_id}</dd></div>
+              </dl>
             </div>
-            <div className="pipeline-stage">
-              <dt>{t('drawer.downloadStatus')}</dt>
-              <dd className="pipeline-stage-status">
-                <span className={`badge ${getDownloadStatusBadgeClass(getDownloadStatus(item.state))}`}>
-                  {getDownloadStatus(item.state) === 'not_downloaded' ? t('pipelineStatus.notDownloaded') : getDownloadStatus(item.state)}
-                </span>
-              </dd>
-              <dd className={`pipeline-stage-date${item.downloaded_at ? '' : ' pipeline-stage-date--empty'}`}>
-                <span>{t('drawer.downloadDate')}</span>
-                <span>{item.downloaded_at ? formatDate(item.downloaded_at, i18n.language) : '—'}</span>
-              </dd>
-            </div>
-          </dl>
-          <dl className="pipeline-facts">
-            <div className="pipeline-fact">
-              <dt>{t('drawer.contentType')}</dt>
-              <dd className="pipeline-fact-type">{item.content_type}</dd>
-            </div>
-            {item.override_by && (
-              <div className="pipeline-fact">
-                <dt>{t('drawer.overriddenBy')}</dt>
-                <dd className="pipeline-fact-override">{item.override_by}</dd>
-              </div>
+            {tmdb.overview && (
+              <p className="occ-overview"><strong>{t('drawer.synopsis')}</strong> {tmdb.overview}</p>
             )}
-            {item.override_at && (
-              <div className="pipeline-fact">
-                <dt>{t('drawer.overriddenAt')}</dt>
-                <dd>{formatDate(item.override_at, i18n.language)}</dd>
-              </div>
-            )}
-          </dl>
-        </div>
-      </div>
+            <div className="media-links-row">
+              <RatingsBadges ratings={ratings} loading={ratingsLoading} tmdbUrl={tmdbUrl} />
+              <ExternalLinks imdbUrl={imdbUrl} tvdbUrl={tvdbUrl} />
+            </div>
+          </>
+        ) : (
+          <div className="arr-state occ-empty">{t('drawer.noTmdbAssociation', { type: item.content_type })}</div>
+        )}
+      </section>
 
-      {/* Section 3: Informations de Provenance M3U */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-        <h3 className="drawer-section-title">
-          {t('drawer.m3uSection')}
-        </h3>
-        <dl className="m3u-origin">
-          <div className="m3u-origin-row">
-            <dt>{t('drawer.originalName')}</dt>
-            <dd className="m3u-origin-name">{item.tvg_name}</dd>
+      <section className="dl-section">
+        <h3 className="drawer-section-title">{t('drawer.pipelineSection')}</h3>
+        <dl className="dl-facts">
+          <div>
+            <dt>{t('drawer.processingStatus')}</dt>
+            <dd><span className={`badge badge--dot ${getProcessingStatusBadgeClass(processingStatus)}`}>{processingStatus}</span></dd>
           </div>
-          <div className="m3u-origin-row">
-            <dt>{t('drawer.originalCategory')}</dt>
-            <dd>{item.group_title}</dd>
+          <div>
+            <dt>{t('drawer.downloadStatus')}</dt>
+            <dd>
+              <span className={`badge badge--dot ${getDownloadStatusBadgeClass(downloadStatus)}`}>
+                {downloadStatus === 'not_downloaded' ? t('pipelineStatus.notDownloaded') : downloadStatus}
+              </span>
+            </dd>
           </div>
-          <div className="m3u-origin-row">
+          <div><dt>{t('drawer.importDate')}</dt><dd className="tabular">{formatDate(item.created_at, i18n.language)}</dd></div>
+          <div><dt>{t('drawer.downloadDate')}</dt><dd className="tabular">{item.downloaded_at ? formatDate(item.downloaded_at, i18n.language) : '—'}</dd></div>
+          {item.override_by && <div><dt>{t('drawer.overriddenBy')}</dt><dd>{item.override_by}</dd></div>}
+          {item.override_at && <div><dt>{t('drawer.overriddenAt')}</dt><dd className="tabular">{formatDate(item.override_at, i18n.language)}</dd></div>}
+        </dl>
+      </section>
+
+      <section className="dl-section">
+        <h3 className="drawer-section-title">{t('drawer.m3uSection')}</h3>
+        <dl className="dl-facts">
+          <div><dt>{t('drawer.originalName')}</dt><dd>{item.tvg_name}</dd></div>
+          <div><dt>{t('drawer.originalCategory')}</dt><dd>{item.group_title}</dd></div>
+          <div>
             <dt>{t('drawer.m3uLineNumber')}</dt>
             <dd>
-              {item.line_number > 0 ? (
-                <span className="m3u-origin-line">{t('drawer.line', { number: item.line_number })}</span>
-              ) : (
-                <span className="m3u-origin-unknown">{t('drawer.unknownLegacyImport')}</span>
-              )}
+              {item.line_number > 0
+                ? <span className="tabular">{t('drawer.line', { number: item.line_number })}</span>
+                : <span className="occ-muted">{t('drawer.unknownLegacyImport')}</span>}
             </dd>
           </div>
         </dl>
-      </div>
+      </section>
 
-      {/* Section 4: Ligne M3U d'origine complète (Copiable) */}
-      <div className="drawer-raw">
+      <section className="drawer-raw">
         <div className="drawer-section-head">
-          <h3 className="drawer-section-title" id={rawLineTitleId}>
-            {t('drawer.rawLineSection')}
-          </h3>
+          <h3 className="drawer-section-title" id={rawLineTitleId}>{t('drawer.rawLineSection')}</h3>
           <button
             type="button"
             className={`copy-btn${copiedText === 'content' ? ' copy-btn--done' : ''}`}
@@ -301,15 +216,12 @@ export function MediaOccurrenceDrawerBody({ item, onOpenOverride, onDismiss }: M
         <pre className="technical-block" tabIndex={0} role="region" aria-labelledby={rawLineTitleId}>
           {item.line_content}
         </pre>
-      </div>
+      </section>
 
-      {/* Section 5: URL Brute de streaming (Copiable) */}
       {item.line_url && (
-        <div className="drawer-raw">
+        <section className="drawer-raw">
           <div className="drawer-section-head">
-            <h3 className="drawer-section-title" id={rawUrlTitleId}>
-              {t('drawer.rawUrlSection')}
-            </h3>
+            <h3 className="drawer-section-title" id={rawUrlTitleId}>{t('drawer.rawUrlSection')}</h3>
             <button
               type="button"
               className={`copy-btn${copiedText === 'url' ? ' copy-btn--done' : ''}`}
@@ -323,9 +235,8 @@ export function MediaOccurrenceDrawerBody({ item, onOpenOverride, onDismiss }: M
           <pre className="technical-block technical-block--url" tabIndex={0} role="region" aria-labelledby={rawUrlTitleId}>
             {item.line_url}
           </pre>
-        </div>
+        </section>
       )}
-
     </div>
   );
 }
@@ -339,6 +250,9 @@ interface MediaOccurrenceDrawerProps {
   onOpenOverride?: (item: PlaylistItem) => void;
   /** Adds a "Not interested" action to the details; see MediaOccurrenceDrawerBody. */
   onDismiss?: (item: PlaylistItem) => void;
+  /** When set, a link above the details returns to the series panel the item was opened from. */
+  backLabel?: string;
+  onBack?: () => void;
 }
 
 export function MediaOccurrenceDrawer({
@@ -349,6 +263,8 @@ export function MediaOccurrenceDrawer({
   modal = true,
   onOpenOverride,
   onDismiss,
+  backLabel,
+  onBack,
 }: MediaOccurrenceDrawerProps) {
   const { t } = useTranslation('playlist');
 
@@ -357,18 +273,19 @@ export function MediaOccurrenceDrawer({
       <Dialog.Portal>
         {withOverlay && <Dialog.Overlay className="drawer-overlay" />}
         <Dialog.Content className={contentClassName}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '1rem' }}>
-            <Dialog.Title style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--primary-slate)', margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              {t('drawer.title')}
-            </Dialog.Title>
-            <Dialog.Close className="btn-secondary" style={{ padding: '0.25rem 0.6rem', fontSize: '0.8rem', borderRadius: 'var(--radius-sm)' }}>
-              {t('drawer.close')}
-            </Dialog.Close>
+          <div className="dl-drawer-head">
+            <Dialog.Title className="dl-drawer-title">{t('drawer.title')}</Dialog.Title>
+            <Dialog.Close className="btn-secondary dl-drawer-close">{t('drawer.close')}</Dialog.Close>
           </div>
 
-          <Dialog.Description style={{ display: 'none' }}>
-            {t('drawer.description')}
-          </Dialog.Description>
+          <Dialog.Description className="sr-only">{t('drawer.description')}</Dialog.Description>
+
+          {onBack && backLabel && (
+            <button type="button" className="back-link occ-back" onClick={onBack}>
+              <ArrowLeft size={14} aria-hidden="true" />
+              {backLabel}
+            </button>
+          )}
 
           {item && <MediaOccurrenceDrawerBody key={item.id} item={item} onOpenOverride={onOpenOverride} onDismiss={onDismiss} />}
         </Dialog.Content>

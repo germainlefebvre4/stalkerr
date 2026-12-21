@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Stalkeer">
+  <rect width="64" height="64" rx="14" fill="#4338ca"/>
+  <rect x="17" y="12" width="30" height="34" rx="5" fill="#7e22ce"/>
+  <rect x="13" y="19" width="30" height="34" rx="5" fill="#1d4ed8"/>
+  <path d="M22 30h12M22 37h12M22 44h7" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none"/>
+</svg>

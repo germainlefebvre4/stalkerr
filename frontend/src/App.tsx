@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import * as Tabs from '@radix-ui/react-tabs';
+import { CircleCheck, TriangleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Sparkles } from 'lucide-react';
 import { useToast } from './hooks/useToast';
 import { useTheme } from './hooks/useTheme';
 import { useReduceMotion } from './hooks/useReduceMotion';
@@ -9,6 +9,7 @@ import { useApiErrorMessage } from './hooks/useApiErrorMessage';
 import { useHealthAndStats } from './hooks/useHealthAndStats';
 import { usePlaylist } from './hooks/usePlaylist';
 import { usePlaylistView } from './hooks/usePlaylistView';
+import { usePlaylistDisplay } from './hooks/usePlaylistDisplay';
 import { usePlaylistGroups } from './hooks/usePlaylistGroups';
 import { useFilters } from './hooks/useFilters';
 import { useLogs } from './hooks/useLogs';
@@ -18,6 +19,8 @@ import { useRadarrSonarr } from './hooks/useRadarrSonarr';
 import { useHomeDashboard } from './hooks/useHomeDashboard';
 import { useURLState, URLStateSchema } from './hooks/useURLState';
 import { useIsMobile } from './hooks/useMediaQuery';
+import { useErrorCount } from './hooks/useErrorCount';
+import { useApiHealth } from './hooks/useApiHealth';
 import { api } from './services/api';
 import { DownloadEnriched, PlaylistItem, ProcessingLog } from './types';
 import { resolveRenameFolderName } from './utils/renameDialog';
@@ -72,6 +75,8 @@ const STARTUP_TAB_LABEL_KEYS: Record<string, string> = {
 };
 
 import { FloatingHeader } from './components/FloatingHeader';
+import { Sidebar } from './components/Sidebar';
+import { MOBILE_NAV_ITEMS } from './components/navigation';
 import { HomeTab } from './components/HomeTab';
 import { PlaylistTab } from './components/PlaylistTab';
 import { SuggestionsTab } from './components/SuggestionsTab';
@@ -110,7 +115,7 @@ export default function App() {
   const isSettingsOpen = activeTab === CONFIGURATION_TAB;
 
   const { notification, showToast } = useToast();
-  const { theme, setTheme } = useTheme();
+  const { preference: themePreference, setPreference: setThemePreference } = useTheme();
   const { reduceMotion, setReduceMotion } = useReduceMotion();
   const { stats, fetchStats, getDownloadSuccessRatio } = useHealthAndStats();
   
@@ -121,10 +126,11 @@ export default function App() {
     playlistFilter, setPlaylistFilter, playlistStateFilter, setPlaylistStateFilter,
     playlistTotal, playlistPage, setPlaylistPage, playlistLoading, fetchPlaylist,
     playlistLimit, setPlaylistLimit,
-    playlistSort, playlistOrder, setPlaylistSort
+    playlistSort, playlistOrder, setPlaylistSort, setPlaylistSortOrder
   } = usePlaylist();
 
   const { playlistView, setPlaylistView } = usePlaylistView();
+  const { playlistDisplay, setPlaylistDisplay } = usePlaylistDisplay();
   const {
     groups, groupsLoading, groupsTotal, groupsPage, setGroupsPage, groupsLimit,
   } = usePlaylistGroups(
@@ -292,17 +298,21 @@ export default function App() {
       .catch(err => showToast(translateApiError(err), 'error'));
   };
 
-  const tabs = [
-    { value: 'home', icon: '🏠', label: t('tabs.home') },
-    { value: 'playlist', icon: '🎬', label: t('tabs.playlist') },
-    { value: 'suggestions', icon: <Sparkles size={18} aria-hidden="true" />, label: t('tabs.suggestions') },
-    { value: 'logs', icon: '⚙️', label: t('tabs.logs') },
-    { value: 'downloads', icon: '📥', label: t('tabs.downloads') },
-    { value: 'radarr-sonarr', icon: '🎯', label: t('tabs.radarrSonarr') },
-  ];
+  const errorCount = useErrorCount(!isMobile);
+  const apiHealth = useApiHealth(!isMobile);
 
   return (
-    <div className="app-container" style={{ maxWidth: 1600, margin: '0 auto', paddingTop: '2rem', paddingLeft: '1.5rem', paddingRight: '1.5rem' }}>
+    <Tabs.Root value={activeTab} onValueChange={setActiveTab} orientation="vertical" className="app-shell">
+      {!isMobile && (
+        <Sidebar
+          activeTab={activeTab}
+          settingsActive={isSettingsOpen}
+          onOpenSettings={() => setActiveTab(CONFIGURATION_TAB)}
+          errorCount={errorCount}
+          health={apiHealth}
+        />
+      )}
+    <div className="app-container">
       {/* Toast Notification */}
       {notification && (
         <div style={{
@@ -313,16 +323,17 @@ export default function App() {
           padding: '1rem 1.5rem', borderRadius: 'var(--radius-md)', boxShadow: 'var(--shadow-lg)', fontWeight: 600, fontSize: '0.875rem',
           ...(reduceMotion ? {} : { animation: 'contentShow 150ms ease-out' })
         }}>
-          {notification.type === 'success' ? '✓' : '⚠️'} {notification.message}
+          {notification.type === 'success' ? <CircleCheck size={16} aria-hidden="true" /> : <TriangleAlert size={16} aria-hidden="true" />}
+          {notification.message}
         </div>
       )}
 
-      <FloatingHeader onOpenSettings={() => setActiveTab(CONFIGURATION_TAB)} />
+      {isMobile && <FloatingHeader onOpenSettings={() => setActiveTab(CONFIGURATION_TAB)} />}
 
       {isSettingsOpen ? (
         <ConfigurationPage
           onBack={() => setActiveTab(previousMainTabRef.current)}
-          theme={theme} onSetTheme={setTheme}
+          themePreference={themePreference} onSetThemePreference={setThemePreference}
           reduceMotion={reduceMotion} onSetReduceMotion={setReduceMotion}
           startupTab={startupTab} onSetStartupTab={setStartupTab} tabOptions={startupTabOptions}
           playlistLimit={playlistLimit} onSetPlaylistLimit={setPlaylistLimit}
@@ -331,22 +342,13 @@ export default function App() {
           onDeleteFilter={handleDeleteFilter} onOpenCreateFilter={() => setIsCreateFilterOpen(true)}
         />
       ) : (
-      <Tabs.Root value={activeTab} onValueChange={setActiveTab}>
-        <Tabs.List className="segmented-tabs-list">
-          <Tabs.Trigger value="home" className="segmented-tabs-trigger">🏠 {t('tabs.home')}</Tabs.Trigger>
-          <Tabs.Trigger value="playlist" className="segmented-tabs-trigger">🎬 {t('tabs.playlist')}</Tabs.Trigger>
-          <Tabs.Trigger value="suggestions" className="segmented-tabs-trigger"><Sparkles className="tab-icon" aria-hidden="true" /> {t('tabs.suggestions')}</Tabs.Trigger>
-          <Tabs.Trigger value="logs" className="segmented-tabs-trigger">⚙️ {t('tabs.logs')}</Tabs.Trigger>
-          <Tabs.Trigger value="downloads" className="segmented-tabs-trigger">📥 {t('tabs.downloads')}</Tabs.Trigger>
-          <Tabs.Trigger value="radarr-sonarr" className="segmented-tabs-trigger">🎯 {t('tabs.radarrSonarr')}</Tabs.Trigger>
-          <Tabs.Trigger value="errors" className="segmented-tabs-trigger">🩺 {t('tabs.errors')}</Tabs.Trigger>
-        </Tabs.List>
-
+      <>
         <HomeTab
           latestLog={homeLatestLog} latestLogLoading={homeLatestLogLoading}
           stats={stats} getDownloadSuccessRatio={getDownloadSuccessRatio}
           radarrSonarrStats={radarrSonarrStats} radarrSonarrStatsLoading={radarrSonarrStatsLoading} radarrSonarrStatsError={radarrSonarrStatsError}
           downloadsTotal={homeDownloadsTotal} errorsTotal={homeErrorsTotal}
+          onNavigate={setActiveTab}
         />
 
         <PlaylistTab
@@ -357,10 +359,11 @@ export default function App() {
           playlistStateFilter={playlistStateFilter} setPlaylistStateFilter={setPlaylistStateFilter}
           playlistTotal={playlistTotal} playlistPage={playlistPage} setPlaylistPage={setPlaylistPage}
           playlistLimit={playlistLimit} setPlaylistLimit={setPlaylistLimit}
-          playlistSort={playlistSort} playlistOrder={playlistOrder} setPlaylistSort={setPlaylistSort}
+          playlistSort={playlistSort} playlistOrder={playlistOrder} setPlaylistSort={setPlaylistSort} setPlaylistSortOrder={setPlaylistSortOrder}
           playlistLoading={playlistLoading} onOpenOverride={handleOpenOverride}
           onResetPipeline={handleResetPipeline}
           playlistView={playlistView} setPlaylistView={setPlaylistView}
+          playlistDisplay={playlistDisplay} setPlaylistDisplay={setPlaylistDisplay}
           groups={groups} groupsLoading={groupsLoading} groupsTotal={groupsTotal}
           groupsPage={groupsPage} setGroupsPage={setGroupsPage} groupsLimit={groupsLimit}
         />
@@ -407,21 +410,22 @@ export default function App() {
           stats={radarrSonarrStats} statsLoading={radarrSonarrStatsLoading} statsError={radarrSonarrStatsError} fetchStats={fetchRadarrSonarrStats}
           onOpenOverride={handleOpenOverride}
         />
-      </Tabs.Root>
+      </>
       )}
 
       {!isSettingsOpen && isMobile && (
         <nav className="mobile-tab-bar">
-          {tabs.map(tab => (
+          {MOBILE_NAV_ITEMS.map(({ value, labelKey, icon: Icon }) => (
             <button
-              key={tab.value}
+              key={value}
               type="button"
               className="mobile-tab-bar-btn"
-              data-state={activeTab === tab.value ? 'active' : 'inactive'}
-              onClick={() => setActiveTab(tab.value)}
+              data-state={activeTab === value ? 'active' : 'inactive'}
+              aria-current={activeTab === value ? 'page' : undefined}
+              onClick={() => setActiveTab(value)}
             >
-              <span className="mobile-tab-bar-icon">{tab.icon}</span>
-              <span className="mobile-tab-bar-label">{tab.label}</span>
+              <Icon size={20} aria-hidden="true" className="mobile-tab-bar-icon" />
+              <span className="mobile-tab-bar-label">{t(labelKey)}</span>
             </button>
           ))}
         </nav>
@@ -456,5 +460,6 @@ export default function App() {
       />
 
     </div>
+    </Tabs.Root>
   );
 }

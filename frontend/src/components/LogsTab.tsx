@@ -1,8 +1,11 @@
+import { useState } from 'react';
 import * as Tabs from '@radix-ui/react-tabs';
+import { ChevronRight, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ProcessingLog } from '../types';
-import { useIsMobile } from '../hooks/useMediaQuery';
-import { getLogStatusBadgeClass } from '../utils/logState';
+import { formatDate, formatRunDuration } from '../utils/date';
+import { getLogStatusBadgeClass, logStatusLabel } from '../utils/logState';
+import { ChipGroup, type ChipOption } from './ChipGroup';
 
 interface LogsTabProps {
   logs: ProcessingLog[];
@@ -11,88 +14,102 @@ interface LogsTabProps {
   onRowClick: (log: ProcessingLog) => void;
 }
 
-export function LogsTab({
-  logs,
-  logsLoading,
-  onFetchLogs,
-  onRowClick
-}: LogsTabProps) {
+type StatusFilter = '' | ProcessingLog['status'];
+
+// History of processing runs, one row each: status first (text + dot, never
+// colour alone), then what ran and when, then its outcome (counts, or the error
+// for a failed run), then how many items it touched. The status filter works on
+// the runs already loaded.
+export function LogsTab({ logs, logsLoading, onFetchLogs, onRowClick }: LogsTabProps) {
   const { t, i18n } = useTranslation('logs');
-  const isMobile = useIsMobile();
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('');
+
+  const options: ChipOption[] = [
+    { value: '', label: t('filter.all') },
+    { value: 'success', label: t('status.success') },
+    { value: 'failed', label: t('status.failed') },
+    { value: 'in_progress', label: t('status.inProgress') },
+  ];
+
+  const visible = statusFilter ? logs.filter(log => log.status === statusFilter) : logs;
+
   return (
-    <Tabs.Content value="logs" className="card tab-panel">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+    <Tabs.Content value="logs" className="logs-page">
+      <header className="arr-header">
         <div>
-          <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--primary-slate)' }}>{t('heading')}</h2>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginTop: '0.25rem', fontWeight: 500 }}>{t('subtitle')}</p>
+          <h2 className="arr-title">{t('heading')}</h2>
+          <p className="arr-subtitle">{t('subtitle')}</p>
         </div>
-        <button onClick={onFetchLogs} className="btn-secondary" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>{t('refresh')}</button>
+      </header>
+
+      <div className="arr-filter-bar">
+        <div className="arr-filter-groups">
+          <ChipGroup caption={t('filter.status')} id="logs-filter-status" options={options} value={statusFilter} onChange={value => setStatusFilter(value as StatusFilter)} />
+          <div className="filter-group--actions">
+            <button type="button" onClick={onFetchLogs} className="btn-secondary arr-refresh">
+              <RefreshCw size={15} aria-hidden="true" />
+              {t('refresh')}
+            </button>
+          </div>
+        </div>
       </div>
 
-      {isMobile ? (
-        <div>
-          {logsLoading && logs.length === 0 ? (
-            <div className="mobile-list-empty">{t('loading')}</div>
-          ) : logs.length === 0 ? (
-            <div className="mobile-list-empty">{t('empty')}</div>
-          ) : (
-            logs.map(log => (
-              <div key={log.id} className="mobile-list-card" onClick={() => onRowClick(log)}>
-                <div className="mobile-list-card-main">
-                  <span className="mobile-list-card-title">{log.action}</span>
-                  <span className="mobile-list-card-subtitle">{new Date(log.started_at).toLocaleString(i18n.language)}</span>
-                </div>
-                <span className={`badge ${getLogStatusBadgeClass(log.status)}`}>
-                  {log.status === 'in_progress' ? t('status.inProgress') : log.status === 'success' ? t('status.success') : t('status.failed')}
-                </span>
-              </div>
-            ))
-          )}
-        </div>
+      {logsLoading && logs.length === 0 ? (
+        <div className="arr-state">{t('loading')}</div>
+      ) : logs.length === 0 ? (
+        <div className="arr-state">{t('empty')}</div>
+      ) : visible.length === 0 ? (
+        <div className="arr-state">{t('emptyFiltered')}</div>
       ) : (
-        <div className="table-flush" style={{ overflowX: 'auto', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
-          <table className="custom-table">
-            <thead>
-              <tr>
-                <th>{t('table.action')}</th>
-                <th>{t('table.itemCount')}</th>
-                <th>{t('table.status')}</th>
-                <th>{t('table.startedAt')}</th>
-                <th>{t('table.errorDetails')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {logsLoading && logs.length === 0 ? (
-                <tr>
-                  <td colSpan={5} style={{ padding: '4rem', textAlign: 'center', color: 'var(--text-secondary)' }}>{t('loading')}</td>
-                </tr>
-              ) : logs.length === 0 ? (
-                <tr>
-                  <td colSpan={5} style={{ padding: '4rem', textAlign: 'center', color: 'var(--text-secondary)' }}>{t('empty')}</td>
-                </tr>
-              ) : (
-                logs.map(log => (
-                  <tr key={log.id} className="clickable-row" onClick={() => onRowClick(log)}>
-                    <td style={{ fontWeight: 700, color: 'var(--primary-slate)' }}>{log.action}</td>
-                    <td style={{ fontWeight: 600 }}>{t('itemsCount', { count: log.item_count })}</td>
-                    <td>
-                      <span className={`badge ${getLogStatusBadgeClass(log.status)}`}>
-                        {log.status === 'in_progress' ? t('status.inProgress') : log.status === 'success' ? t('status.success') : t('status.failed')}
+        <div className="log-list">
+          <div className="log-row log-row--header" aria-hidden="true">
+            <span>{t('table.status')}</span>
+            <span>{t('table.run')}</span>
+            <span>{t('table.outcome')}</span>
+            <span className="log-items-head">{t('table.items')}</span>
+            <span />
+          </div>
+          <ul>
+            {visible.map(log => {
+              const duration = formatRunDuration(log.started_at, log.completed_at);
+              const hasCounts = log.movies_count !== undefined && log.movies_count !== null;
+              return (
+                <li key={log.id}>
+                  <button type="button" className="log-row" onClick={() => onRowClick(log)}>
+                    <span className="log-status">
+                      <span className={`badge badge--dot ${getLogStatusBadgeClass(log.status)}`}>{logStatusLabel(log.status, t)}</span>
+                    </span>
+                    <span className="log-run">
+                      <b className="mono">{log.action}</b>
+                      <span className="log-when">
+                        {formatDate(log.started_at, i18n.language)}
+                        {log.status !== 'in_progress' && duration && <> · <span className="tabular">{duration}</span></>}
                       </span>
-                    </td>
-                    <td style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>{new Date(log.started_at).toLocaleString(i18n.language)}</td>
-                    <td style={{ maxWidth: '300px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    </span>
+                    <span className="log-outcome">
                       {log.error_message ? (
-                        <span style={{ color: 'var(--status-failed-text)', fontWeight: 600 }} title={log.error_message}>{log.error_message}</span>
+                        <span className="log-error" title={log.error_message}>{log.error_message}</span>
+                      ) : hasCounts ? (
+                        <span className="log-counts">
+                          <span><b className="tabular">{log.movies_count?.toLocaleString()}</b> {t('counts.movies')}</span>
+                          <span><b className="tabular">{log.tv_shows_count?.toLocaleString()}</b> {t('counts.tvShows')}</span>
+                          <span><b className="tabular">{log.new_items_count?.toLocaleString()}</b> {t('counts.newItems')}</span>
+                          <span><b className="tabular">{log.tmdb_unmatched_count?.toLocaleString()}</b> {t('counts.tmdbUnmatched')}</span>
+                        </span>
                       ) : (
-                        <span style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>{t('noError')}</span>
+                        <span className="log-none">{t('noDetail')}</span>
                       )}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                    </span>
+                    <span className="log-items">
+                      <b className="tabular">{log.status === 'in_progress' ? '…' : log.item_count.toLocaleString()}</b>
+                      {t('itemsLabel')}
+                    </span>
+                    <ChevronRight size={16} className="arr-chevron" aria-hidden="true" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       )}
     </Tabs.Content>

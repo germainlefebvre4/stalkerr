@@ -123,7 +123,7 @@ describe('IntegrationsSection', () => {
         </I18nextProvider>
       );
 
-    const mdblistCard = () => screen.getByText('MDBList').closest('.settings-group-card') as HTMLElement;
+    const mdblistCard = () => screen.getByText('MDBList').closest('.settings-panel') as HTMLElement;
 
     it('is displayed alongside the Radarr, Sonarr, TMDB and Jellyfin cards', () => {
       renderSection();
@@ -156,7 +156,7 @@ describe('IntegrationsSection', () => {
       ]);
 
       const restartLabel = i18n.t('restartRequired.label', { ns: 'settings' });
-      expect(within(screen.getByText('TMDB').closest('.settings-group-card') as HTMLElement).getByText(restartLabel)).toBeInTheDocument();
+      expect(within(screen.getByText('TMDB').closest('.settings-panel') as HTMLElement).getByText(restartLabel)).toBeInTheDocument();
       expect(within(mdblistCard()).queryByText(restartLabel)).not.toBeInTheDocument();
     });
 

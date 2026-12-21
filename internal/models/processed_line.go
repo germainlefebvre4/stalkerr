@@ -25,6 +25,20 @@ const (
 	StateCancelled   ProcessingState = "cancelled"
 )
 
+// AllProcessingStates lists every ProcessingState constant. Code that must
+// account for each state (e.g. per-state aggregates) iterates over it;
+// TestAllProcessingStatesListsEveryConstant fails when a constant is added
+// without being listed here.
+var AllProcessingStates = []ProcessingState{
+	StateProcessed,
+	StatePending,
+	StateDownloading,
+	StateOrganizing,
+	StateDownloaded,
+	StateFailed,
+	StateCancelled,
+}
+
 // ProcessedLine represents an M3U playlist line with polymorphic relationships
 type ProcessedLine struct {
 	ID              uint            `gorm:"primaryKey" json:"id"`

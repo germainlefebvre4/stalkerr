@@ -20,13 +20,13 @@ export function NotificationsSection({
   if (!isExpanded) return null;
 
   if (loading && settings.length === 0) {
-    return <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-secondary)' }}>{t('loading')}</div>;
+    return <div className="arr-state">{t('loading')}</div>;
   }
 
   const fields = NOTIFICATIONS_FIELDS.map(f => ({ ...f, label: t(`fields.notifications.${f.label}`) }));
 
   return (
-    <div className="settings-cards-grid">
+    <div className="settings-stack">
       <SettingsGroupCard
         fields={fields}
         settings={settings}

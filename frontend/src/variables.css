@@ -1,123 +1,185 @@
-:root {
-  /* Soft, vibrant, modern light background */
-  --bg-app: #f4f6fc;
-  --bg-card: #ffffff;
-  --bg-active: #f1f5f9;
+/* Design tokens. Dark and light value sets share the same names, so no
+   component needs a theme branch. `data-theme` is always set on <html> by the
+   pre-paint script in index.html (dark when nothing is stored); the `:root`
+   block below is the dark set so an unthemed render is still dark. */
 
-  /* Primary color and gorgeous purple-indigo accents */
-  --primary-slate: #0f172a;
-  --primary-accent: #6366f1; /* Indigo */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Surfaces: app background, card/surface, raised (level 3) */
+  --bg-app: #111827;
+  --bg-card: #1f2937;
+  --bg-active: #374151;
+  --bg-raised: #374151;
+
+  /* Text. `--primary-slate` is the heading/strong text colour. */
+  --primary-slate: #f9fafb;
+  --text-main: #f9fafb;
+  --text-secondary: #d1d5db;
+  --text-muted: #9ca3af;
+
+  /* Accent: indigo. `--accent-gradient` stays as a token name but is now a
+     flat fill (no gradients in this identity). */
+  --primary-accent: #6366f1;
   --primary-accent-hover: #4f46e5;
-  --accent-gradient: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
-  --accent-gradient-hover: linear-gradient(135deg, #4f46e5 0%, #9333ea 100%);
+  --accent-text: #a5b4fc;
+  --accent-button: #4f46e5;
+  --accent-button-hover: #4338ca;
+  --on-accent: #ffffff;
+  --accent-gradient: #4f46e5;
+  --accent-gradient-hover: #4338ca;
+  --accent-tint: rgba(99, 102, 241, 0.14);
+  --focus-ring: #8b5cf6;
 
-  /* High contrast and legible text styles */
-  --text-main: #1e293b;
-  --text-secondary: #475569;
-  --text-muted: #94a3b8;
+  /* Borders */
+  --border-color: #374151;
+  --border-color-strong: #4b5563;
+  --border-focus: #8b5cf6;
+  --slot-border: #6b7280;
 
-  /* Borders and Dividers */
-  --border-color: #f1f5f9;
-  --border-color-strong: #e2e8f0;
-  --border-focus: #cbd5e1;
+  /* Status: soft fills with AA text pairs (message, row and chip states) */
+  --status-success-bg: rgba(34, 197, 94, 0.14);
+  --status-success-text: #4ade80;
+  --status-success-border: rgba(34, 197, 94, 0.4);
 
-  /* Radiant, pastel status badges */
-  --status-success-bg: #e6fdf4;
-  --status-success-text: #059669;
-  --status-success-border: #a7f3d0;
+  --status-progress-bg: rgba(99, 102, 241, 0.16);
+  --status-progress-text: #a5b4fc;
+  --status-progress-border: rgba(99, 102, 241, 0.45);
 
-  --status-progress-bg: #eff6ff;
-  --status-progress-text: #2563eb;
-  --status-progress-border: #bfdbfe;
+  --status-failed-bg: rgba(248, 113, 113, 0.14);
+  --status-failed-text: #fca5a5;
+  --status-failed-border: rgba(248, 113, 113, 0.4);
 
-  --status-failed-bg: #fff5f5;
-  --status-failed-text: #dc2626;
-  --status-failed-border: #fecaca;
+  --status-pending-bg: rgba(250, 204, 21, 0.13);
+  --status-pending-text: #facc15;
+  --status-pending-border: rgba(250, 204, 21, 0.4);
 
-  --status-pending-bg: #fffbeb;
-  --status-pending-text: #d97706;
-  --status-pending-border: #fde68a;
+  --status-neutral-bg: rgba(156, 163, 175, 0.14);
+  --status-neutral-text: #d1d5db;
+  --status-neutral-border: rgba(156, 163, 175, 0.4);
 
-  --status-neutral-bg: #f1f5f9;
-  --status-neutral-text: #64748b;
-  --status-neutral-border: #e2e8f0;
+  /* Status badges: solid fill + its text pair, used on cards */
+  --badge-ok-bg: #22c55e;
+  --badge-ok-text: #052e16;
+  --badge-pending-bg: #facc15;
+  --badge-pending-text: #1c1917;
+  --badge-error-bg: #dc2626;
+  --badge-error-text: #ffffff;
+  --badge-missing-bg: #4b5563;
+  --badge-missing-text: #ffffff;
+  --badge-active-bg: #4f46e5;
+  --badge-active-text: #ffffff;
 
-  /* Premium system typography */
-  --font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+  /* Card inks: identical in both themes, always white text on top */
+  --ink-1: #4338ca;
+  --ink-2: #7e22ce;
+  --ink-3: #0f766e;
+  --ink-4: #be185d;
+  --ink-5: #b45309;
+  --ink-6: #1d4ed8;
+  --on-ink: #ffffff;
+  --on-ink-border: rgba(255, 255, 255, 0.14);
+  --on-ink-fill: rgba(255, 255, 255, 0.2);
+  --ink-scrim: rgba(0, 0, 0, 0.35);
+  --table-head-bg: rgba(148, 163, 184, 0.06);
 
-  /* Diffuse, luxurious premium shadows */
-  --shadow-sm: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
-  --shadow-md: 0 10px 15px -3px rgba(15, 23, 42, 0.04), 0 4px 6px -4px rgba(15, 23, 42, 0.02);
-  --shadow-lg: 0 20px 25px -5px rgba(15, 23, 42, 0.06), 0 8px 10px -6px rgba(15, 23, 42, 0.03);
+  /* Typography */
+  --font-family: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* Modern, extra fluid border radii */
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 18px;
-  --radius-xl: 24px;
+  /* Elevation: offset + soft blur, used sparingly */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 6px 16px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 14px 34px rgba(0, 0, 0, 0.5);
+  --shadow-drawer: -8px 0 28px rgba(0, 0, 0, 0.5);
 
-  /* Mobile responsive layout */
+  /* Radii */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+
+  /* Layout */
+  --rail-width: 232px;
   --mobile-tab-bar-height: 64px;
 
-  /* Surfaces that need a translucent/tinted value per theme rather than a
-     plain solid color (glass header blur, tab-well recess, drawer shadow,
-     floating copy button) */
-  --glass-bg: rgba(255, 255, 255, 0.85);
-  --glass-border: rgba(255, 255, 255, 0.6);
-  --tabs-well-bg: rgba(15, 23, 42, 0.04);
-  --tabs-well-border: rgba(15, 23, 42, 0.02);
-  --shadow-drawer: -4px 0 24px rgba(15, 23, 42, 0.15);
+  /* Scrims and floating controls */
+  --overlay-scrim: rgba(17, 24, 39, 0.6);
+  --copy-btn-bg: rgba(31, 41, 55, 0.95);
+  --tabs-well-bg: rgba(255, 255, 255, 0.05);
+  --tabs-well-border: rgba(255, 255, 255, 0.06);
+  --glass-bg: var(--bg-card);
+  --glass-border: var(--border-color);
 }
 
-/* Dark theme token overrides, toggled via [data-theme="dark"] on <html>.
-   Every component already styles through var(--token), so mirroring the
-   :root custom property names here re-themes the whole app for free. */
-[data-theme="dark"] {
-  --bg-app: #0b1120;
-  --bg-card: #1e293b;
-  --bg-active: #253449;
+[data-theme="light"] {
+  color-scheme: light;
 
-  --primary-slate: #f1f5f9;
-  --primary-accent: #818cf8;
-  --primary-accent-hover: #6366f1;
-  --accent-gradient: linear-gradient(135deg, #818cf8 0%, #c084fc 100%);
-  --accent-gradient-hover: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
+  --bg-app: #f3f4f6;
+  --bg-card: #ffffff;
+  --bg-active: #e5e7eb;
+  --bg-raised: #e5e7eb;
 
-  --text-main: #e2e8f0;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --primary-slate: #111827;
+  --text-main: #111827;
+  --text-secondary: #374151;
+  --text-muted: #4b5563;
 
-  --border-color: #263449;
-  --border-color-strong: #334155;
-  --border-focus: #475569;
+  --primary-accent: #4f46e5;
+  --primary-accent-hover: #4338ca;
+  --accent-text: #4338ca;
+  --accent-button: #4f46e5;
+  --accent-button-hover: #4338ca;
+  --on-accent: #ffffff;
+  --accent-gradient: #4f46e5;
+  --accent-gradient-hover: #4338ca;
+  --accent-tint: rgba(79, 70, 229, 0.08);
+  --focus-ring: #7c3aed;
 
-  --status-success-bg: rgba(52, 211, 153, 0.12);
-  --status-success-text: #34d399;
-  --status-success-border: rgba(52, 211, 153, 0.35);
+  --border-color: #d1d5db;
+  --border-color-strong: #9ca3af;
+  --border-focus: #7c3aed;
+  --slot-border: #6b7280;
 
-  --status-progress-bg: rgba(96, 165, 250, 0.12);
-  --status-progress-text: #60a5fa;
-  --status-progress-border: rgba(96, 165, 250, 0.35);
+  --status-success-bg: #dcfce7;
+  --status-success-text: #15803d;
+  --status-success-border: #86efac;
 
-  --status-failed-bg: rgba(248, 113, 113, 0.12);
-  --status-failed-text: #f87171;
-  --status-failed-border: rgba(248, 113, 113, 0.35);
+  --status-progress-bg: #e0e7ff;
+  --status-progress-text: #4338ca;
+  --status-progress-border: #a5b4fc;
 
-  --status-pending-bg: rgba(251, 191, 36, 0.12);
-  --status-pending-text: #fbbf24;
-  --status-pending-border: rgba(251, 191, 36, 0.35);
+  --status-failed-bg: #fee2e2;
+  --status-failed-text: #b91c1c;
+  --status-failed-border: #fca5a5;
 
-  --status-neutral-bg: rgba(148, 163, 184, 0.12);
-  --status-neutral-text: #94a3b8;
-  --status-neutral-border: rgba(148, 163, 184, 0.35);
+  --status-pending-bg: #fef9c3;
+  --status-pending-text: #854d0e;
+  --status-pending-border: #fde047;
 
-  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -4px rgba(0, 0, 0, 0.3);
-  --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 8px 10px -6px rgba(0, 0, 0, 0.4);
+  --status-neutral-bg: #e5e7eb;
+  --status-neutral-text: #374151;
+  --status-neutral-border: #d1d5db;
 
-  --glass-bg: rgba(15, 23, 42, 0.75);
-  --glass-border: rgba(255, 255, 255, 0.08);
-  --tabs-well-bg: rgba(255, 255, 255, 0.04);
-  --tabs-well-border: rgba(255, 255, 255, 0.06);
-  --shadow-drawer: -4px 0 24px rgba(0, 0, 0, 0.5);
+  --badge-ok-bg: #15803d;
+  --badge-ok-text: #ffffff;
+  --badge-pending-bg: #facc15;
+  --badge-pending-text: #1c1917;
+  --badge-error-bg: #dc2626;
+  --badge-error-text: #ffffff;
+  --badge-missing-bg: #4b5563;
+  --badge-missing-text: #ffffff;
+  --badge-active-bg: #4f46e5;
+  --badge-active-text: #ffffff;
+
+  --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.08);
+  --shadow-md: 0 6px 16px rgba(17, 24, 39, 0.1);
+  --shadow-lg: 0 14px 34px rgba(17, 24, 39, 0.16);
+  --shadow-drawer: -8px 0 28px rgba(17, 24, 39, 0.18);
+
+  --overlay-scrim: rgba(17, 24, 39, 0.35);
+  --copy-btn-bg: rgba(255, 255, 255, 0.95);
+  --tabs-well-bg: rgba(17, 24, 39, 0.05);
+  --tabs-well-border: rgba(17, 24, 39, 0.06);
 }

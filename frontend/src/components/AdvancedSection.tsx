@@ -33,14 +33,14 @@ export function AdvancedSection({
   if (!isExpanded) return null;
 
   if (loading && settings.length === 0) {
-    return <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-secondary)' }}>{t('loading')}</div>;
+    return <div className="arr-state">{t('loading')}</div>;
   }
 
   const localizedFields = (prefix: string, fields: SettingsGroupFieldSpec[]) =>
     fields.map(f => ({ ...f, label: t(`fields.${prefix}.${f.label}`) }));
 
   return (
-    <div className="settings-cards-grid">
+    <div className="settings-stack">
       <SettingsGroupCard
         title={t('groups.downloads')}
         fields={localizedFields('downloads', DOWNLOADS_FIELDS)}
@@ -65,22 +65,20 @@ export function AdvancedSection({
         onClearSetting={onClearSetting}
         searchQuery={searchQuery}
       />
-      <div className="settings-group-card settings-group-card--full">
-        <BandwidthScheduleSection
-          isExpanded
-          settings={settings}
-          onSetSetting={onSetSetting}
-          onClearSetting={onClearSetting}
-          windows={scheduleWindows}
-          windowsLoading={scheduleWindowsLoading}
-          onCreateWindow={onCreateScheduleWindow}
-          onUpdateWindow={onUpdateScheduleWindow}
-          onDeleteWindow={onDeleteScheduleWindow}
-          effectivePolicy={effectivePolicy}
-          onFetchEffectivePolicy={onFetchEffectivePolicy}
-          searchQuery={searchQuery}
-        />
-      </div>
+      <BandwidthScheduleSection
+        isExpanded
+        settings={settings}
+        onSetSetting={onSetSetting}
+        onClearSetting={onClearSetting}
+        windows={scheduleWindows}
+        windowsLoading={scheduleWindowsLoading}
+        onCreateWindow={onCreateScheduleWindow}
+        onUpdateWindow={onUpdateScheduleWindow}
+        onDeleteWindow={onDeleteScheduleWindow}
+        effectivePolicy={effectivePolicy}
+        onFetchEffectivePolicy={onFetchEffectivePolicy}
+        searchQuery={searchQuery}
+      />
     </div>
   );
 }

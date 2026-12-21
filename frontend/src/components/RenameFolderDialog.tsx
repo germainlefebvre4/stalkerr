@@ -70,22 +70,22 @@ export function RenameFolderDialog({
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay" />
         <Dialog.Content className="dialog-content">
-          <Dialog.Title style={{ fontSize: '1.25rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--primary-slate)', marginBottom: '1rem' }}>
+          <Dialog.Title className="dialog-title">
             {t('renameFolder.title')}
           </Dialog.Title>
-          <Dialog.Description style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', lineHeight: 1.5, marginBottom: '1.5rem', fontWeight: 500 }}>
+          <Dialog.Description className="dialog-description">
             {t('renameFolder.description')}
           </Dialog.Description>
 
           {renameItem && (
-            <div style={{ backgroundColor: 'var(--bg-app)', padding: '1rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-color)', marginBottom: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.85rem' }}>
+            <div className="dialog-summary">
               <div><strong>{t('renameFolder.workLabel')}</strong> {renameItem.title}</div>
             </div>
           )}
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginBottom: '1.5rem' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-              <label style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{t('renameFolder.nameLabel')}</label>
+          <div className="dialog-form">
+            <div className="form-field">
+              <label className="form-label">{t('renameFolder.nameLabel')}</label>
               <input
                 type="text"
                 value={newName}
@@ -94,8 +94,8 @@ export function RenameFolderDialog({
               />
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-              <label style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{t('renameFolder.destinationLabel')}</label>
+            <div className="form-field">
+              <label className="form-label">{t('renameFolder.destinationLabel')}</label>
               <input
                 type="text"
                 placeholder={t('renameFolder.destinationPlaceholder')}
@@ -107,23 +107,23 @@ export function RenameFolderDialog({
           </div>
 
           {renameError && (
-            <div style={{ padding: '0.75rem 1rem', backgroundColor: 'var(--status-failed-bg)', color: 'var(--status-failed-text)', borderRadius: 'var(--radius-sm)', fontSize: '0.85rem', fontWeight: 600, marginBottom: '1.5rem', border: '1px solid var(--status-failed-border)' }}>
-              ⚠️ {renameError}
+            <div className="dialog-error" role="alert">
+              {renameError}
             </div>
           )}
 
           {renameSuccess && (
-            <div style={{ padding: '0.75rem 1rem', backgroundColor: 'var(--status-success-bg)', color: 'var(--status-success-text)', borderRadius: 'var(--radius-sm)', fontSize: '0.85rem', fontWeight: 600, marginBottom: '1.5rem', border: '1px solid var(--status-success-border)' }}>
-              ✓ {renameSuccess}
+            <div className="dialog-success" role="status">
+              {renameSuccess}
             </div>
           )}
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
+          <div className="dialog-actions">
             <button
               disabled={isRenaming}
               onClick={() => onOpenChange(false)}
               className="btn-secondary"
-              style={{ padding: '0.5rem 1rem' }}
+             
             >
               {t('cancel')}
             </button>
@@ -131,7 +131,7 @@ export function RenameFolderDialog({
               disabled={isRenaming}
               onClick={handleRenameFolder}
               className="btn-primary"
-              style={{ padding: '0.5rem 1.25rem' }}
+             
             >
               {isRenaming ? t('renameFolder.renaming') : t('renameFolder.confirm')}
             </button>

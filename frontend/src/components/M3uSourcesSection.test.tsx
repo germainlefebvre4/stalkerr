@@ -43,7 +43,7 @@ describe('M3uSourcesSection', () => {
   it('creates a new runtime-only source', async () => {
     const { onCreate } = renderSection([originSource], new Set(['a']));
 
-    fireEvent.click(screen.getByText('+ Add source'));
+    fireEvent.click(screen.getByRole('button', { name: 'Add source' }));
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'new-source' } });
     fireEvent.change(screen.getByLabelText('File path'), { target: { value: '/tmp/new.m3u' } });
     fireEvent.click(screen.getByText('Save'));
@@ -68,7 +68,7 @@ describe('M3uSourcesSection', () => {
   it('shows an inline warning banner (not a native confirm) before replacing an existing runtime-only source', async () => {
     const { onCreate } = renderSection([runtimeOnlySource], new Set());
 
-    fireEvent.click(screen.getByText('+ Add source'));
+    fireEvent.click(screen.getByRole('button', { name: 'Add source' }));
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'c' } });
@@ -108,6 +108,7 @@ describe('M3uSourcesSection', () => {
 
   it('shows the "set" indicator for a source with a password set', () => {
     renderSection([{ ...originSource, has_auth_password: true }], new Set(['a']));
-    expect(screen.getByText('Auth password: Set')).toBeInTheDocument();
+    expect(screen.getByText('Auth password')).toBeInTheDocument();
+    expect(screen.getByText('Set')).toBeInTheDocument();
   });
 });

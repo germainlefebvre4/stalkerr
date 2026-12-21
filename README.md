@@ -547,6 +547,17 @@ To use a different frontend port, override `FRONTEND_PORT` (e.g. `make dev FRONT
 
 *Note:* Vite is preconfigured to automatically proxy all REST API requests on `/api/v1/*` directly to port `8080` to avoid CORS issues.
 
+### Design system
+
+The dashboard's visual system (tokens, components, rules) is documented in [DESIGN.md](DESIGN.md); the tokens themselves live in `frontend/src/variables.css`. Run these from `frontend/`:
+
+```bash
+npm test                          # vitest, includes the colour-literal guard (src/designTokens.guard.test.ts)
+npm run lint                      # eslint, zero warnings allowed
+npm run build                     # tsc + vite build
+node scripts/check-contrast.mjs   # WCAG AA (4.5:1) check of every token pair, dark and light
+```
+
 ### Isolated instance per git worktree
 
 To validate several features in parallel with `git worktree`, each worktree can run its own complete instance (dedicated PostgreSQL + Go API + Vite dev server), in the background, without touching the other worktrees or the standard `make dev` stack:
@@ -608,6 +619,13 @@ PUT  /api/v1/items/:id                # Update item
 POST /api/v1/items/search             # Search items
 POST /api/v1/items/:id/override       # Manually override an item's match
 POST /api/v1/items/:id/force-download # Force (re-)download an item (202 = queued; the transfer runs at the next scheduled `download` run, and re-forcing a cancelled occurrence reactivates it)
+```
+
+Each entry of `GET /api/v1/items/grouped` also carries `item_count` and `state_counts` (items per pipeline state, zero entries omitted). They cover the same items as `season_start`/`season_end`: the group's latest processing run, or its whole history when no run is attributed, after the active filters.
+
+```json
+{ "type": "tvshow", "title": "Stranger Things", "season_start": 4, "season_end": 4,
+  "item_count": 9, "state_counts": { "downloaded": 8, "failed": 1 } }
 ```
 
 ### Movies

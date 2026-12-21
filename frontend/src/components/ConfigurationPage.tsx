@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react';
 import * as Tabs from '@radix-ui/react-tabs';
 import { Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Theme } from '../hooks/useTheme';
+import { ThemePreference } from '../hooks/useTheme';
 import { useIsMobile } from '../hooks/useMediaQuery';
 import { useAppSettings } from '../hooks/useAppSettings';
 import { useM3uSources } from '../hooks/useM3uSources';
 import { useBandwidthSchedule } from '../hooks/useBandwidthSchedule';
 import { useURLState, URLStateSchema } from '../hooks/useURLState';
 import { ToggleSwitch } from './ToggleSwitch';
+import { SettingsPanel, SettingsRow } from './SettingsRow';
 import { SystemStatusSection } from './SystemStatusSection';
 import { FiltersSection } from './FiltersSection';
 import { IntegrationsSection } from './IntegrationsSection';
@@ -72,11 +73,17 @@ const SETTINGS_TAB_URL_SCHEMA = {
   },
 } satisfies URLStateSchema;
 
+const THEME_OPTIONS: { value: ThemePreference; labelKey: string }[] = [
+  { value: 'dark', labelKey: 'appearance.themeDark' },
+  { value: 'light', labelKey: 'appearance.themeLight' },
+  { value: 'system', labelKey: 'appearance.themeSystem' },
+];
+
 export interface ConfigurationPageProps {
   onBack: () => void;
 
-  theme: Theme;
-  onSetTheme: (theme: Theme) => void;
+  themePreference: ThemePreference;
+  onSetThemePreference: (preference: ThemePreference) => void;
   reduceMotion: boolean;
   onSetReduceMotion: (value: boolean) => void;
 
@@ -103,8 +110,8 @@ export interface ConfigurationPageProps {
 // frontend-configuration-page and frontend-app-settings-management.
 export function ConfigurationPage({
   onBack,
-  theme,
-  onSetTheme,
+  themePreference,
+  onSetThemePreference,
   reduceMotion,
   onSetReduceMotion,
   startupTab,
@@ -182,44 +189,44 @@ export function ConfigurationPage({
   const query = searchQuery.trim().toLowerCase();
   const matchesQuery = (label: string) => !query || label.toLowerCase().includes(query);
 
-  const appearanceFields = [
+  const appearanceRows = [
     {
       label: t('appearance.themeLabel'),
       node: (
-        <div className="settings-field settings-toggle-row" key="theme">
-          <span className="settings-field-label" style={{ marginBottom: 0 }}>{t('appearance.themeLabel')}</span>
-          <ToggleSwitch
-            checked={theme === 'dark'}
-            onChange={checked => onSetTheme(checked ? 'dark' : 'light')}
-            iconOff="☀️"
-            iconOn="🌙"
-            ariaLabel={t('appearance.themeLabel')}
-            title={theme === 'dark' ? t('appearance.switchToLight') : t('appearance.switchToDark')}
-          />
-        </div>
+        <SettingsRow key="theme" label={t('appearance.themeLabel')} labelId="settings-theme-label">
+          <div className="segmented" role="radiogroup" aria-labelledby="settings-theme-label">
+            {THEME_OPTIONS.map(({ value, labelKey }) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={themePreference === value}
+                className="segmented-option"
+                data-state={themePreference === value ? 'active' : 'inactive'}
+                onClick={() => onSetThemePreference(value)}
+              >
+                {t(labelKey)}
+              </button>
+            ))}
+          </div>
+        </SettingsRow>
       ),
     },
     {
       label: t('appearance.reduceMotionLabel'),
       node: (
-        <div className="settings-field settings-toggle-row" key="reduceMotion">
-          <span className="settings-field-label" style={{ marginBottom: 0 }}>{t('appearance.reduceMotionLabel')}</span>
-          <ToggleSwitch
-            checked={reduceMotion}
-            onChange={onSetReduceMotion}
-            ariaLabel={t('appearance.reduceMotionLabel')}
-          />
-        </div>
+        <SettingsRow key="reduceMotion" label={t('appearance.reduceMotionLabel')}>
+          <ToggleSwitch checked={reduceMotion} onChange={onSetReduceMotion} ariaLabel={t('appearance.reduceMotionLabel')} />
+        </SettingsRow>
       ),
     },
   ].filter(f => matchesQuery(f.label));
 
-  const languageFields = [
+  const languageRows = [
     {
       label: t('language.label'),
       node: (
-        <div className="settings-field settings-field-full" key="language">
-          <label className="settings-field-label" htmlFor="settings-language-select">{t('language.label')}</label>
+        <SettingsRow key="language" label={t('language.label')} htmlFor="settings-language-select">
           <select
             id="settings-language-select"
             className="custom-select"
@@ -230,17 +237,16 @@ export function ConfigurationPage({
               <option key={code} value={code}>{t(labelKey)}</option>
             ))}
           </select>
-        </div>
+        </SettingsRow>
       ),
     },
   ].filter(f => matchesQuery(f.label));
 
-  const preferencesFields = [
+  const preferencesRows = [
     {
       label: t('preferences.startupTabLabel'),
       node: (
-        <div className="settings-field settings-field-full" key="startupTab">
-          <label className="settings-field-label" htmlFor="settings-startup-tab-select">{t('preferences.startupTabLabel')}</label>
+        <SettingsRow key="startupTab" label={t('preferences.startupTabLabel')} htmlFor="settings-startup-tab-select" hint={t('preferences.startupTabHint')}>
           <select
             id="settings-startup-tab-select"
             className="custom-select"
@@ -251,15 +257,13 @@ export function ConfigurationPage({
               <option key={value} value={value}>{label}</option>
             ))}
           </select>
-          <p className="settings-field-hint">{t('preferences.startupTabHint')}</p>
-        </div>
+        </SettingsRow>
       ),
     },
     {
       label: t('preferences.playlistPageSizeLabel'),
       node: (
-        <div className="settings-field" key="playlistLimit">
-          <label className="settings-field-label" htmlFor="settings-playlist-limit-select">{t('preferences.playlistPageSizeLabel')}</label>
+        <SettingsRow key="playlistLimit" label={t('preferences.playlistPageSizeLabel')} htmlFor="settings-playlist-limit-select">
           <select
             id="settings-playlist-limit-select"
             className="custom-select"
@@ -270,40 +274,49 @@ export function ConfigurationPage({
               <option key={limit} value={limit}>{limit}</option>
             ))}
           </select>
-        </div>
+        </SettingsRow>
       ),
     },
     {
       label: t('preferences.playlistViewLabel'),
       node: (
-        <div className="settings-field settings-toggle-row" key="playlistView">
-          <span className="settings-field-label" style={{ marginBottom: 0 }}>{t('preferences.playlistViewLabel')}</span>
-          <ToggleSwitch
-            checked={playlistView === 'grouped'}
-            onChange={checked => onSetPlaylistView(checked ? 'grouped' : 'items')}
-            iconOff="☰"
-            iconOn="🎬"
-            ariaLabel={t('preferences.playlistViewLabel')}
-            title={playlistView === 'grouped' ? t('preferences.switchToItems') : t('preferences.switchToGrouped')}
-          />
-        </div>
+        <SettingsRow key="playlistView" label={t('preferences.playlistViewLabel')} labelId="settings-playlist-view-label">
+          <div className="segmented" role="radiogroup" aria-labelledby="settings-playlist-view-label">
+            {(['items', 'grouped'] as const).map(view => (
+              <button
+                key={view}
+                type="button"
+                role="radio"
+                aria-checked={playlistView === view}
+                className="segmented-option"
+                data-state={playlistView === view ? 'active' : 'inactive'}
+                onClick={() => onSetPlaylistView(view)}
+              >
+                {t(view === 'items' ? 'preferences.viewItems' : 'preferences.viewGrouped')}
+              </button>
+            ))}
+          </div>
+        </SettingsRow>
       ),
     },
   ].filter(f => matchesQuery(f.label));
 
   const renderTabBadge = (count: number, restartRequired: boolean) => (
     <>
-      {count > 0 && <span className="advanced-filters-count-badge settings-tab-badge">{count}</span>}
-      {restartRequired && <span className="settings-tab-restart-dot" title={t('restartRequired.label')} />}
+      {count > 0 && <span className="settings-tab-badge">{count}</span>}
+      {restartRequired && (
+        <span className="settings-tab-restart-dot" title={t('restartRequired.label')}>
+          <span className="sr-only">{t('restartRequired.label')}</span>
+        </span>
+      )}
     </>
   );
 
   // Mirrors renderTabBadge's "no badge when zero / no marker when not
   // restart-required" logic, serialized to text since a native <option>
-  // can't render a colored badge. See the "Option label encodes override
-  // count and restart marker as text" design decision.
+  // can't render a chip.
   const buildTabOptionLabel = (label: string, count: number, restartRequired: boolean) =>
-    `${restartRequired ? '⚠ ' : ''}${label}${count > 0 ? ` (${count})` : ''}`;
+    `${label}${count > 0 ? ` (${count})` : ''}${restartRequired ? ` – ${t('restartRequired.label')}` : ''}`;
 
   const settingsTabs: { id: SettingsTabId; label: string; count: number; restartRequired: boolean }[] = [
     { id: 'general', label: t('tabs.general'), count: 0, restartRequired: false },
@@ -317,39 +330,35 @@ export function ConfigurationPage({
   return (
     <div className="configuration-page">
       <div className="configuration-page-content">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '1rem' }}>
-          <h2 style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--primary-slate)', margin: 0 }}>
-            {t('title')}
-          </h2>
-          <button className="btn-secondary" onClick={onBack} style={{ padding: '0.25rem 0.6rem', fontSize: '0.8rem', borderRadius: 'var(--radius-sm)' }}>
-            {t('close')}
-          </button>
-        </div>
+        <header className="arr-header">
+          <div>
+            <h2 className="arr-title">{t('title')}</h2>
+            <p className="arr-subtitle">{t('subtitle')}</p>
+          </div>
+          <button type="button" className="btn-secondary" onClick={onBack}>{t('close')}</button>
+        </header>
 
-        <div className="configuration-summary-banner">
-          <span className="configuration-summary-banner-text">
+        <div className="settings-summary">
+          <span className={`badge badge--dot ${totalOverrideCount === 0 ? 'badge-neutral' : 'badge-progress'}`}>
             {totalOverrideCount === 0
               ? t('overview.noOverrides')
               : t('overview.totalOverrides', { count: totalOverrideCount })}
           </span>
           {restartRequiredCount > 0 && (
-            <div className="configuration-summary-banner-counts">
-              <span className="badge badge-warning">{t('overview.restartRequired', { count: restartRequiredCount })}</span>
-            </div>
+            <span className="badge badge--dot badge-warning">{t('overview.restartRequired', { count: restartRequiredCount })}</span>
           )}
         </div>
 
-        <div className="settings-search-input-wrap">
-          <Search size={16} className="settings-search-icon" aria-hidden="true" />
+        <label className="arr-search settings-search">
+          <Search size={16} aria-hidden="true" />
           <input
             type="text"
-            className="custom-input settings-search-input"
             placeholder={t('search.placeholder')}
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
             aria-label={t('search.placeholder')}
           />
-        </div>
+        </label>
 
         <Tabs.Root value={activeSettingsTab} onValueChange={v => setActiveSettingsTab(v as SettingsTabId)}>
           {isMobile ? (
@@ -364,9 +373,9 @@ export function ConfigurationPage({
               ))}
             </select>
           ) : (
-            <Tabs.List className="settings-tabs-list">
+            <Tabs.List className="segmented settings-tabs-list">
               {settingsTabs.map(({ id, label, count, restartRequired }) => (
-                <Tabs.Trigger key={id} value={id} className="segmented-tabs-trigger">
+                <Tabs.Trigger key={id} value={id} className="segmented-option">
                   {label}
                   {renderTabBadge(count, restartRequired)}
                 </Tabs.Trigger>
@@ -375,24 +384,15 @@ export function ConfigurationPage({
           )}
 
           <Tabs.Content value="general" className="settings-tab-panel">
-            <div className="settings-cards-grid">
-              {appearanceFields.length > 0 && (
-                <div className="settings-group-card settings-group-card--compact">
-                  <h4 className="settings-group-card-title">{t('sections.appearance')}</h4>
-                  <div className="settings-group-card-fields">{appearanceFields.map(f => f.node)}</div>
-                </div>
+            <div className="settings-stack">
+              {appearanceRows.length > 0 && (
+                <SettingsPanel title={t('sections.appearance')}>{appearanceRows.map(f => f.node)}</SettingsPanel>
               )}
-              {languageFields.length > 0 && (
-                <div className="settings-group-card settings-group-card--compact">
-                  <h4 className="settings-group-card-title">{t('sections.language')}</h4>
-                  <div className="settings-group-card-fields">{languageFields.map(f => f.node)}</div>
-                </div>
+              {languageRows.length > 0 && (
+                <SettingsPanel title={t('sections.language')}>{languageRows.map(f => f.node)}</SettingsPanel>
               )}
-              {preferencesFields.length > 0 && (
-                <div className="settings-group-card settings-group-card--compact">
-                  <h4 className="settings-group-card-title">{t('sections.preferences')}</h4>
-                  <div className="settings-group-card-fields">{preferencesFields.map(f => f.node)}</div>
-                </div>
+              {preferencesRows.length > 0 && (
+                <SettingsPanel title={t('sections.preferences')}>{preferencesRows.map(f => f.node)}</SettingsPanel>
               )}
             </div>
           </Tabs.Content>
@@ -409,27 +409,28 @@ export function ConfigurationPage({
           </Tabs.Content>
 
           <Tabs.Content value="content" className="settings-tab-panel">
-            <FiltersSection
-              isExpanded={activeSettingsTab === 'content'}
-              filters={filters}
-              filterOrigin={filterOrigin}
-              filtersLoading={filtersLoading}
-              onDeleteFilter={onDeleteFilter}
-              onOpenCreate={onOpenCreateFilter}
-              sources={sources}
-              searchQuery={searchQuery}
-            />
-            <div style={{ height: '1.75rem' }} />
-            <M3uSourcesSection
-              isExpanded={activeSettingsTab === 'content'}
-              sources={sources}
-              originNames={originNames}
-              loading={sourcesLoading}
-              onCreate={createSource}
-              onUpdate={updateSource}
-              onDelete={deleteSource}
-              searchQuery={searchQuery}
-            />
+            <div className="settings-stack">
+              <FiltersSection
+                isExpanded={activeSettingsTab === 'content'}
+                filters={filters}
+                filterOrigin={filterOrigin}
+                filtersLoading={filtersLoading}
+                onDeleteFilter={onDeleteFilter}
+                onOpenCreate={onOpenCreateFilter}
+                sources={sources}
+                searchQuery={searchQuery}
+              />
+              <M3uSourcesSection
+                isExpanded={activeSettingsTab === 'content'}
+                sources={sources}
+                originNames={originNames}
+                loading={sourcesLoading}
+                onCreate={createSource}
+                onUpdate={updateSource}
+                onDelete={deleteSource}
+                searchQuery={searchQuery}
+              />
+            </div>
           </Tabs.Content>
 
           <Tabs.Content value="notifications" className="settings-tab-panel">
@@ -462,28 +463,20 @@ export function ConfigurationPage({
           </Tabs.Content>
 
           <Tabs.Content value="system" className="settings-tab-panel">
-            <SystemStatusSection isExpanded={activeSettingsTab === 'system'} />
+            <div className="settings-stack">
+              <SystemStatusSection isExpanded={activeSettingsTab === 'system'} />
 
-            {matchesQuery(t('sections.about')) && (
-              <section className="settings-section" style={{ marginTop: '1.5rem' }}>
-                <h3 className="settings-section-header">{t('sections.about')}</h3>
-                <div className="settings-field">
-                  <div style={{ fontWeight: 700, color: 'var(--primary-slate)', marginBottom: '0.35rem' }}>
-                    {t('about.appName')}
-                  </div>
-                  <a
-                    href={REPOSITORY_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn-secondary"
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', textDecoration: 'none', fontSize: '0.8rem', padding: '0.4rem 0.75rem' }}
-                  >
-                    <GithubIcon size={14} />
-                    {t('about.repositoryLink')}
-                  </a>
-                </div>
-              </section>
-            )}
+              {matchesQuery(t('sections.about')) && (
+                <SettingsPanel title={t('sections.about')}>
+                  <SettingsRow label={t('about.appName')}>
+                    <a href={REPOSITORY_URL} target="_blank" rel="noopener noreferrer" className="btn-secondary settings-link-btn">
+                      <GithubIcon size={14} />
+                      {t('about.repositoryLink')}
+                    </a>
+                  </SettingsRow>
+                </SettingsPanel>
+              )}
+            </div>
           </Tabs.Content>
         </Tabs.Root>
       </div>

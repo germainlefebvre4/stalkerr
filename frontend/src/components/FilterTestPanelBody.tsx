@@ -62,8 +62,8 @@ function TopValuesGrid({ matched, excluded, t }: { matched: FilterDryRunValueCou
     <div className="dry-run-columns">
       {matched.length > 0 && (
         <div>
-          <strong style={{ color: 'var(--status-success-text)' }}>{t('dryRun.topMatched')}</strong>
-          <ul style={{ margin: '0.25rem 0 0', paddingLeft: '1.1rem' }}>
+          <strong className="dry-run-heading is-matched">{t('dryRun.topMatched')}</strong>
+          <ul className="dry-run-list">
             {matched.map(v => (
               <li key={v.value}>{v.value} ({v.count})</li>
             ))}
@@ -72,8 +72,8 @@ function TopValuesGrid({ matched, excluded, t }: { matched: FilterDryRunValueCou
       )}
       {excluded.length > 0 && (
         <div>
-          <strong style={{ color: 'var(--status-failed-text)' }}>{t('dryRun.topExcluded')}</strong>
-          <ul style={{ margin: '0.25rem 0 0', paddingLeft: '1.1rem' }}>
+          <strong className="dry-run-heading is-excluded">{t('dryRun.topExcluded')}</strong>
+          <ul className="dry-run-list">
             {excluded.map(v => (
               <li key={v.value}>{v.value} ({v.count})</li>
             ))}
@@ -86,8 +86,8 @@ function TopValuesGrid({ matched, excluded, t }: { matched: FilterDryRunValueCou
 
 function SingleSummaryView({ summary, t }: { summary: FilterDryRunSummaryResponse; t: TFunction }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', fontSize: '0.8rem' }}>
-      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+    <div className="dry-run-summary">
+      <div className="dry-run-chips">
         <span className="badge badge-neutral">{t('dryRun.totalLines', { count: summary.total_lines })}</span>
         <span className="badge badge-success">{t('dryRun.matchedCount', { count: summary.matched_count })}</span>
         <span className="badge badge-failed">{t('dryRun.excludedCount', { count: summary.excluded_count })}</span>
@@ -99,8 +99,8 @@ function SingleSummaryView({ summary, t }: { summary: FilterDryRunSummaryRespons
 
 function CombinedSummaryView({ summary, t }: { summary: FilterDryRunCombinedSummaryResponse; t: TFunction }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', fontSize: '0.8rem' }}>
-      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+    <div className="dry-run-summary dry-run-summary--wide">
+      <div className="dry-run-chips">
         <span className="badge badge-neutral">{t('dryRun.totalLines', { count: summary.total_lines })}</span>
         <span className="badge badge-success">{t('dryRun.combinedKept', { count: summary.kept_count })}</span>
         <span className="badge badge-failed">{t('dryRun.combinedExcludedGroupTitleOnly', { count: summary.excluded_by_group_title_only })}</span>
@@ -108,11 +108,11 @@ function CombinedSummaryView({ summary, t }: { summary: FilterDryRunCombinedSumm
         <span className="badge badge-failed">{t('dryRun.combinedExcludedBoth', { count: summary.excluded_by_both })}</span>
       </div>
       <div>
-        <h4 style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--primary-slate)', marginBottom: '0.4rem' }}>{t('groupTitleLabel')}</h4>
+        <h4 className="dry-run-subtitle">{t('groupTitleLabel')}</h4>
         <TopValuesGrid matched={summary.group_title_top_matched} excluded={summary.group_title_top_excluded} t={t} />
       </div>
       <div>
-        <h4 style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--primary-slate)', marginBottom: '0.4rem' }}>{t('tvgNameLabel')}</h4>
+        <h4 className="dry-run-subtitle">{t('tvgNameLabel')}</h4>
         <TopValuesGrid matched={summary.tvg_name_top_matched} excluded={summary.tvg_name_top_excluded} t={t} />
       </div>
     </div>
@@ -191,15 +191,15 @@ export function FilterTestPanelBody({ target, sources }: FilterTestPanelBodyProp
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-        <label style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{t('dryRun.sourceLabel')}</label>
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
+    <div className="dialog-form">
+      <div className="form-field">
+        <label className="form-label" htmlFor="dry-run-source">{t('dryRun.sourceLabel')}</label>
+        <div className="override-search">
           <select
+            id="dry-run-source"
             value={testSourceName}
             onChange={e => setTestSourceName(e.target.value)}
             className="custom-select"
-            style={{ flex: 1 }}
           >
             <option value="">{t('dryRun.sourcePlaceholder')}</option>
             {sources.map(source => (
@@ -217,9 +217,9 @@ export function FilterTestPanelBody({ target, sources }: FilterTestPanelBodyProp
         </div>
       </div>
 
-      {status === 'testing' && <p className="settings-field-hint">{t('dryRun.testing')}</p>}
-      {status === 'error' && <p className="settings-field-hint" style={{ color: 'var(--status-failed-text)' }}>{errorMessage}</p>}
-      {status === 'no_archive' && <p className="settings-field-hint" style={{ color: 'var(--status-failed-text)' }}>{t('dryRun.noArchive')}</p>}
+      {status === 'testing' && <p className="field-hint">{t('dryRun.testing')}</p>}
+      {status === 'error' && <p className="field-hint is-error" role="alert">{errorMessage}</p>}
+      {status === 'no_archive' && <p className="field-hint is-error" role="alert">{t('dryRun.noArchive')}</p>}
 
       {status === 'summary' && summary && (
         target.mode === 'combined'
@@ -228,13 +228,14 @@ export function FilterTestPanelBody({ target, sources }: FilterTestPanelBodyProp
       )}
 
       {status === 'summary' && summary && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginTop: '0.25rem' }}>
-          <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{t('dryRun.searchLabel')}</label>
+        <div className="form-field">
+          <label className="form-label" htmlFor="dry-run-search">{t('dryRun.searchLabel')}</label>
 
           {target.mode === 'combined' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
-              <label style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>{t('dryRun.searchAttributeLabel')}</label>
+            <div className="form-field">
+              <label className="field-hint" htmlFor="dry-run-attribute">{t('dryRun.searchAttributeLabel')}</label>
               <select
+                id="dry-run-attribute"
                 value={searchAttribute}
                 onChange={e => {
                   const attribute = e.target.value as 'group_title' | 'tvg_name';
@@ -242,7 +243,6 @@ export function FilterTestPanelBody({ target, sources }: FilterTestPanelBodyProp
                   runSearch(searchTerm, attribute);
                 }}
                 className="custom-select"
-                style={{ fontSize: '0.8rem' }}
               >
                 <option value="group_title">{t('groupTitleLabel')}</option>
                 <option value="tvg_name">{t('tvgNameLabel')}</option>
@@ -251,6 +251,7 @@ export function FilterTestPanelBody({ target, sources }: FilterTestPanelBodyProp
           )}
 
           <input
+            id="dry-run-search"
             type="text"
             className="custom-input"
             placeholder={t('dryRun.searchPlaceholder')}
@@ -260,16 +261,16 @@ export function FilterTestPanelBody({ target, sources }: FilterTestPanelBodyProp
         </div>
       )}
 
-      {searching && <p className="settings-field-hint">{t('dryRun.testing')}</p>}
+      {searching && <p className="field-hint">{t('dryRun.testing')}</p>}
 
       {searchError && (
-        <p className="settings-field-hint" style={{ color: 'var(--status-failed-text)' }}>{searchError}</p>
+        <p className="field-hint is-error" role="alert">{searchError}</p>
       )}
 
       {!searching && !searchError && searchResult && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+        <div className="form-field">
           {searchResult.results.length === 0 ? (
-            <span className="settings-field-hint">{t('dryRun.searchNoResults')}</span>
+            <span className="field-hint">{t('dryRun.searchNoResults')}</span>
           ) : (
             <>
               <div className="dry-run-search-table-container">
@@ -294,7 +295,7 @@ export function FilterTestPanelBody({ target, sources }: FilterTestPanelBodyProp
                   </tbody>
                 </table>
               </div>
-              {searchResult.truncated && <span className="settings-field-hint">{t('dryRun.truncated')}</span>}
+              {searchResult.truncated && <span className="field-hint">{t('dryRun.truncated')}</span>}
             </>
           )}
         </div>

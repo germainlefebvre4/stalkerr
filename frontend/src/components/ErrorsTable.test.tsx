@@ -93,4 +93,37 @@ describe('ErrorsTable', () => {
 
     expect(screen.getByText(/Duplicate download/)).toBeInTheDocument();
   });
+
+  it('puts the type, extension and folder under the title, with reasons as chips', () => {
+    const download: DownloadEnriched = {
+      ...baseDownload,
+      content: { type: 'tvshows', title: 'Folder Show', year: 2022 },
+      file_info: { extension: 'mkv', folder_name: 'Folder.Show.S01', file_name: 'a.mkv', has_year_in_path: false, year_mismatch: true, detected_year: 2021, is_valid_format: true },
+    };
+    renderTable([download]);
+
+    const row = screen.getByRole('button', { name: /Folder Show/ });
+    expect(row.querySelector('.dl-meta')?.textContent).toContain('TV show · mkv');
+    expect(row.querySelector('.err-folder')?.textContent).toBe('Folder.Show.S01');
+    expect(Array.from(row.querySelectorAll('.badge-failed')).map(b => b.textContent)).toEqual(['Missing year', 'Inconsistent year']);
+    expect(row.querySelector('.err-year')?.textContent).toContain('Detected: 2021');
+    expect(row.querySelector('.err-year')?.textContent).toContain('Expected: 2022');
+    expect(row.querySelector('.arr-poster')).toHaveAttribute('data-ink');
+  });
+
+  it('shows no year evidence when the problem is not about the year', () => {
+    const download: DownloadEnriched = {
+      ...baseDownload,
+      content: { type: 'movies', title: 'Ext Movie', year: 2020 },
+      file_info: { extension: 'xyz', folder_name: 'F', file_name: 'a.xyz', has_year_in_path: true, year_mismatch: false, is_valid_format: false },
+    };
+    renderTable([download]);
+
+    expect(screen.getByRole('button', { name: /Ext Movie/ }).querySelector('.err-year')?.textContent).toBe('');
+  });
+
+  it('contains no emoji', () => {
+    renderTable([{ ...baseDownload, content: { type: 'movies', title: 'Plain' }, duplicate_siblings: [{ download_info_id: 2, download_path: '/x.mkv' }] }]);
+    expect(document.body.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
+  });
 });

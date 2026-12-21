@@ -68,19 +68,19 @@ describe('SettingsFieldRow', () => {
     expect(screen.queryByText('Restart required')).not.toBeInTheDocument();
   });
 
-  it('hides the origin label until the compact indicator is hovered or focused', () => {
+  it('marks an overridden field with a "Modified" chip, and a config field with none', () => {
     renderRow({ field: { ...plainField, origin: 'interface' } });
-    expect(screen.queryByText('Interface')).not.toBeInTheDocument();
+    expect(screen.getByText('Modified')).toHaveClass('badge-progress');
+    cleanup();
 
-    const indicator = screen.getByRole('button', { name: 'Interface' });
-    fireEvent.focus(indicator);
-    expect(screen.getByText('Interface')).toBeInTheDocument();
+    renderRow({ field: plainField });
+    expect(screen.queryByText('Modified')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Reset to config')).not.toBeInTheDocument();
   });
 
-  it('shows the Config indicator when not overridden and no reset icon', () => {
+  it('links the label to its input', () => {
     renderRow({ field: plainField });
-    expect(screen.getByRole('button', { name: 'Config' })).toBeInTheDocument();
-    expect(screen.queryByLabelText('Reset to config')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('API key')).toBeInstanceOf(HTMLInputElement);
   });
 
   it('shows an icon-only reset control (not a text button) when overridden, and calls onClear', () => {

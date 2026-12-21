@@ -1,8 +1,4 @@
 {
-  "view": {
-    "switchToGrouped": "Basculer vers Films & Séries",
-    "switchToItems": "Basculer vers Items"
-  },
   "contentFilter": {
     "all": "Tous",
     "movies": "Films",
@@ -34,7 +30,8 @@
     "downloading": "En Cours (Downloading)",
     "organizing": "En cours d'organisation (Organizing)",
     "downloaded": "Téléchargé (Downloaded)",
-    "failed": "Échoué (Failed)"
+    "failed": "Échoué (Failed)",
+    "cancelled": "Annulé"
   },
   "pipelineStatus": {
     "notDownloaded": "Non téléchargé"
@@ -55,10 +52,10 @@
     "notEnriched": "Non enrichi",
     "actions": {
       "correctTitle": "Corriger ou forcer manuellement l'association TMDB",
-      "correct": "Corriger ✏️",
-      "associate": "Associer 🔍",
+      "correct": "Corriger",
+      "associate": "Associer",
       "resetTitle": "Réinitialiser l'état du média pour forcer le retraitement",
-      "reset": "Réinitialiser ↻"
+      "reset": "Réinitialiser"
     }
   },
   "dateGroups": {
@@ -69,8 +66,9 @@
     "table": {
       "headers": {
         "title": "Titre",
-        "year": "Année",
-        "season": "Saison"
+        "episodes": "Épisodes",
+        "state": "État",
+        "latest": "Dernier"
       },
       "loading": "Chargement des films et séries en cours...",
       "empty": "Aucun film ou série trouvé"
@@ -88,50 +86,48 @@
     "lastPage": "Dernière page",
     "goTo": "Aller à :",
     "go": "Go",
-    "page": "Page {{current}} / {{total}}"
+    "page": "Page {{current}} / {{total}}",
+    "label": "Pagination"
   },
   "drawer": {
-    "title": "📋 Détails de la Piste",
-    "close": "Fermer ✕",
+    "title": "Détails de la Piste",
+    "close": "Fermer",
     "description": "Détails techniques et métadonnées d'enrichissement de la piste de playlist.",
-    "tmdbSection": "🎬 Enrichissement Métadonnées",
-    "genres": "Genres :",
-    "duration": "Durée :",
+    "tmdbSection": "Enrichissement Métadonnées (TMDB)",
+    "genres": "Genres",
+    "duration": "Durée",
     "durationMinutes": "{{count}} minutes",
-    "position": "Position :",
+    "position": "Position",
     "seasonEpisode": "Saison {{season}}, Épisode {{episode}}",
-    "tmdbId": "TMDB ID :",
+    "tmdbId": "TMDB ID",
     "noTmdbAssociation": "Aucune association TMDB officielle. Cet item est classifié comme : {{type}}.",
     "posterAlt": "Affiche de {{title}}",
-    "synopsis": "Synopsis :",
+    "synopsis": "Synopsis",
     "viewOnTmdb": "Voir sur TMDB",
     "viewOnImdb": "Voir sur IMDb",
     "viewOnTvdb": "Voir sur TheTVDB",
-    "externalLinks": "Liens externes",
-    "pipelineSection": "⚙️ État du Pipeline",
-    "processingStatus": "Traitement :",
-    "downloadStatus": "Téléchargement :",
-    "contentType": "Type de contenu :",
-    "importDate": "Date d'import :",
-    "downloadDate": "Date de téléchargement :",
-    "overriddenBy": "Forcé par :",
-    "overriddenAt": "Forcé le :",
-    "m3uSection": "📁 Provenance Playlist M3U",
+    "pipelineSection": "État du Pipeline",
+    "processingStatus": "Traitement",
+    "downloadStatus": "Téléchargement",
+    "contentType": "Type de contenu",
+    "importDate": "Date d'import",
+    "downloadDate": "Date de téléchargement",
+    "overriddenBy": "Forcé par",
+    "overriddenAt": "Forcé le",
+    "m3uSection": "Provenance Playlist M3U",
     "originalName": "Nom d'origine",
     "originalCategory": "Catégorie d'origine",
     "m3uLineNumber": "Ligne M3U",
     "line": "Ligne {{number}}",
     "unknownLegacyImport": "Inconnue (Ancien import)",
-    "copied": "✓ Copié",
-    "copy": "📄 Copier",
-    "rawLineSection": "📄 Contenu Brut de la Ligne",
+    "copied": "Copié",
+    "copy": "Copier",
+    "rawLineSection": "Contenu Brut de la Ligne",
     "copiedBang": "Copié",
     "copyIcon": "Copier",
-    "copyRawLine": "Copier la ligne M3U brute",
-    "copyRawUrl": "Copier l'URL brute du flux",
-    "rawUrlSection": "🔗 URL brute du flux",
+    "rawUrlSection": "URL brute du flux",
     "associate": {
-      "action": "Associer 🔍",
+      "action": "Associer",
       "title": "Corriger ou forcer manuellement l'association TMDB"
     },
     "forceDownload": {
@@ -139,8 +135,8 @@
       "loading": "Envoi en cours…",
       "unavailableNotMatched": "Indisponible : cet item n'est associé à aucun film ou série.",
       "unavailableAlreadyHandled": "Indisponible : cet item est déjà téléchargé ou en cours de téléchargement.",
-      "queued": "✓ Téléchargement mis en file d'attente",
-      "errorPrefix": "✕ Échec :",
+      "queued": "Téléchargement mis en file d'attente",
+      "errorPrefix": "Échec :",
       "genericError": "Une erreur inattendue est survenue."
     },
     "ratings": {
@@ -158,6 +154,78 @@
       "tmdbVotes_one": "{{count, number}} vote",
       "tmdbVotes_other": "{{count, number}} votes",
       "loading": "Chargement des notes…"
-    }
+    },
+    "externalLinks": "Liens externes",
+    "copyRawLine": "Copier la ligne M3U brute",
+    "copyRawUrl": "Copier l'URL brute du flux"
+  },
+  "controls": {
+    "searchLabel": "Rechercher un titre",
+    "searchPlaceholder": "Rechercher par titre...",
+    "typeLabel": "Type",
+    "stateLabel": "État",
+    "display": {
+      "label": "Affichage",
+      "list": "Liste",
+      "album": "Album"
+    },
+    "titles": {
+      "label": "Titres",
+      "loose": "En vrac",
+      "bySeries": "Par série"
+    },
+    "sort": {
+      "label": "Tri",
+      "recent": "Derniers traités",
+      "az": "Titre A → Z",
+      "custom": "Tri par colonne",
+      "lockedBySeries": "Les séries sont toujours classées par activité récente."
+    },
+    "moreFilters": "Plus de filtres"
+  },
+  "cards": {
+    "badge": {
+      "downloaded": "Récupéré",
+      "downloading": "En cours",
+      "organizing": "Rangement",
+      "failed": "Erreur",
+      "pending": "En attente",
+      "processed": "À récupérer",
+      "cancelled": "Annulé"
+    },
+    "seriesBadge": {
+      "failed_one": "{{count}} erreur",
+      "failed_other": "{{count}} erreurs",
+      "downloading": "{{count}} en cours",
+      "organizing": "{{count}} en rangement",
+      "pending": "En attente",
+      "processed": "{{count}} à récupérer",
+      "cancelled": "Annulée",
+      "downloaded": "Récupérée"
+    },
+    "episodes_one": "{{count}} ép.",
+    "episodes_other": "{{count}} ép.",
+    "seriesAria": "{{title}}, série, {{count}} épisodes, {{state}}",
+    "itemAria": "{{title}} {{meta}}, {{state}}",
+    "progress": "{{done}} sur {{total}} récupérés",
+    "dayCount_one": "{{count}} titre",
+    "dayCount_other": "{{count}} titres",
+    "loading": "Chargement des titres...",
+    "empty": "Aucun titre trouvé"
+  },
+  "seriesPanel": {
+    "title": "Détails de la série",
+    "close": "Fermer",
+    "episodes": "Épisodes du dernier traitement",
+    "downloadedCount": "{{done}} sur {{total}} récupérés",
+    "loading": "Chargement des épisodes...",
+    "empty": "Aucun épisode trouvé",
+    "openEpisode": "Ouvrir le détail de {{label}}",
+    "backToSeries": "Retour à la série",
+    "unnamedEpisode": "Épisode"
+  },
+  "list": {
+    "expand": "Afficher les épisodes de {{title}}",
+    "episodesShort": "{{count}} ép."
   }
 }

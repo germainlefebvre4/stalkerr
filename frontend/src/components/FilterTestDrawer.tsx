@@ -23,18 +23,12 @@ export function FilterTestDrawer({ target, onOpenChange, sources, modal = true, 
       <Dialog.Portal>
         {withOverlay && <Dialog.Overlay className="drawer-overlay" />}
         <Dialog.Content className="drawer-content">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '1rem' }}>
-            <Dialog.Title style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--primary-slate)', margin: 0 }}>
-              {target?.label}
-            </Dialog.Title>
-            <Dialog.Close className="btn-secondary" style={{ padding: '0.25rem 0.6rem', fontSize: '0.8rem', borderRadius: 'var(--radius-sm)' }}>
-              {t('dryRun.close')}
-            </Dialog.Close>
+          <div className="dl-drawer-head">
+            <Dialog.Title className="dl-drawer-title">{target?.label}</Dialog.Title>
+            <Dialog.Close className="btn-secondary dl-drawer-close">{t('dryRun.close')}</Dialog.Close>
           </div>
 
-          <Dialog.Description style={{ display: 'none' }}>
-            {t('dryRun.drawerDescription')}
-          </Dialog.Description>
+          <Dialog.Description className="sr-only">{t('dryRun.drawerDescription')}</Dialog.Description>
 
           {target && <FilterTestPanelBody target={target} sources={sources} />}
         </Dialog.Content>

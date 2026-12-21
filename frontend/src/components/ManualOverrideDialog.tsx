@@ -221,78 +221,73 @@ export function ManualOverrideDialog({
     }
   };
 
+  const currentMedia = overrideItemData ? (overrideItemData.tvshow ?? overrideItemData.movie) : undefined;
+
   return (
     <Dialog.Root open={isOpen} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay" />
-        <Dialog.Content className="dialog-content" style={{ maxWidth: '600px', display: 'flex', flexDirection: 'column', maxHeight: '85vh' }}>
-          <Dialog.Title style={{ fontSize: '1.25rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--primary-slate)', marginBottom: '0.5rem' }}>
-            {t('manualOverride.title')}
-          </Dialog.Title>
-          <Dialog.Description style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', lineHeight: 1.4, marginBottom: '1rem', fontWeight: 500 }}>
-            {t('manualOverride.description')}
-          </Dialog.Description>
+        <Dialog.Content className="dialog-content override-dialog">
+          <Dialog.Title className="dialog-title">{t('manualOverride.title')}</Dialog.Title>
+          <Dialog.Description className="dialog-description">{t('manualOverride.description')}</Dialog.Description>
 
           {overrideItemData && (
-            <div style={{ backgroundColor: 'var(--bg-app)', padding: '0.75rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-color)', marginBottom: '1rem', display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.8rem' }}>
-              <div><strong>{t('manualOverride.rawTitleLabel')}</strong> <span style={{ fontFamily: 'monospace', color: 'var(--text-secondary)' }}>{overrideItemData.tvg_name}</span></div>
-              <div><strong>{t('manualOverride.originalGroupLabel')}</strong> <span style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>{overrideItemData.group_title}</span></div>
+            <div className="dialog-summary">
+              <div><strong>{t('manualOverride.rawTitleLabel')}</strong> <span className="mono">{overrideItemData.tvg_name}</span></div>
+              <div><strong>{t('manualOverride.originalGroupLabel')}</strong> <span className="dialog-muted">{overrideItemData.group_title}</span></div>
             </div>
           )}
 
-          {overrideItemData && (overrideItemData.tvshow || overrideItemData.movie) && (() => {
-            const currentMedia = overrideItemData.tvshow ?? overrideItemData.movie!;
-            return (
-              <div style={{ backgroundColor: 'var(--bg-app)', padding: '0.75rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-color)', marginBottom: '1rem', display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.8rem' }}>
-                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{t('manualOverride.currentMatchTitle')}</label>
-                <div>
-                  <strong>{t('manualOverride.currentTitleLabel')}</strong>{' '}
-                  <span style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>
-                    {currentMedia.tmdb_title}{currentMedia.tmdb_year ? ` (${currentMedia.tmdb_year})` : ''}
-                  </span>
-                </div>
-                {overrideItemData.tvshow && overrideItemData.tvshow.season != null && overrideItemData.tvshow.episode != null && (
-                  <div>
-                    <strong>{t('manualOverride.currentSeasonEpisodeLabel')}</strong>{' '}
-                    <span style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>
-                      S{overrideItemData.tvshow.season} E{overrideItemData.tvshow.episode}
-                    </span>
-                  </div>
-                )}
-                {overrideItemData.override_by && (
-                  <div>
-                    <strong>{t('manualOverride.overrideByLabel')}</strong>{' '}
-                    <span style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>{overrideItemData.override_by}</span>
-                  </div>
-                )}
-                {overrideItemData.override_at && (
-                  <div>
-                    <strong>{t('manualOverride.overrideAtLabel')}</strong>{' '}
-                    <span style={{ color: 'var(--text-secondary)', fontWeight: 500 }}>{formatDate(overrideItemData.override_at, i18n.language)}</span>
-                  </div>
-                )}
+          {overrideItemData && currentMedia && (
+            <div className="dialog-summary">
+              <span className="form-label">{t('manualOverride.currentMatchTitle')}</span>
+              <div>
+                <strong>{t('manualOverride.currentTitleLabel')}</strong>{' '}
+                <span className="dialog-muted">
+                  {currentMedia.tmdb_title}{currentMedia.tmdb_year ? ` (${currentMedia.tmdb_year})` : ''}
+                </span>
               </div>
-            );
-          })()}
+              {overrideItemData.tvshow && overrideItemData.tvshow.season != null && overrideItemData.tvshow.episode != null && (
+                <div>
+                  <strong>{t('manualOverride.currentSeasonEpisodeLabel')}</strong>{' '}
+                  <span className="dialog-muted">S{overrideItemData.tvshow.season} E{overrideItemData.tvshow.episode}</span>
+                </div>
+              )}
+              {overrideItemData.override_by && (
+                <div>
+                  <strong>{t('manualOverride.overrideByLabel')}</strong>{' '}
+                  <span className="dialog-muted">{overrideItemData.override_by}</span>
+                </div>
+              )}
+              {overrideItemData.override_at && (
+                <div>
+                  <strong>{t('manualOverride.overrideAtLabel')}</strong>{' '}
+                  <span className="dialog-muted">{formatDate(overrideItemData.override_at, i18n.language)}</span>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* MediaType Select & Year */}
-          <div style={{ display: 'flex', gap: '1rem', marginBottom: '1rem' }}>
-            <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-              <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{t('manualOverride.targetTypeLabel')}</label>
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
+          <div className="form-row">
+            <div className="form-field">
+              <span className="form-label">{t('manualOverride.targetTypeLabel')}</span>
+              <div className="segmented segmented--fill">
                 <button
                   type="button"
+                  aria-pressed={overrideMediaType === 'movie'}
+                  data-state={overrideMediaType === 'movie' ? 'active' : 'inactive'}
                   onClick={() => { setOverrideMediaType('movie'); handleSearchTMDB(overrideSearchQuery, 'movie', overrideYear); }}
-                  className={overrideMediaType === 'movie' ? 'btn-primary' : 'btn-secondary'}
-                  style={{ flex: 1, padding: '0.4rem', fontSize: '0.8rem' }}
+                  className="segmented-option"
                 >
                   {t('manualOverride.movie')}
                 </button>
                 <button
                   type="button"
+                  aria-pressed={overrideMediaType === 'tvshow'}
+                  data-state={overrideMediaType === 'tvshow' ? 'active' : 'inactive'}
                   onClick={() => { setOverrideMediaType('tvshow'); handleSearchTMDB(overrideSearchQuery, 'tvshow', overrideYear); }}
-                  className={overrideMediaType === 'tvshow' ? 'btn-primary' : 'btn-secondary'}
-                  style={{ flex: 1, padding: '0.4rem', fontSize: '0.8rem' }}
+                  className="segmented-option"
                 >
                   {t('manualOverride.tvshow')}
                 </button>
@@ -300,85 +295,66 @@ export function ManualOverrideDialog({
             </div>
 
             {overrideMediaType === 'movie' && (
-              <div style={{ width: '120px', display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                <label style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{t('manualOverride.yearLabel')}</label>
+              <div className="form-field form-field--year">
+                <label className="form-label" htmlFor="override-year">{t('manualOverride.yearLabel')}</label>
                 <input
+                  id="override-year"
                   type="number"
                   placeholder={t('manualOverride.yearPlaceholder')}
                   value={overrideYear}
                   onChange={e => { setOverrideSearchYear(e.target.value); handleSearchTMDB(overrideSearchQuery, overrideMediaType, e.target.value); }}
                   className="custom-input"
-                  style={{ padding: '0.4rem', fontSize: '0.8rem' }}
                 />
               </div>
             )}
           </div>
 
           {/* Search Input */}
-          <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1rem' }}>
+          <div className="override-search">
             <input
               type="text"
               placeholder={t('manualOverride.searchPlaceholder')}
+              aria-label={t('manualOverride.searchPlaceholder')}
               value={overrideSearchQuery}
               onChange={e => setOverrideSearchQuery(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') handleSearchTMDB(); }}
               className="custom-input"
-              style={{ flex: 1 }}
             />
-            <button
-              type="button"
-              onClick={() => handleSearchTMDB()}
-              className="btn-primary"
-              style={{ padding: '0.5rem 1rem' }}
-              disabled={overrideSearchLoading}
-            >
+            <button type="button" onClick={() => handleSearchTMDB()} className="btn-primary" disabled={overrideSearchLoading}>
               {t('manualOverride.search')}
             </button>
           </div>
 
           {/* Search Results Area */}
-          <div style={{ flex: 1, overflowY: 'auto', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-sm)', padding: '0.5rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', backgroundColor: 'var(--bg-app)', minHeight: '180px', maxHeight: '300px', marginBottom: '1rem' }}>
+          <div className="tmdb-results">
             {overrideSearchLoading ? (
-              <div style={{ margin: 'auto', color: 'var(--text-secondary)', fontSize: '0.85rem', fontWeight: 600 }}>{t('manualOverride.searching')}</div>
+              <div className="tmdb-results-note">{t('manualOverride.searching')}</div>
             ) : overrideSearchResults.length === 0 ? (
-              <div style={{ margin: 'auto', color: 'var(--text-muted)', fontSize: '0.8rem', fontStyle: 'italic' }}>{t('manualOverride.noResults')}</div>
+              <div className="tmdb-results-note">{t('manualOverride.noResults')}</div>
             ) : (
               overrideSearchResults.map(res => {
-                const isSelected = selectedResult && selectedResult.id === res.id;
+                const isSelected = !!selectedResult && selectedResult.id === res.id;
                 return (
-                  <div
+                  <button
                     key={res.id}
+                    type="button"
+                    aria-pressed={isSelected}
+                    className={`tmdb-result${isSelected ? ' is-selected' : ''}`}
                     onClick={() => setSelectedResult(res)}
-                    style={{
-                      display: 'flex',
-                      gap: '0.75rem',
-                      padding: '0.5rem',
-                      borderRadius: 'var(--radius-sm)',
-                      border: isSelected ? '2px solid var(--primary-accent)' : '1px solid var(--border-color)',
-                      backgroundColor: isSelected ? 'rgba(var(--primary-accent-rgb), 0.08)' : 'var(--card-bg)',
-                      cursor: 'pointer',
-                      transition: 'all 0.15s ease'
-                    }}
                   >
                     {res.poster_path ? (
-                      <img
-                        src={`https://image.tmdb.org/t/p/w92${res.poster_path}`}
-                        alt={res.title}
-                        style={{ width: '48px', height: '72px', objectFit: 'cover', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-color)' }}
-                      />
+                      <img src={`https://image.tmdb.org/t/p/w92${res.poster_path}`} alt={res.title} className="tmdb-poster" />
                     ) : (
-                      <div style={{ width: '48px', height: '72px', backgroundColor: 'var(--border-color)', borderRadius: 'var(--radius-sm)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.65rem', color: 'var(--text-muted)', textAlign: 'center', padding: '0.25rem' }}>{t('manualOverride.noImage')}</div>
+                      <span className="tmdb-poster tmdb-poster--empty">{t('manualOverride.noImage')}</span>
                     )}
-                    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                        <strong style={{ fontSize: '0.85rem', color: 'var(--primary-slate)' }}>{res.title}</strong>
-                        {res.release_date && (
-                          <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', fontWeight: 600 }}>({res.release_date.substring(0, 4)})</span>
-                        )}
-                      </div>
-                      <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', margin: 0 }}>{res.overview || t('manualOverride.noDescription')}</p>
-                    </div>
-                  </div>
+                    <span className="tmdb-result-body">
+                      <span className="tmdb-result-head">
+                        <strong>{res.title}</strong>
+                        {res.release_date && <span className="tabular">({res.release_date.substring(0, 4)})</span>}
+                      </span>
+                      <span className="tmdb-result-overview">{res.overview || t('manualOverride.noDescription')}</span>
+                    </span>
+                  </button>
                 );
               })
             )}
@@ -386,27 +362,27 @@ export function ManualOverrideDialog({
 
           {/* Optional Episode Fields for Series */}
           {overrideMediaType === 'tvshow' && (
-            <div style={{ backgroundColor: 'var(--bg-app)', padding: '0.75rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-color)', marginBottom: '1rem', display: 'flex', gap: '1rem' }}>
-              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{t('manualOverride.seasonLabel')}</label>
+            <div className="dialog-summary form-row">
+              <div className="form-field">
+                <label className="form-label" htmlFor="override-season">{t('manualOverride.seasonLabel')}</label>
                 <input
+                  id="override-season"
                   type="number"
                   placeholder={t('manualOverride.seasonPlaceholder')}
                   value={overrideSeason}
                   onChange={e => setOverrideSeason(e.target.value)}
                   className="custom-input"
-                  style={{ padding: '0.35rem', fontSize: '0.8rem' }}
                 />
               </div>
-              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{t('manualOverride.episodeLabel')}</label>
+              <div className="form-field">
+                <label className="form-label" htmlFor="override-episode">{t('manualOverride.episodeLabel')}</label>
                 <input
+                  id="override-episode"
                   type="number"
                   placeholder={t('manualOverride.episodePlaceholder')}
                   value={overrideEpisode}
                   onChange={e => setOverrideEpisode(e.target.value)}
                   className="custom-input"
-                  style={{ padding: '0.35rem', fontSize: '0.8rem' }}
                 />
               </div>
             </div>
@@ -414,22 +390,19 @@ export function ManualOverrideDialog({
 
           {/* Bulk candidate list for TV shows */}
           {overrideMediaType === 'tvshow' && selectedResult && candidates.length > 0 && (
-            <div style={{ backgroundColor: 'var(--bg-app)', padding: '0.75rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-color)', marginBottom: '1rem', display: 'flex', flexDirection: 'column', gap: '0.4rem', maxHeight: '160px', overflowY: 'auto' }}>
-              <label style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{t('manualOverride.candidatesTitle')}</label>
+            <div className="dialog-summary override-candidates">
+              <span className="form-label">{t('manualOverride.candidatesTitle')}</span>
               {candidates.map(candidate => (
-                <label
-                  key={candidate.item.id}
-                  style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.8rem', color: 'var(--text-secondary)', cursor: 'pointer' }}
-                >
+                <label key={candidate.item.id} className="override-candidate">
                   <input
                     type="checkbox"
                     checked={candidate.checked}
                     onChange={() => toggleCandidate(candidate.item.id)}
                     aria-label={t('manualOverride.candidateCheckboxLabel', { title: candidate.item.tvg_name })}
                   />
-                  <span style={{ fontFamily: 'monospace' }}>{candidate.item.tvg_name}</span>
+                  <span className="mono">{candidate.item.tvg_name}</span>
                   {candidate.preview && (
-                    <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
+                    <span className="override-candidate-preview">
                       {t(
                         candidate.preview.source === 'current'
                           ? 'manualOverride.candidatePreviewCurrent'
@@ -444,10 +417,10 @@ export function ManualOverrideDialog({
           )}
 
           {overrideError && (
-            <div style={{ padding: '0.5rem 0.75rem', backgroundColor: 'var(--status-failed-bg)', color: 'var(--status-failed-text)', borderRadius: 'var(--radius-sm)', fontSize: '0.8rem', fontWeight: 600, marginBottom: '1rem', border: '1px solid var(--status-failed-border)' }}>
-              ⚠️ {overrideError}
+            <div className="dialog-error" role="alert">
+              {overrideError}
               {batchFailures.length > 0 && (
-                <ul style={{ margin: '0.35rem 0 0', paddingLeft: '1.25rem', fontWeight: 500 }}>
+                <ul className="dialog-error-list">
                   {batchFailures.map(failure => (
                     <li key={failure.title}>{failure.title}: {failure.error}</li>
                   ))}
@@ -457,21 +430,11 @@ export function ManualOverrideDialog({
           )}
 
           {/* Actions */}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: 'auto', paddingTop: '0.5rem' }}>
-            <button
-              disabled={isSubmittingOverride}
-              onClick={() => { onOpenChange(false); }}
-              className="btn-secondary"
-              style={{ padding: '0.5rem 1rem' }}
-            >
+          <div className="dialog-actions">
+            <button disabled={isSubmittingOverride} onClick={() => { onOpenChange(false); }} className="btn-secondary">
               {t('cancel')}
             </button>
-            <button
-              disabled={isSubmittingOverride || !selectedResult}
-              onClick={handleForceOverride}
-              className="btn-primary"
-              style={{ padding: '0.5rem 1.25rem' }}
-            >
+            <button disabled={isSubmittingOverride || !selectedResult} onClick={handleForceOverride} className="btn-primary">
               {batchProgress
                 ? t('manualOverride.batchProgress', { current: batchProgress.current, total: batchProgress.total })
                 : isSubmittingOverride

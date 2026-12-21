@@ -1,0 +1,373 @@
+/* Downloads: queue rows, progress bars and the detail drawer. The poster slab,
+   chevron, filter chips, hero and error block are shared with Arr-Suite (arr.css). */
+
+.dl-list {
+  container-type: inline-size;
+  overflow: hidden;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+}
+
+.dl-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.dl-row {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr) 9.5rem 15rem 1rem;
+  column-gap: 1rem;
+  align-items: center;
+  width: 100%;
+  min-height: 4.5rem;
+  padding: 0 1.1rem 0 0;
+  text-align: left;
+  color: var(--text-main);
+  border-top: 1px solid var(--border-color);
+}
+
+.dl-list li:first-child .dl-row {
+  border-top: 0;
+}
+
+button.dl-row {
+  cursor: pointer;
+}
+
+button.dl-row:hover {
+  background: var(--accent-tint);
+}
+
+button.dl-row:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.dl-row--header {
+  min-height: 0;
+  padding-block: 0.7rem;
+  border-top: 0;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.dl-list .arr-poster {
+  min-height: 4.5rem;
+}
+
+.dl-title {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  padding-block: 0.75rem;
+}
+
+.dl-title-main {
+  display: flex;
+  align-items: baseline;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.dl-title-main b {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dl-title-main small {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.dl-meta {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.dl-cells {
+  display: contents;
+}
+
+.dl-cell {
+  min-width: 0;
+}
+
+.dl-cell .badge {
+  text-transform: none;
+}
+
+.dl-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.dl-progress-text {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.dl-bar {
+  display: block;
+  height: 0.4rem;
+  overflow: hidden;
+  background: var(--border-color);
+  border-radius: 9999px;
+}
+
+.dl-bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent-button);
+  transition: width 0.4s ease;
+}
+
+.dl-bar.is-done i {
+  background: var(--badge-ok-bg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dl-bar i { transition: none; }
+}
+
+.dl-hidden-cancelled {
+  margin-top: 0.75rem;
+  font-size: 0.8rem;
+  border-style: dashed;
+}
+
+/* Narrow list: the poster spans two lines, status and progress wrap under the title. */
+@container (max-width: 43.75rem) {
+  .dl-row {
+    grid-template-columns: 3.25rem minmax(0, 1fr) 1rem;
+    column-gap: 0.9rem;
+    padding-right: 0.9rem;
+  }
+
+  .dl-row--header {
+    display: none;
+  }
+
+  .dl-list .arr-poster {
+    grid-row: 1 / 3;
+  }
+
+  .dl-title {
+    padding-bottom: 0.25rem;
+  }
+
+  .dl-title-main b {
+    white-space: normal;
+  }
+
+  .dl-row .arr-chevron {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .dl-cells {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem 0.75rem;
+    grid-column: 2 / 4;
+    grid-row: 2;
+    padding-bottom: 0.75rem;
+  }
+
+  .dl-cell--progress {
+    flex: 1 1 100%;
+  }
+}
+
+/* ---------- Detail drawer ---------- */
+
+.dl-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.dl-drawer-title {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.dl-drawer-close {
+  padding: 0.25rem 0.7rem;
+  font-size: 0.8rem;
+}
+
+.dl-drawer-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding-bottom: 1rem;
+}
+
+.dl-hero-meta {
+  display: flex;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.dl-hero-meta > * + *::before {
+  content: '·';
+  margin-right: 0.5rem;
+}
+
+.dl-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.dl-path {
+  padding: 0.65rem 0.8rem;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  line-height: 1.45;
+  background: var(--bg-app);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.dl-path-folder {
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.dl-path-file {
+  padding-left: 1rem;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.dl-path-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.dl-path-line {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.dl-path-line.is-muted {
+  color: var(--text-muted);
+}
+
+.dl-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem 1rem;
+  margin: 0;
+}
+
+.dl-facts dt {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.dl-facts dd {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-main);
+  overflow-wrap: anywhere;
+}
+
+.dl-chips,
+.dl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.dl-chips .badge {
+  text-transform: none;
+}
+
+/* The shared hero fills a wrapping row in Arr-Suite; here it sits in a column. */
+.dl-drawer-body .arr-hero {
+  flex: none;
+}
+
+/* ---------- Playlist item drawer (shares the Downloads drawer shell) ---------- */
+
+.occ-type {
+  text-transform: capitalize;
+}
+
+.occ-tmdb {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.occ-poster {
+  flex: none;
+  width: 5rem;
+  height: auto;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+}
+
+.occ-facts {
+  flex: 1;
+  min-width: 0;
+}
+
+.occ-overview {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.occ-link {
+  text-decoration: none;
+}
+
+.occ-chip {
+  align-self: flex-start;
+  text-transform: none;
+}
+
+.occ-empty {
+  padding: 1rem;
+  font-size: 0.85rem;
+  border: 1px dashed var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.occ-muted {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.occ-url {
+  max-height: 5rem;
+}
+
+.occ-back {
+  margin-bottom: 1rem;
+}

@@ -1,0 +1,214 @@
+/* Processing history: status-first rows. List shell, chips, filter bar and state
+   messages are shared (arr.css, index.css); the dialog summary lives here too. */
+
+.log-list {
+  container-type: inline-size;
+  overflow: hidden;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+}
+
+.log-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.log-row {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr) 17rem 6rem 1rem;
+  column-gap: 1rem;
+  align-items: center;
+  width: 100%;
+  min-height: 4.5rem;
+  padding: 0.5rem 1.1rem;
+  text-align: left;
+  color: var(--text-main);
+  border-top: 1px solid var(--border-color);
+}
+
+.log-list li:first-child .log-row {
+  border-top: 0;
+}
+
+button.log-row {
+  cursor: pointer;
+}
+
+button.log-row:hover {
+  background: var(--accent-tint);
+}
+
+button.log-row:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.log-row--header {
+  min-height: 0;
+  padding-block: 0.7rem;
+  border-top: 0;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.log-items-head {
+  text-align: right;
+}
+
+.log-status .badge,
+.run-summary .badge {
+  text-transform: none;
+}
+
+.log-run {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.log-run b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.log-when {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.log-outcome {
+  min-width: 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.log-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.1rem 0.9rem;
+}
+
+.log-counts b {
+  color: var(--text-main);
+}
+
+.log-error {
+  display: block;
+  overflow: hidden;
+  color: var(--status-failed-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.log-items {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.log-items b {
+  font-size: 1rem;
+  color: var(--text-main);
+}
+
+@container (max-width: 43.75rem) {
+  .log-row {
+    grid-template-columns: minmax(0, 1fr) auto 1rem;
+    column-gap: 0.75rem;
+    padding: 0.8rem 0.9rem;
+  }
+
+  .log-row--header,
+  .log-items {
+    display: none;
+  }
+
+  .log-run {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .log-status {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .log-row .arr-chevron {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
+  .log-outcome {
+    grid-column: 1 / 4;
+    grid-row: 2;
+    padding-top: 0.5rem;
+  }
+
+  /* On a narrow row the error wraps rather than being cut off. */
+  .log-error {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* ---------- Run items dialog ---------- */
+
+.run-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: min(57.5rem, 92vw);
+  max-width: none;
+}
+
+.run-dialog-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.run-dialog-title {
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.run-dialog-desc {
+  margin-top: 0.15rem;
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.run-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: 0.75rem 1.1rem;
+  margin: 0;
+  padding: 0.9rem 1rem;
+  background: var(--bg-app);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.run-summary dt {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.run-summary dd {
+  margin: 0.15rem 0 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-main);
+}

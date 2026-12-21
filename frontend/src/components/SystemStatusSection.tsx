@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSystemStatus } from '../hooks/useSystemStatus';
+import { SettingsPanel, SettingsRow } from './SettingsRow';
 import { ServiceStatus, ServiceStatusState, DiskUsageEntry } from '../types';
 
 interface SystemStatusSectionProps {
@@ -23,15 +24,13 @@ function formatBytes(bytes: number): string {
 
 function ServiceRow({ label, status, t }: { label: string; status: ServiceStatus; t: (key: string) => string }) {
   return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.6rem 0', borderBottom: '1px solid var(--border-color)' }}>
-      <span style={{ fontWeight: 600 }}>{label}</span>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+    <div className="settings-row">
+      <div className="settings-row-label"><span className="settings-row-title"><span>{label}</span></span></div>
+      <div className="settings-row-control">
         {status.status === 'ko' && status.reason && (
-          <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
-            {t(`systemStatus.reasons.${status.reason}`)}
-          </span>
+          <small className="settings-row-hint">{t(`systemStatus.reasons.${status.reason}`)}</small>
         )}
-        <span className={`badge ${BADGE_CLASS[status.status]}`}>{t(`systemStatus.states.${status.status}`)}</span>
+        <span className={`badge badge--dot ${BADGE_CLASS[status.status]}`}>{t(`systemStatus.states.${status.status}`)}</span>
       </div>
     </div>
   );
@@ -39,18 +38,18 @@ function ServiceRow({ label, status, t }: { label: string; status: ServiceStatus
 
 function DiskUsageRow({ entry, t }: { entry: DiskUsageEntry; t: (key: string) => string }) {
   return (
-    <div style={{ padding: '0.6rem 0', borderBottom: '1px solid var(--border-color)', fontSize: '0.85rem' }}>
-      <div className="settings-value-wrap" style={{ fontWeight: 600 }}>{entry.paths.join(', ')}</div>
-      {entry.unavailable || entry.total == null || entry.available == null ? (
-        <div style={{ color: 'var(--status-failed-text)' }}>
-          {t(`systemStatus.reasons.${entry.reason || 'unavailable'}`)}
-        </div>
-      ) : (
-        <div style={{ color: 'var(--text-secondary)' }}>
-          {t('systemStatus.disk.used')}: {formatBytes(entry.total - entry.available)} / {formatBytes(entry.total)}
-          {' '}({formatBytes(entry.available)} {t('systemStatus.disk.available')})
-        </div>
-      )}
+    <div className="settings-row">
+      <div className="settings-row-label">
+        <span className="settings-row-title settings-value-wrap"><span>{entry.paths.join(', ')}</span></span>
+        {entry.unavailable || entry.total == null || entry.available == null ? (
+          <small className="settings-row-hint is-error">{t(`systemStatus.reasons.${entry.reason || 'unavailable'}`)}</small>
+        ) : (
+          <small className="settings-row-hint tabular">
+            {t('systemStatus.disk.used')}: {formatBytes(entry.total - entry.available)} / {formatBytes(entry.total)}
+            {' '}({formatBytes(entry.available)} {t('systemStatus.disk.available')})
+          </small>
+        )}
+      </div>
     </div>
   );
 }
@@ -71,51 +70,38 @@ export function SystemStatusSection({ isExpanded }: SystemStatusSectionProps) {
   if (!isExpanded) return null;
 
   return (
-    <div style={{ paddingTop: '0.75rem' }}>
-      {loading && (
-        <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem' }}>{t('systemStatus.loading')}</p>
-      )}
+    <div className="settings-stack">
+      {loading && <div className="arr-state">{t('systemStatus.loading')}</div>}
 
-      {error && !loading && (
-        <div style={{ padding: '0.75rem 1rem', backgroundColor: 'var(--status-failed-bg)', color: 'var(--status-failed-text)', borderRadius: 'var(--radius-sm)', fontSize: '0.85rem', fontWeight: 600, marginBottom: '1rem', border: '1px solid var(--status-failed-border)' }}>
-          ⚠️ {t('systemStatus.error')}
-        </div>
-      )}
+      {error && !loading && <div className="arr-panel-error" role="alert">{t('systemStatus.error')}</div>}
 
       {status && !loading && (
-        <div className="settings-cards-grid">
-          <div className="settings-group-card settings-group-card--compact">
-            <h4 className="settings-group-card-title">{t('systemStatus.health.title')}</h4>
+        <>
+          <SettingsPanel title={t('systemStatus.health.title')}>
             <ServiceRow label={t('systemStatus.rows.database')} status={status.database} t={t} />
             <ServiceRow label={t('systemStatus.rows.radarr')} status={status.radarr} t={t} />
             <ServiceRow label={t('systemStatus.rows.sonarr')} status={status.sonarr} t={t} />
             <ServiceRow label={t('systemStatus.rows.tmdb')} status={status.tmdb} t={t} />
-          </div>
+          </SettingsPanel>
 
-          <div className="settings-group-card settings-group-card--compact">
-            <h4 className="settings-group-card-title">{t('systemStatus.disk.title')}</h4>
+          <SettingsPanel title={t('systemStatus.disk.title')}>
             {status.disk.length === 0 ? (
-              <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>{t('systemStatus.disk.empty')}</p>
+              <div className="arr-state">{t('systemStatus.disk.empty')}</div>
             ) : (
               status.disk.map((entry, i) => <DiskUsageRow key={i} entry={entry} t={t} />)
             )}
-          </div>
+          </SettingsPanel>
 
-          <div className="settings-group-card settings-group-card--compact">
-            <h4 className="settings-group-card-title">{t('systemStatus.build.title')}</h4>
-            <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-              <div>{t('systemStatus.build.version')}: {status.version}</div>
-              <div>{t('systemStatus.build.commit')}: {status.commit}</div>
-              <div>{t('systemStatus.build.date')}: {status.date}</div>
-            </div>
-          </div>
-        </div>
+          <SettingsPanel title={t('systemStatus.build.title')}>
+            <SettingsRow label={t('systemStatus.build.version')}><span className="tabular">{status.version}</span></SettingsRow>
+            <SettingsRow label={t('systemStatus.build.commit')}><span className="tabular">{status.commit}</span></SettingsRow>
+            <SettingsRow label={t('systemStatus.build.date')}><span className="tabular">{status.date}</span></SettingsRow>
+          </SettingsPanel>
+        </>
       )}
 
-      <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '1rem' }}>
-        <button onClick={fetchStatus} disabled={loading} className="btn-secondary" style={{ padding: '0.5rem 1rem' }}>
-          {t('systemStatus.refresh')}
-        </button>
+      <div className="settings-footer">
+        <button onClick={fetchStatus} disabled={loading} className="btn-secondary">{t('systemStatus.refresh')}</button>
       </div>
     </div>
   );

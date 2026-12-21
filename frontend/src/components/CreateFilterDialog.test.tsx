@@ -83,7 +83,7 @@ describe('CreateFilterDialog', () => {
     const { onSuccess } = renderDialog([]);
 
     fireEvent.change(screen.getByPlaceholderText('E.g.: French Movies Filter'), { target: { value: 'New Filter' } });
-    fireEvent.click(screen.getByText('✓ Save Filter'));
+    fireEvent.click(screen.getByText('Save Filter'));
 
     await waitFor(() => expect(api.createFilter).toHaveBeenCalled());
     expect(onSuccess).toHaveBeenCalled();
@@ -132,7 +132,7 @@ describe('CreateFilterDialog', () => {
 
       expect(screen.queryByText('Test: Group Title — in progress')).not.toBeInTheDocument();
       // The create dialog itself (its title) is still shown.
-      expect(screen.getByText('🔍 Configure a New Sorting Filter')).toBeInTheDocument();
+      expect(screen.getByText('Configure a New Sorting Filter')).toBeInTheDocument();
       expect(onSuccess).not.toHaveBeenCalled();
     });
   });

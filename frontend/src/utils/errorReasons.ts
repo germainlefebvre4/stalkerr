@@ -23,3 +23,15 @@ export function getErrorReasons(item: DownloadEnriched, t: TFunction): ErrorReas
   }
   return badges;
 }
+
+export function errorTitle(item: DownloadEnriched): string {
+  return item.content?.title || item.file_info?.file_name || item.file_info?.folder_name || item.url;
+}
+
+export function errorTypeLabel(item: DownloadEnriched, t: TFunction): string {
+  switch (item.content?.type) {
+    case 'movies': return t('type.movie');
+    case 'tvshows': return t('type.tvshow');
+    default: return t('type.other');
+  }
+}

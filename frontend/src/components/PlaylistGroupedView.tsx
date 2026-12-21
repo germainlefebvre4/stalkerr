@@ -1,11 +1,17 @@
+import { ChevronRight } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MediaGroupItem, PlaylistItem } from '../types';
 import { api } from '../services/api';
-import { getDateGroupLabel, getDateGroupStarts } from '../utils/date';
+import { formatClock, getDateGroupLabel, groupEntriesByDay } from '../utils/date';
+import { aggregateBadge, episodeLabel, groupKey, inkIndex, seasonRangeLabel, seriesBadgeLabel, stateBadge } from '../utils/playlistCards';
+import type { PlaylistDisplay } from '../hooks/usePlaylistDisplay';
 import { useIsMobile } from '../hooks/useMediaQuery';
 import { Pagination } from './Pagination';
-import { PlaylistItemsTable } from './PlaylistItemsTable';
+import { DayHeader } from './DayHeader';
+import { SeriesCard } from './SeriesCard';
+import { StatusBadge } from './StatusBadge';
+import { TitleCard } from './TitleCard';
 
 interface PlaylistGroupedViewProps {
   groups: MediaGroupItem[];
@@ -14,25 +20,16 @@ interface PlaylistGroupedViewProps {
   groupsPage: number;
   setGroupsPage: React.Dispatch<React.SetStateAction<number>>;
   groupsLimit: number;
+  display?: PlaylistDisplay;
   onOpenOverride: (item: PlaylistItem) => void;
   onResetPipeline: (id: number, contentType: string) => void;
   onRowClick?: (item: PlaylistItem) => void;
+  /** Album: a series card was activated; `trigger` is the element to refocus on close. */
+  onOpenSeries?: (group: MediaGroupItem, title: string, trigger: HTMLElement) => void;
+  selectedSeriesKey?: string | null;
 }
 
-const EXPANDED_LIMIT = 10;
-
-function groupKey(group: MediaGroupItem): string {
-  if (group.type === 'movie') return `movie:${group.movie_id}`;
-  if (group.type === 'tvshow') return `tvshow:${group.tmdb_id}`;
-  return group.type;
-}
-
-function seasonLabel(group: MediaGroupItem): string | null {
-  if (group.season_start == null || group.season_end == null) return null;
-  const start = `S${String(group.season_start).padStart(2, '0')}`;
-  if (group.season_start === group.season_end) return start;
-  return `${start}-S${String(group.season_end).padStart(2, '0')}`;
-}
+const EXPANDED_LIMIT = 25;
 
 export function PlaylistGroupedView({
   groups,
@@ -41,9 +38,12 @@ export function PlaylistGroupedView({
   groupsPage,
   setGroupsPage,
   groupsLimit,
+  display = 'list',
   onOpenOverride,
   onResetPipeline,
   onRowClick,
+  onOpenSeries,
+  selectedSeriesKey,
 }: PlaylistGroupedViewProps) {
   const { t, i18n } = useTranslation('playlist');
   const isMobile = useIsMobile();
@@ -58,11 +58,9 @@ export function PlaylistGroupedView({
 
   useEffect(() => {
     if (!expandedGroup) return;
-    // Re-fetches on page change; re-fetching on group identity change (not the
-    // group object reference, which can churn on every parent refetch) is
-    // handled by keying off expandedKey. Deferred a tick (rather than calling
-    // setExpandedLoading directly in the effect body) to avoid synchronous
-    // cascading renders from an effect.
+    // Re-fetches on group identity/page change (keyed on expandedKey, not the
+    // group object, which churns on every parent refetch). Deferred a tick to
+    // avoid synchronous cascading renders from an effect.
     void Promise.resolve().then(() => {
       setExpandedLoading(true);
       return api.getGroupItems(expandedGroup, expandedPage, EXPANDED_LIMIT)
@@ -92,124 +90,252 @@ export function PlaylistGroupedView({
     return group.title || '';
   };
 
-  const dateGroupStarts = getDateGroupStarts(groups, g => g.latest_activity);
+  const dayGroups = groupEntriesByDay(groups, g => g.latest_activity);
+  const dayLabel = (date: Date) => getDateGroupLabel(date, t, i18n.language);
 
-  const renderExpandedSection = () => (
-    <div style={{ padding: '1rem', backgroundColor: 'var(--bg-app)', borderTop: '1px solid var(--border-color)', borderBottom: '1px solid var(--border-color)' }}>
-      <PlaylistItemsTable
-        items={expandedItems}
-        loading={expandedLoading}
-        showDateGroups={false}
-        onOpenOverride={onOpenOverride}
-        onResetPipeline={onResetPipeline}
-        onRowClick={onRowClick}
-      />
-      <Pagination
-        total={expandedTotal}
-        page={expandedPage}
-        setPage={setExpandedPage}
-        limit={EXPANDED_LIMIT}
-      />
-    </div>
+  const openMovie = (group: MediaGroupItem) => {
+    api.getGroupItems(group, 1, 1)
+      .then(data => { if (data.data?.[0]) onRowClick?.(data.data[0]); })
+      .catch(() => {});
+  };
+
+  const placeholder = groupsLoading
+    ? t('grouped.table.loading')
+    : groups.length === 0 ? t('grouped.table.empty') : null;
+
+  const pagination = (
+    <Pagination total={groupsTotal} page={groupsPage} setPage={setGroupsPage} limit={groupsLimit} />
   );
+
+  const meta = (group: MediaGroupItem): string => {
+    const season = seasonRangeLabel(group.season_start, group.season_end);
+    return group.type === 'movie'
+      ? String(group.year ?? '')
+      : [t('cards.episodes', { count: group.item_count ?? 0 }), season].filter(Boolean).join(' · ');
+  };
+
+  if (display === 'album') {
+    if (placeholder) return <div className="mobile-list-empty">{placeholder}</div>;
+    return (
+      <div>
+        {dayGroups.map((day, index) => (
+          <React.Fragment key={index}>
+            <DayHeader label={dayLabel(day.date)} count={day.entries.length} />
+            <div className="album-grid">
+              {day.entries.map(group => {
+                const key = groupKey(group);
+                const title = titleFor(group);
+                if (group.type === 'movie') {
+                  return (
+                    <TitleCard
+                      key={key}
+                      model={{
+                        key,
+                        title,
+                        meta: String(group.year ?? ''),
+                        timestamp: group.latest_activity,
+                        state: aggregateBadge(group.state_counts).state,
+                      }}
+                      onOpen={() => openMovie(group)}
+                    />
+                  );
+                }
+                return (
+                  <SeriesCard
+                    key={key}
+                    group={group}
+                    title={title}
+                    selected={selectedSeriesKey === key}
+                    onOpen={() => onOpenSeries?.(group, title, document.activeElement as HTMLElement)}
+                  />
+                );
+              })}
+            </div>
+          </React.Fragment>
+        ))}
+        {pagination}
+      </div>
+    );
+  }
+
+  const renderEpisodes = (asRows: boolean) => {
+    if (expandedLoading) {
+      return asRows
+        ? <tr><td colSpan={4} className="control-hint table-note table-note--tight">{t('table.loading')}</td></tr>
+        : <div className="mobile-list-empty">{t('table.loading')}</div>;
+    }
+    return expandedItems.map(item => {
+      const label = episodeLabel(item) ?? item.tvg_name;
+      const info = stateBadge(item.state);
+      const badge = <StatusBadge kind={info.kind} label={t(`cards.badge.${info.labelKey}`)} />;
+      return asRows ? (
+        <tr key={item.id} className="episode-row clickable-row" onClick={() => onRowClick?.(item)}>
+          <td className="tabular">{episodeLabel(item) ?? item.tvg_name}</td>
+          <td colSpan={2} className="cell-muted">{episodeLabel(item) ? item.tvg_name : ''}</td>
+          <td>
+            <div className="row-inline row-inline--end">
+              {badge}
+              <button
+                type="button"
+                className="btn-primary"
+                title={t('table.actions.correctTitle')}
+                onClick={e => { e.stopPropagation(); onOpenOverride(item); }}
+              >
+                {item.override_by ? t('table.actions.correct') : t('table.actions.associate')}
+              </button>
+              <button
+                type="button"
+                className="btn-secondary"
+                title={t('table.actions.resetTitle')}
+                onClick={e => { e.stopPropagation(); onResetPipeline(item.id, item.content_type); }}
+              >
+                {t('table.actions.reset')}
+              </button>
+            </div>
+          </td>
+        </tr>
+      ) : (
+        <div key={item.id} className="mobile-list-card clickable-row" onClick={() => onRowClick?.(item)}>
+          <div className="mobile-list-card-main">
+            <span className="mobile-list-card-title tabular">{label}</span>
+            <span className="mobile-list-card-subtitle">{formatClock(item.created_at, i18n.language)}</span>
+          </div>
+          {badge}
+        </div>
+      );
+    });
+  };
+
+  const expandedPagination = expandedTotal > EXPANDED_LIMIT && (
+    <Pagination total={expandedTotal} page={expandedPage} setPage={setExpandedPage} limit={EXPANDED_LIMIT} />
+  );
+
+  const rowKeyDown = (event: React.KeyboardEvent, group: MediaGroupItem) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      toggleExpand(group);
+    }
+  };
 
   if (isMobile) {
     return (
       <div>
-        {groupsLoading ? (
-          <div className="mobile-list-empty">{t('grouped.table.loading')}</div>
-        ) : groups.length === 0 ? (
-          <div className="mobile-list-empty">{t('grouped.table.empty')}</div>
+        {placeholder ? (
+          <div className="mobile-list-empty">{placeholder}</div>
         ) : (
-          groups.map((group, index) => {
-            const key = groupKey(group);
-            const isExpanded = expandedKey === key;
-            const season = seasonLabel(group);
-            return (
-              <React.Fragment key={key}>
-                {dateGroupStarts[index] && (
-                  <div className="date-group-header">
-                    {getDateGroupLabel(new Date(group.latest_activity), t, i18n.language)}
-                  </div>
-                )}
-                <div className="mobile-list-card" onClick={() => toggleExpand(group)}>
-                  <div className="mobile-list-card-main">
-                    <span className="mobile-list-card-title">{titleFor(group)}</span>
-                    <span className="mobile-list-card-subtitle">
-                      {group.year ?? ''}{season ? ` · ${season}` : ''}
-                    </span>
-                  </div>
-                  <span style={{ transform: isExpanded ? 'rotate(90deg)' : 'none', display: 'inline-block' }}>▸</span>
-                </div>
-                {isExpanded && renderExpandedSection()}
-              </React.Fragment>
-            );
-          })
+          dayGroups.map((day, index) => (
+            <React.Fragment key={index}>
+              <DayHeader label={dayLabel(day.date)} count={day.entries.length} />
+              {day.entries.map(group => {
+                const key = groupKey(group);
+                const isExpanded = expandedKey === key;
+                return (
+                  <React.Fragment key={key}>
+                    <div
+                      className="mobile-list-card"
+                      role="button"
+                      tabIndex={0}
+                      aria-expanded={isExpanded}
+                      onClick={() => toggleExpand(group)}
+                      onKeyDown={e => rowKeyDown(e, group)}
+                    >
+                      <div className="mobile-list-card-main">
+                        <span className="mobile-list-card-title">{titleFor(group)}</span>
+                        <span className="mobile-list-card-subtitle tabular">{meta(group)}</span>
+                      </div>
+                      <ChevronRight size={14} className={`row-chevron${isExpanded ? ' is-open' : ''}`} aria-hidden="true" />
+                    </div>
+                    {isExpanded && (
+                      <div>
+                        {renderEpisodes(false)}
+                        {expandedPagination}
+                      </div>
+                    )}
+                  </React.Fragment>
+                );
+              })}
+            </React.Fragment>
+          ))
         )}
-        <Pagination total={groupsTotal} page={groupsPage} setPage={setGroupsPage} limit={groupsLimit} />
+        {pagination}
       </div>
     );
   }
 
   return (
     <div>
-      <div className="table-flush" style={{ overflowX: 'auto', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
+      <div className="table-flush table-frame">
         <table className="custom-table">
           <thead>
             <tr>
               <th>{t('grouped.table.headers.title')}</th>
-              <th>{t('grouped.table.headers.year')}</th>
-              <th>{t('grouped.table.headers.season')}</th>
+              <th>{t('grouped.table.headers.episodes')}</th>
+              <th>{t('grouped.table.headers.state')}</th>
+              <th className="cell-end">{t('grouped.table.headers.latest')}</th>
             </tr>
           </thead>
           <tbody>
-            {groupsLoading ? (
+            {placeholder ? (
               <tr>
-                <td colSpan={3} style={{ padding: '4rem', textAlign: 'center', color: 'var(--text-secondary)' }}>
-                  <span style={{ fontWeight: 600 }}>{t('grouped.table.loading')}</span>
+                <td colSpan={4} className="table-note">
+                  <span>{placeholder}</span>
                 </td>
               </tr>
-            ) : groups.length === 0 ? (
-              <tr>
-                <td colSpan={3} style={{ padding: '4rem', textAlign: 'center', color: 'var(--text-secondary)' }}>{t('grouped.table.empty')}</td>
-              </tr>
             ) : (
-              groups.map((group, index) => {
-                const key = groupKey(group);
-                const isExpanded = expandedKey === key;
-                const season = seasonLabel(group);
-                return (
-                  <React.Fragment key={key}>
-                    {dateGroupStarts[index] && (
-                      <tr>
-                        <td colSpan={3} className="date-group-header">
-                          {getDateGroupLabel(new Date(group.latest_activity), t, i18n.language)}
-                        </td>
-                      </tr>
-                    )}
-                    <tr className="clickable-row" onClick={() => toggleExpand(group)}>
-                      <td style={{ fontWeight: 600, color: 'var(--primary-slate)' }}>
-                        <span style={{ marginRight: '0.5rem', display: 'inline-block', transform: isExpanded ? 'rotate(90deg)' : 'none' }}>▸</span>
-                        {titleFor(group)}
-                      </td>
-                      <td style={{ color: 'var(--text-secondary)' }}>{group.year ?? '—'}</td>
-                      <td style={{ color: 'var(--text-secondary)' }}>{season ?? '—'}</td>
-                    </tr>
-                    {isExpanded && (
-                      <tr>
-                        <td colSpan={3} style={{ padding: 0 }}>
-                          {renderExpandedSection()}
-                        </td>
-                      </tr>
-                    )}
-                  </React.Fragment>
-                );
-              })
+              dayGroups.map((day, index) => (
+                <React.Fragment key={index}>
+                  <tr>
+                    <td colSpan={4} className="date-group-header">
+                      <DayHeader label={dayLabel(day.date)} count={day.entries.length} />
+                    </td>
+                  </tr>
+                  {day.entries.map(group => {
+                    const key = groupKey(group);
+                    const isExpanded = expandedKey === key;
+                    const title = titleFor(group);
+                    const isMovie = group.type === 'movie';
+                    const aggregate = aggregateBadge(group.state_counts);
+                    const badge = isMovie
+                      ? { kind: aggregate.kind, label: t(`cards.badge.${aggregate.labelKey}`) }
+                      : seriesBadgeLabel(t, group);
+                    return (
+                      <React.Fragment key={key}>
+                        <tr
+                          className="clickable-row"
+                          tabIndex={0}
+                          aria-expanded={isExpanded}
+                          aria-label={t('list.expand', { title })}
+                          onClick={() => toggleExpand(group)}
+                          onKeyDown={e => rowKeyDown(e, group)}
+                        >
+                          <td>
+                            <span className="row-name">
+                              <ChevronRight size={14} className="row-chevron" aria-hidden="true" />
+                              <span className={`row-swatch${isMovie ? '' : ' is-stacked'}`} data-ink={inkIndex(title)} aria-hidden="true" />
+                              <span className="row-title">{title}</span>
+                              {group.year != null && <span className="control-hint tabular">({group.year})</span>}
+                            </span>
+                          </td>
+                          <td className="tabular cell-muted">{isMovie ? '—' : meta(group) || '—'}</td>
+                          <td><StatusBadge kind={badge.kind} label={badge.label} /></td>
+                          <td className="tabular cell-muted cell-end">
+                            {formatClock(group.latest_activity, i18n.language)}
+                          </td>
+                        </tr>
+                        {isExpanded && renderEpisodes(true)}
+                        {isExpanded && expandedPagination && (
+                          <tr><td colSpan={4}>{expandedPagination}</td></tr>
+                        )}
+                      </React.Fragment>
+                    );
+                  })}
+                </React.Fragment>
+              ))
             )}
           </tbody>
         </table>
       </div>
-      <Pagination total={groupsTotal} page={groupsPage} setPage={setGroupsPage} limit={groupsLimit} />
+      {pagination}
     </div>
   );
 }

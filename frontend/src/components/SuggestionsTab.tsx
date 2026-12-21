@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import * as Tabs from '@radix-ui/react-tabs';
+import { ArrowLeft, EyeOff, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { SuggestionEntry, SuggestionMode, SuggestionType } from '../types';
 import { suggestionKey, useSuggestions } from '../hooks/useSuggestions';
+import { ChipGroup, type ChipOption } from './ChipGroup';
 import { DismissedSuggestionsView } from './DismissedSuggestionsView';
 import { MediaOccurrenceDrawer } from './MediaOccurrenceDrawer';
 import { Pagination } from './Pagination';
@@ -81,125 +83,115 @@ function SuggestionsPanel() {
     .filter(service => service.types.includes(type) && library?.[service.key] === 'unavailable')
     .map(service => service.name);
 
-  const renderCard = (entry: SuggestionEntry) => (
+  // The list is a ranking in "Best" mode only: Discoveries is drawn afresh each week.
+  const rankOffset = (page - 1) * pageSize;
+  const renderCard = (entry: SuggestionEntry, rank?: number) => (
     <SuggestionCard
       key={suggestionKey(entry)}
       entry={entry}
+      rank={rank}
       onOpen={e => setSelectedEntry(e)}
       onDismiss={e => void dismiss(e)}
       dismissing={dismissing.has(suggestionKey(entry))}
     />
   );
 
+  const typeChips: ChipOption[] = TYPE_OPTIONS.map(option => ({ value: option, label: t(`typeSelector.${option}`) }));
+  const modeChips: ChipOption[] = MODE_OPTIONS.map(option => ({ value: option, label: t(`mode.${option}`) }));
+
   return (
     <>
-      <div className="suggestions-header">
+      <header className="arr-header">
         <div>
-          <h2 className="suggestions-heading">{t('heading')}</h2>
-          <p className="suggestions-subtitle">{t('subtitle')}</p>
+          <h2 className="arr-title">{showDismissed ? t('dismissed.heading') : t('heading')}</h2>
+          <p className="arr-subtitle">{showDismissed ? t('dismissed.subtitle') : t('subtitle')}</p>
         </div>
         <div className="suggestions-header-actions">
           {showDismissed ? (
             <button type="button" onClick={() => setShowDismissed(false)} className="btn-secondary suggestions-dismissed-toggle">
+              <ArrowLeft size={15} aria-hidden="true" />
               {t('dismissed.back')}
             </button>
           ) : (
-            <button type="button" onClick={() => setShowDismissed(true)} className="btn-secondary suggestions-dismissed-toggle">
-              {t('dismissed.open', { count: dismissedCount })}
-            </button>
+            <>
+              <button type="button" onClick={() => setShowDismissed(true)} className="btn-secondary suggestions-dismissed-toggle" aria-label={t('dismissed.openCount', { count: dismissedCount })}>
+                <EyeOff size={15} aria-hidden="true" />
+                {t('dismissed.open')}
+                <span className="suggestions-count tabular" aria-hidden="true">{dismissedCount}</span>
+              </button>
+              <button type="button" onClick={handleRefresh} className="btn-secondary arr-refresh suggestions-refresh">
+                <RefreshCw size={15} aria-hidden="true" />
+                {t('refresh')}
+              </button>
+            </>
           )}
-          <button type="button" onClick={handleRefresh} className="btn-secondary suggestions-refresh">{t('refresh')}</button>
         </div>
-      </div>
+      </header>
 
       {showDismissed ? (
         <DismissedSuggestionsView onRestored={reload} />
       ) : (
         <>
-          <div className="suggestions-type-selector segmented-tabs-list" role="group" aria-label={t('typeSelector.label')}>
-            {TYPE_OPTIONS.map(option => (
-              <button
-                key={option}
-                type="button"
-                className="segmented-tabs-trigger suggestions-type-option"
-                data-state={type === option ? 'active' : 'inactive'}
-                aria-pressed={type === option}
-                onClick={() => setType(option)}
-              >
-                {t(`typeSelector.${option}`)}
-              </button>
-            ))}
-          </div>
-
-          <div className="suggestions-mode-selector segmented-tabs-list" role="group" aria-label={t('mode.label')}>
-            {MODE_OPTIONS.map(option => (
-              <button
-                key={option}
-                type="button"
-                className="segmented-tabs-trigger suggestions-mode-option"
-                data-state={mode === option ? 'active' : 'inactive'}
-                aria-pressed={mode === option}
-                onClick={() => setMode(option)}
-              >
-                {t(`mode.${option}`)}
-              </button>
-            ))}
+          <div className="arr-filter-bar">
+            <div className="arr-filter-groups">
+              <ChipGroup caption={t('typeSelector.label')} id="suggestions-filter-type" options={typeChips} value={type} onChange={v => setType(v as SuggestionType)} />
+              <ChipGroup caption={t('mode.label')} id="suggestions-filter-mode" options={modeChips} value={mode} onChange={v => setMode(v as SuggestionMode)} />
+              {showFilters && (
+                <>
+                  <label className="filter-group suggestions-filter">
+                    <span className="filter-caption">{t('filters.genre')}</span>
+                    <select
+                      className="custom-select suggestions-filter-select"
+                      value={genre}
+                      onChange={e => setGenre(e.target.value)}
+                    >
+                      <option value="">{t('filters.allGenres')}</option>
+                      {genre !== '' && !genreListed && <option value={genre}>{genre}</option>}
+                      {genreOptions.map(g => (
+                        <option key={g.name} value={g.name}>
+                          {t('filters.genreOption', { name: g.name, count: formatNumber(g.count) })}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label className="filter-group suggestions-filter">
+                    <span className="filter-caption">{t('filters.decade')}</span>
+                    <select
+                      className="custom-select suggestions-filter-select"
+                      value={decade === null ? '' : String(decade)}
+                      onChange={e => setDecade(e.target.value === '' ? null : Number(e.target.value))}
+                    >
+                      <option value="">{t('filters.allDecades')}</option>
+                      {decade !== null && !decadeListed && <option value={String(decade)}>{decade}</option>}
+                      {decadeOptions.map(d => (
+                        <option key={d.decade} value={String(d.decade)}>
+                          {t('filters.decadeOption', { decade: d.decade, count: formatNumber(d.count) })}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {filtersActive && (
+                    <button type="button" className="btn-secondary suggestions-filters-clear" onClick={clearFilters}>
+                      {t('filters.clear')}
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
           </div>
 
           {mode === 'discoveries' && (
-            <p className="suggestions-rotation-notice" role="note">{t('mode.rotationNotice')}</p>
-          )}
-
-          {showFilters && (
-            <div className="suggestions-filters" role="group" aria-label={t('filters.label')}>
-              <label className="suggestions-filter">
-                <span className="suggestions-filter-label">{t('filters.genre')}</span>
-                <select
-                  className="custom-select suggestions-filter-select"
-                  value={genre}
-                  onChange={e => setGenre(e.target.value)}
-                >
-                  <option value="">{t('filters.allGenres')}</option>
-                  {genre !== '' && !genreListed && <option value={genre}>{genre}</option>}
-                  {genreOptions.map(g => (
-                    <option key={g.name} value={g.name}>
-                      {t('filters.genreOption', { name: g.name, count: formatNumber(g.count) })}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="suggestions-filter">
-                <span className="suggestions-filter-label">{t('filters.decade')}</span>
-                <select
-                  className="custom-select suggestions-filter-select"
-                  value={decade === null ? '' : String(decade)}
-                  onChange={e => setDecade(e.target.value === '' ? null : Number(e.target.value))}
-                >
-                  <option value="">{t('filters.allDecades')}</option>
-                  {decade !== null && !decadeListed && <option value={String(decade)}>{decade}</option>}
-                  {decadeOptions.map(d => (
-                    <option key={d.decade} value={String(d.decade)}>
-                      {t('filters.decadeOption', { decade: d.decade, count: formatNumber(d.count) })}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {filtersActive && (
-                <button type="button" className="btn-secondary suggestions-filters-clear" onClick={clearFilters}>
-                  {t('filters.clear')}
-                </button>
-              )}
-            </div>
+            <p className="suggestions-notice" role="note">{t('mode.rotationNotice')}</p>
           )}
 
           {showCoverageHint && coverage && (
-            <p className="suggestions-coverage-hint" role="status">
+            <p className="suggestions-notice" role="status">
               {t('coverage.hint', { scored: formatNumber(coverage.scored), eligible: formatNumber(coverage.eligible) })}
             </p>
           )}
 
           {unavailableServices.length > 0 && (
-            <p className="suggestions-library-notice" role="status">
+            <p className="suggestions-notice suggestions-notice--warning" role="status">
               {t('library.unavailable', {
                 count: unavailableServices.length,
                 services: new Intl.ListFormat(i18n.language, { style: 'long', type: 'conjunction' }).format(unavailableServices),
@@ -208,14 +200,14 @@ function SuggestionsPanel() {
           )}
 
           {dismissError && (
-            <p className="suggestions-state--error suggestions-dismiss-error" role="alert">
+            <p className="suggestions-notice suggestions-notice--error" role="alert">
               {t('states.dismissError')}{' '}
               <button type="button" className="suggestions-link-button" onClick={clearDismissError}>{t('states.close')}</button>
             </p>
           )}
 
           {error && (
-            <div className="suggestions-state suggestions-state--error" role="alert">
+            <div className="arr-state arr-state--error" role="alert">
               <p className="suggestions-state-title">{t('states.errorTitle')}</p>
               <p className="suggestions-state-body">{t('states.errorBody')}</p>
               <button type="button" className="btn-primary" onClick={reload}>{t('states.retry')}</button>
@@ -223,25 +215,25 @@ function SuggestionsPanel() {
           )}
 
           {showInitialLoading && (
-            <p className="suggestions-state" role="status">{t('states.loading')}</p>
+            <p className="arr-state" role="status">{t('states.loading')}</p>
           )}
 
           {scoresPending && (
-            <div className="suggestions-state">
+            <div className="arr-state">
               <p className="suggestions-state-title">{t('states.scoresPendingTitle')}</p>
               <p className="suggestions-state-body">{t('states.scoresPendingBody')}</p>
             </div>
           )}
 
           {emptyForType && (
-            <div className="suggestions-state">
+            <div className="arr-state">
               <p className="suggestions-state-title">{t('states.emptyTitle')}</p>
               <p className="suggestions-state-body">{t('states.emptyBody')}</p>
             </div>
           )}
 
           {emptyForFilters && (
-            <div className="suggestions-state">
+            <div className="arr-state">
               <p className="suggestions-state-title">{t('filters.emptyTitle')}</p>
               <p className="suggestions-state-body">{t('filters.emptyBody', { filters: filterSummary })}</p>
               <button type="button" className="btn-primary" onClick={clearFilters}>{t('filters.clear')}</button>
@@ -250,18 +242,24 @@ function SuggestionsPanel() {
 
           {zone.length > 0 && (
             <section className="suggestions-section suggestions-zone" aria-labelledby="suggestions-zone-heading">
-              <h3 id="suggestions-zone-heading" className="suggestions-section-heading">{t('recent.heading')}</h3>
+              <h3 id="suggestions-zone-heading" className="suggestions-section-heading">
+                {t('recent.heading')} <span className="suggestions-count tabular" aria-hidden="true">{zone.length}</span>
+              </h3>
               <p className="suggestions-section-subtitle">{t('recent.subtitle')}</p>
-              <div className="suggestions-grid">{zone.map(renderCard)}</div>
+              <div className="suggestions-grid">{zone.map(entry => renderCard(entry))}</div>
             </section>
           )}
 
           {list.length > 0 && (
             <section className="suggestions-section suggestions-list" aria-labelledby="suggestions-list-heading" aria-busy={loading}>
               <h3 id="suggestions-list-heading" className="suggestions-section-heading">
-                {mode === 'discoveries' ? t('list.discoveriesHeading') : t('list.heading')}
+                {mode === 'discoveries' ? t('list.discoveriesHeading') : t('list.heading')}{' '}
+                <span className="suggestions-count tabular" aria-hidden="true">{total}</span>
               </h3>
-              <div className="suggestions-grid">{list.map(renderCard)}</div>
+              <p className="suggestions-section-subtitle">{mode === 'discoveries' ? t('list.discoveriesSubtitle') : t('list.subtitle')}</p>
+              <div className="suggestions-grid">
+                {list.map((entry, index) => renderCard(entry, mode === 'best' ? rankOffset + index + 1 : undefined))}
+              </div>
               <Pagination total={total} page={page} setPage={setPage} limit={pageSize} />
             </section>
           )}
@@ -279,7 +277,7 @@ function SuggestionsPanel() {
 
 export function SuggestionsTab() {
   return (
-    <Tabs.Content value="suggestions" className="card tab-panel suggestions-tab">
+    <Tabs.Content value="suggestions" className="suggestions-page">
       <SuggestionsPanel />
     </Tabs.Content>
   );

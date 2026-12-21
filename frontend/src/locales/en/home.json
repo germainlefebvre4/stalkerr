@@ -21,23 +21,35 @@
     "moreGroupTitles": "+{{count}} more"
   },
   "catalog": {
-    "title": "Catalog Overview",
-    "totalItems": "Playlist items",
-    "movies": "Movies",
-    "tvShows": "TV shows",
-    "successRate": "Download success rate"
+    "title": "Catalog",
+    "open": "View playlist",
+    "totalItems": "playlist items",
+    "movies": "movies",
+    "tvShows": "TV shows"
   },
   "radarrSonarr": {
-    "title": "Radarr / Sonarr",
+    "title": "Arr-Suite",
     "radarrHeading": "Radarr",
     "sonarrHeading": "Sonarr",
     "loading": "Loading...",
     "monitored": "monitored",
-    "matched": "matched"
+    "covered": "covered",
+    "connected": "Connected",
+    "unavailable": "Unavailable"
   },
-  "downloadsErrors": {
-    "title": "Downloads & Errors",
-    "downloads": "Total downloads",
-    "errors": "Naming errors"
+  "heading": "Home",
+  "subtitle": "Where the playlist, processing runs and downloads stand.",
+  "open": "Open",
+  "downloads": {
+    "title": "Downloads",
+    "total": "total downloads",
+    "successRate": "success rate"
+  },
+  "errors": {
+    "title": "Naming errors",
+    "open": "Diagnose",
+    "description": "Files with an extension or year problem, and duplicates to resolve.",
+    "toFix": "To fix",
+    "none": "None"
   }
 }

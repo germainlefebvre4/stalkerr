@@ -73,69 +73,96 @@ describe('DownloadsSummaryList', () => {
     expect(onRowClick.mock.calls[0][0].id).toBe(42);
   });
 
-  it('renders mobile-list-card markup at a mobile viewport', () => {
+  it('renders the same rows at a narrow viewport, with no card or dot-only markup', () => {
     setMatchMedia(true);
     renderList([
       { ...baseDownload, content: { type: 'movies', title: 'Mobile Movie' } },
     ]);
 
-    expect(document.querySelector('.mobile-list-card')).toBeInTheDocument();
-    expect(screen.getByText(/Mobile Movie/)).toBeInTheDocument();
+    expect(document.querySelector('.mobile-list-card')).toBeNull();
+    expect(document.querySelector('.status-dot')).toBeNull();
+    expect(screen.getByText(/Mobile Movie/).closest('button')).toHaveClass('dl-row');
   });
 
-  it('fires onRowClick with the clicked item on mobile', () => {
+  it('fires onRowClick with the clicked item when the row is a button', () => {
     setMatchMedia(true);
     const item: DownloadEnriched = { ...baseDownload, id: 7, content: { type: 'movies', title: 'Mobile Movie' } };
     const { onRowClick } = renderList([item]);
 
-    fireEvent.click(screen.getByText(/Mobile Movie/));
+    fireEvent.click(screen.getByRole('button', { name: /Mobile Movie/ }));
 
     expect(onRowClick).toHaveBeenCalledWith(item);
   });
 
-  describe('status badge text', () => {
-    it('shows emoji + text on desktop for completed', () => {
-      setMatchMedia(false);
-      renderList([{ ...baseDownload, status: 'completed' }]);
+  it('shows the type and resolution under the title and the year next to it', () => {
+    renderList([
+      { ...baseDownload, content: { type: 'tvshows', title: 'Some Show', year: 2022 }, file_info: { extension: 'mkv', folder_name: 'f', file_name: 'x.mkv', has_year_in_path: true, year_mismatch: false, detected_resolution: '1080p', is_valid_format: true } },
+    ]);
 
-      expect(screen.getByText('✅ Completed')).toBeInTheDocument();
+    const row = screen.getByRole('button', { name: /Some Show/ });
+    expect(row.querySelector('.dl-title-main small')?.textContent).toBe('2022');
+    expect(row.querySelector('.dl-meta')?.textContent).toBe('TV show · 1080p');
+  });
+
+  it('gives each row a poster slab inked from its title', () => {
+    renderList([{ ...baseDownload, content: { type: 'movies', title: 'Ink Movie' } }]);
+
+    expect(screen.getByRole('button', { name: /Ink Movie/ }).querySelector('.arr-poster')).toHaveAttribute('data-ink');
+  });
+
+  it('shows size and a full green bar for a completed download', () => {
+    renderList([{ ...baseDownload, status: 'completed', file_size: 2 * 1024 * 1024 * 1024 }]);
+
+    expect(screen.getByText('2048 MB')).toBeInTheDocument();
+    expect(document.querySelector('.dl-bar.is-done')).toBeInTheDocument();
+  });
+
+  it('shows the attempt count for a failed download and a dash when there is nothing to show', () => {
+    renderList([
+      { ...baseDownload, id: 1, status: 'failed', retry_count: 3 },
+      { ...baseDownload, id: 2, status: 'pending', retry_count: 0, url: 'http://example.com/pending.mkv' },
+    ]);
+
+    expect(screen.getByText('3 attempts')).toBeInTheDocument();
+    expect(screen.getByText('—')).toBeInTheDocument();
+  });
+
+  describe('status chip text', () => {
+    const chips = () => Array.from(document.querySelectorAll('.dl-cell .badge')).map(el => el.textContent);
+
+    it('shows the plain word for each state, with the same text at any width', () => {
+      for (const matches of [false, true]) {
+        setMatchMedia(matches);
+        renderList([{ ...baseDownload, status: 'completed' }]);
+        expect(chips()).toEqual(['Completed']);
+        cleanup();
+      }
     });
 
-    it('shows emoji only on mobile for completed', () => {
-      setMatchMedia(true);
-      renderList([{ ...baseDownload, status: 'completed' }]);
-
-      expect(screen.getByText('✅')).toBeInTheDocument();
-      expect(screen.queryByText(/Completed/)).not.toBeInTheDocument();
-    });
-
-    it('shows emoji + text on desktop for a no-retry failed download', () => {
-      setMatchMedia(false);
+    it('shows Failed for a no-retry failure and appends the retry count otherwise', () => {
       renderList([{ ...baseDownload, status: 'failed', retry_count: 0 }]);
+      expect(chips()).toEqual(['Failed']);
+      cleanup();
 
-      expect(screen.getByText('❌ Failed')).toBeInTheDocument();
-    });
-
-    it('shows emoji only on mobile for a no-retry failed download', () => {
-      setMatchMedia(true);
-      renderList([{ ...baseDownload, status: 'failed', retry_count: 0 }]);
-
-      expect(screen.getByText('❌')).toBeInTheDocument();
-    });
-
-    it('shows emoji + text + retry count on desktop for a retried failed download', () => {
-      setMatchMedia(false);
       renderList([{ ...baseDownload, status: 'failed', retry_count: 3 }]);
-
-      expect(screen.getByText('❌ Failed (3×)')).toBeInTheDocument();
+      expect(chips()).toEqual(['Failed · 3×']);
     });
 
-    it('shows emoji + retry count (no text) on mobile for a retried failed download', () => {
-      setMatchMedia(true);
-      renderList([{ ...baseDownload, status: 'failed', retry_count: 3 }]);
+    it('maps each status to its chip colour', () => {
+      const cases: [DownloadEnriched['status'], string][] = [
+        ['completed', 'badge-success'], ['downloading', 'badge-progress'], ['failed', 'badge-failed'],
+        ['pending', 'badge-pending'], ['retrying', 'badge-pending'], ['cancelled', 'badge-neutral'],
+      ];
+      for (const [status, cls] of cases) {
+        renderList([{ ...baseDownload, status }]);
+        expect(document.querySelector('.dl-cell .badge')).toHaveClass(cls);
+        cleanup();
+      }
+    });
 
-      expect(screen.getByText('❌ (3×)')).toBeInTheDocument();
-      expect(screen.queryByText(/Failed/)).not.toBeInTheDocument();
+    it('contains no emoji', () => {
+      renderList([{ ...baseDownload, status: 'failed', retry_count: 2 }]);
+      expect(document.body.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
     });
   });
 });

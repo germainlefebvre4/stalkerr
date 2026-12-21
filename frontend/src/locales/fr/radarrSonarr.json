@@ -6,20 +6,25 @@
     "sonarr": "Sonarr"
   },
   "resume": {
-    "radarrHeading": "Films (Radarr)",
-    "sonarrHeading": "Séries (Sonarr)",
+    "radarrHeading": "Radarr",
+    "sonarrHeading": "Sonarr",
     "loading": "Chargement du résumé...",
     "monitored": "surveillés",
     "matched": "avec correspondance",
     "unmatched": "sans correspondance",
     "status": {
-      "success": "Succès",
-      "failed": "Échec"
-    }
+      "success": "Connecté",
+      "failed": "Indisponible"
+    },
+    "coverage": {
+      "radarr": "des films surveillés sont dans la playlist",
+      "sonarr": "des séries surveillées sont dans la playlist"
+    },
+    "viewUnmatched_one": "Voir celui sans correspondance",
+    "viewUnmatched_other": "Voir les {{count}} sans correspondance",
+    "viewList": "Voir la liste"
   },
   "films": {
-    "heading": "Films (Radarr)",
-    "subtitle": "Films actuellement surveillés par Radarr et leur statut de correspondance avec la playlist",
     "refresh": "Actualiser",
     "loading": "Chargement des films...",
     "empty": "Aucun film surveillé trouvé",
@@ -27,11 +32,9 @@
     "noResults": "Aucun film ne correspond à cette recherche",
     "table": {
       "title": "Titre",
-      "year": "Année",
       "suivi": "Suivi",
       "fichier": "Fichier",
-      "status": "Correspondance playlist",
-      "occurrences": "Occurrences"
+      "status": "Correspondance playlist"
     },
     "badge": {
       "matched": "Correspondance trouvée",
@@ -39,8 +42,6 @@
     }
   },
   "series": {
-    "heading": "Séries (Sonarr)",
-    "subtitle": "Séries actuellement surveillées par Sonarr et leur ratio de correspondance avec la playlist",
     "refresh": "Actualiser",
     "loading": "Chargement des séries...",
     "empty": "Aucune série surveillée trouvée",
@@ -48,16 +49,14 @@
     "noResults": "Aucune série ne correspond à cette recherche",
     "table": {
       "title": "Titre",
-      "year": "Année",
       "suivi": "Suivi",
       "fichier": "Fichier",
-      "status": "Épisodes surveillés en correspondance",
-      "occurrences": "Occurrences"
+      "status": "Épisodes surveillés en correspondance"
     },
-    "ratio": "{{matched}}/{{monitored}}"
+    "ratio": "{{matched}}/{{monitored}}",
+    "matchedEpisodes": "{{matched}}/{{monitored}} épisodes"
   },
   "filterStatus": {
-    "all": "Tous",
     "matched": "Correspondance trouvée",
     "noMatch": "Aucune correspondance",
     "suivi": {
@@ -66,16 +65,12 @@
     "fichier": {
       "label": "Fichier"
     },
-    "none": "Aucun filtre",
     "missingPreset": "Manquants"
   },
   "filterBar": {
     "group": {
-      "radarr": "Radarr",
-      "sonarr": "Sonarr",
       "playlist": "Playlist"
     },
-    "correspondance": "Correspondance",
     "reset": "Réinitialiser"
   },
   "suivi": {
@@ -111,6 +106,10 @@
     "episodeNoOccurrences": "Aucune occurrence dans la playlist pour cet épisode.",
     "loading": "Chargement des détails...",
     "loadFailed": "Échec du chargement des détails.",
-    "backToOccurrences": "← Retour aux occurrences"
-  }
+    "backToOccurrences": "Retour aux occurrences"
+  },
+  "title": "Arr-Suite",
+  "subtitle": "Ce que Radarr et Sonarr surveillent, et ce que la playlist peut déjà fournir.",
+  "occurrencesShort_one": "{{count}} occ.",
+  "occurrencesShort_other": "{{count}} occ."
 }

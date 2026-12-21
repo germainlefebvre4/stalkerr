@@ -88,3 +88,6 @@ charts/stalkeer/values.*.yaml
 
 # Per-worktree dev instance runtime state (make wt-up)
 .wt/
+
+# Impeccable design tooling state
+.impeccable/

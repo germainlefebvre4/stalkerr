@@ -1,44 +1,31 @@
 import { useTranslation } from 'react-i18next';
 import { SlidersHorizontal } from 'lucide-react';
+import { BrandMark } from './BrandMark';
 
 interface FloatingHeaderProps {
   onOpenSettings: () => void;
 }
 
+// Mobile title row only: on desktop the navigation rail carries the brand and
+// the settings entry.
 export function FloatingHeader({ onOpenSettings }: FloatingHeaderProps) {
   const { t } = useTranslation();
 
   return (
-    <header className="glass-header">
-      <div>
-        <h1 className="app-title">
-          🛰️ {t('app.title')}
-        </h1>
-        <p className="app-subtitle">
-          {t('app.subtitle')}
-        </p>
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-        <button
-          type="button"
-          aria-label={t('settings:trigger')}
-          title={t('settings:trigger')}
-          onClick={onOpenSettings}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: '2rem',
-            height: '2rem',
-            borderRadius: 'var(--radius-sm)',
-            border: '1px solid var(--primary-slate)',
-            background: 'var(--bg-app)',
-            color: 'var(--text-secondary)',
-          }}
-        >
-          <SlidersHorizontal size={16} />
-        </button>
-      </div>
+    <header className="mobile-header">
+      <h1 className="mobile-header-title">
+        <BrandMark size={24} />
+        {t('app.name')}
+      </h1>
+      <button
+        type="button"
+        className="icon-button"
+        aria-label={t('settings:trigger')}
+        title={t('settings:trigger')}
+        onClick={onOpenSettings}
+      >
+        <SlidersHorizontal size={18} aria-hidden="true" />
+      </button>
     </header>
   );
 }

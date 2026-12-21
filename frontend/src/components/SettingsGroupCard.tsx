@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { IntegrationTestService, SettingsField } from '../types';
 import { useApiErrorMessage } from '../hooks/useApiErrorMessage';
 import { SettingsFieldRow } from './SettingsFieldRow';
+import { SettingsPanel } from './SettingsRow';
 import { api } from '../services/api';
 
 export interface SettingsGroupFieldSpec {
@@ -25,6 +26,7 @@ interface SettingsGroupCardProps {
   title?: string;
   /** Optional explanatory text shown under the title. */
   description?: string;
+  icon?: string;
   fields: SettingsGroupFieldSpec[];
   settings: SettingsField[];
   onSetSetting: (key: string, value: unknown) => Promise<unknown>;
@@ -48,9 +50,8 @@ function applyType(raw: string, type?: 'text' | 'number' | 'boolean' | 'select')
 // Renders a logical group of overridable fields as one card, owning a
 // pending-changes map and showing a save/discard bar only while it is
 // non-empty. See the Editing and Clearing a Settings Field requirement and
-// the Settings Field Layout requirement (960px-capped, compact-vs-full-width
-// grid) in frontend-app-settings-management.
-export function SettingsGroupCard({ title, description, fields, settings, onSetSetting, onClearSetting, searchQuery, testConfig }: SettingsGroupCardProps) {
+// the Settings Field Layout requirement in frontend-app-settings-management.
+export function SettingsGroupCard({ title, description, icon, fields, settings, onSetSetting, onClearSetting, searchQuery, testConfig }: SettingsGroupCardProps) {
   const { t } = useTranslation('settings');
   const translateApiError = useApiErrorMessage();
   const [pending, setPending] = useState<Record<string, string>>({});
@@ -154,39 +155,31 @@ export function SettingsGroupCard({ title, description, fields, settings, onSetS
     }
   };
 
-  const cardClassName = `settings-group-card${fields.length > 6 ? ' settings-group-card--full' : ' settings-group-card--compact'}`;
-
   return (
-    <div className={cardClassName}>
-      {title && <h4 className="settings-group-card-title">{title}</h4>}
-      {description && <p className="settings-field-hint settings-group-card-description">{description}</p>}
-      <div className="settings-group-card-fields">
-        {resolvedFields.map(({ spec, field }) => (
-          <div key={spec.key} className={spec.type === 'text' || spec.type === undefined ? 'settings-field-full' : 'settings-field-compact'}>
-            <SettingsFieldRow
-              label={spec.label}
-              field={field}
-              type={spec.type}
-              options={spec.options}
-              value={isFieldPending(spec.key) ? pending[spec.key] : draftFromField(field)}
-              pending={isFieldPending(spec.key)}
-              onChange={raw => handleChange(spec, field, raw)}
-              onClear={() => onClearSetting(spec.key)}
-            />
-          </div>
-        ))}
-      </div>
+    <SettingsPanel title={title} icon={icon}>
+      {description && <p className="settings-panel-subtitle">{description}</p>}
+      {resolvedFields.map(({ spec, field }) => (
+        <SettingsFieldRow
+          key={spec.key}
+          label={spec.label}
+          field={field}
+          type={spec.type}
+          options={spec.options}
+          value={isFieldPending(spec.key) ? pending[spec.key] : draftFromField(field)}
+          pending={isFieldPending(spec.key)}
+          onChange={raw => handleChange(spec, field, raw)}
+          onClear={() => onClearSetting(spec.key)}
+        />
+      ))}
 
-      {error && (
-        <p className="settings-field-hint" style={{ color: 'var(--status-failed-text)' }}>{error}</p>
-      )}
+      {error && <p className="settings-error" role="alert">{error}</p>}
 
       {hasPending && (
-        <div className="settings-group-card-actions">
+        <div className="settings-actions">
           {testConfig && (
             <>
               {(testState === 'ok' || testState === 'ko') && (
-                <span className={`badge ${testState === 'ok' ? 'badge-success' : 'badge-failed'}`}>
+                <span role="status" className={`badge badge--dot ${testState === 'ok' ? 'badge-success' : 'badge-failed'}`}>
                   {t(`dialogs:systemStatus.states.${testState}`)}
                   {testState === 'ko' && testReason ? ` – ${t(`dialogs:systemStatus.reasons.${testReason}`)}` : ''}
                 </span>
@@ -209,6 +202,6 @@ export function SettingsGroupCard({ title, description, fields, settings, onSetS
           </button>
         </div>
       )}
-    </div>
+    </SettingsPanel>
   );
 }

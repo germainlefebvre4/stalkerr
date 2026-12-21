@@ -1,7 +1,7 @@
 {
-  "heading": "Erreurs de Nommage",
-  "subtitle": "Téléchargements dont le fichier organisé a un problème d'extension ou d'année",
-  "refresh": "Actualiser ↻",
+  "heading": "Erreurs de nommage",
+  "subtitle": "Fichiers organisés dont l'extension ou l'année pose problème, et doublons à résoudre.",
+  "refresh": "Actualiser",
   "reasonFilter": {
     "all": "Tous",
     "unknownFormat": "Extension invalide",
@@ -22,39 +22,41 @@
     }
   },
   "badges": {
-    "missingYear": "⚠️ Année manquante",
-    "yearMismatch": "⚠️ Année incohérente",
-    "unknownFormat": "⚠️ Extension invalide",
-    "duplicateDownload": "⚠️ Téléchargement en double"
+    "missingYear": "Année manquante",
+    "yearMismatch": "Année incohérente",
+    "unknownFormat": "Extension invalide",
+    "duplicateDownload": "Téléchargement en double"
   },
   "year": {
     "detected": "Détectée : {{year}}",
     "expected": "Attendue : {{year}}",
-    "unknown": "Inconnue"
+    "unknown": "Inconnue",
+    "detectedLabel": "Année détectée",
+    "expectedLabel": "Année attendue"
   },
   "unknownExtension": "Inconnue",
   "drawer": {
-    "title": "🩺 Diagnostic de l'Erreur",
-    "close": "Fermer ✕",
+    "title": "Diagnostic de l'erreur",
+    "close": "Fermer",
     "description": "Diagnostic détaillé, fichier, contenu associé, statut et source de ce téléchargement en erreur.",
     "diagnosticSection": "Diagnostic",
     "fileSection": "Fichier",
-    "contentSection": "Contenu Associé",
-    "statusSection": "Statut et Dates",
+    "contentSection": "Contenu associé",
+    "statusSection": "Statut et dates",
     "sourceSection": "Source"
   },
-  "folder": "📂 Dossier : {{name}}/",
-  "genres": "🎭 Genres :",
+  "folder": "{{name}}/",
+  "genres": "Genres",
   "season": "Saison {{season}} · Épisode {{episode}}",
-  "completedAt": "📅 Complété le {{date}}",
-  "updatedAt": "🕒 Mis à jour le {{date}}",
+  "completedAt": "Complété le {{date}}",
+  "updatedAt": "Mis à jour le {{date}}",
   "status": {
-    "completed": "✅ Complété",
-    "downloading": "⏳ En cours",
-    "failedWithRetry": "❌ Échec ({{count}}×)",
-    "failed": "❌ Échec",
-    "pending": "⏳ En attente",
-    "retrying": "🔄 Réessai"
+    "completed": "Complété",
+    "downloading": "En cours",
+    "failedWithRetry": "Échec · {{count}}×",
+    "failed": "Échec",
+    "pending": "En attente",
+    "retrying": "Réessai"
   },
   "duplicate": {
     "siblingsTitle": "Autre(s) occurrence(s) :",
@@ -86,5 +88,19 @@
     "refreshRequested": "Actualisation Radarr/Sonarr demandée.",
     "refreshNotRefreshed": "Suppression effectuée, mais la bibliothèque n'a pas été actualisée (échec ou Radarr/Sonarr non configuré). Actualisez-la manuellement.",
     "refreshNotFound": "Suppression effectuée, mais l'élément est introuvable dans Radarr/Sonarr : la bibliothèque n'a pas été actualisée."
+  },
+  "filterGroup": {
+    "reason": "Problème"
+  },
+  "type": {
+    "movie": "Film",
+    "tvshow": "Série",
+    "other": "Lien"
+  },
+  "facts": {
+    "title": "Titre",
+    "episode": "Épisode",
+    "completedAt": "Complété le",
+    "updatedAt": "Mis à jour le"
   }
 }

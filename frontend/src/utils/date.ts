@@ -58,3 +58,32 @@ export function getDateGroupLabel(date: Date, t: (key: string) => string, locale
 
   return formatDate(date, locale);
 }
+
+export interface DayGroup<T> {
+  /** Timestamp of the first entry of the day, for labelling. */
+  date: Date;
+  entries: T[];
+}
+
+/**
+ * Splits entries already ordered by time into consecutive local-calendar-day
+ * groups. Shared by the table, the album and both Titres modes so the headers
+ * (label + entry count) are computed in one place.
+ */
+export function groupEntriesByDay<T>(entries: T[], getTimestamp: (entry: T) => string): DayGroup<T>[] {
+  const groups: DayGroup<T>[] = [];
+  for (const entry of entries) {
+    const date = new Date(getTimestamp(entry));
+    const last = groups[groups.length - 1];
+    if (last && isSameLocalDay(last.date, date)) {
+      last.entries.push(entry);
+    } else {
+      groups.push({ date, entries: [entry] });
+    }
+  }
+  return groups;
+}
+
+export function formatClock(timestamp: string, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(timestamp));
+}

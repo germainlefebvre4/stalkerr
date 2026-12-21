@@ -1,6 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { SettingsField } from '../types';
 import { RADARR_FIELDS, SONARR_FIELDS, TMDB_FIELDS, MDBLIST_FIELDS, JELLYFIN_FIELDS } from '../settingsFieldGroups';
+import radarrIcon from '../assets/icons/radarr.svg';
+import sonarrIcon from '../assets/icons/sonarr.svg';
 import { SettingsGroupCard, SettingsGroupFieldSpec } from './SettingsGroupCard';
 
 interface IntegrationsSectionProps {
@@ -22,16 +24,17 @@ export function IntegrationsSection({
   if (!isExpanded) return null;
 
   if (loading && settings.length === 0) {
-    return <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-secondary)' }}>{t('loading')}</div>;
+    return <div className="arr-state">{t('loading')}</div>;
   }
 
   const localizedFields = (fields: SettingsGroupFieldSpec[]) =>
     fields.map(f => ({ ...f, label: t(`fields.${f.label}`) }));
 
   return (
-    <div className="settings-cards-grid">
+    <div className="settings-stack">
       <SettingsGroupCard
         title={t('groups.radarr')}
+        icon={radarrIcon}
         fields={localizedFields(RADARR_FIELDS)}
         settings={settings}
         onSetSetting={onSetSetting}
@@ -41,6 +44,7 @@ export function IntegrationsSection({
       />
       <SettingsGroupCard
         title={t('groups.sonarr')}
+        icon={sonarrIcon}
         fields={localizedFields(SONARR_FIELDS)}
         settings={settings}
         onSetSetting={onSetSetting}

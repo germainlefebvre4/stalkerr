@@ -5,7 +5,7 @@
 export function DialogReplaceWarning({ message }: { message: string }) {
   return (
     <div className="dialog-warning-banner" role="alert">
-      ⚠️ {message}
+      {message}
     </div>
   );
 }
