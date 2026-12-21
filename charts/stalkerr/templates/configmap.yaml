@@ -99,6 +99,7 @@ data:
     # Suggestions page
     suggestions:
       max_results: {{ .Values.config.suggestions.max_results }}
+      discovery_window: {{ .Values.config.suggestions.discovery_window }}
 
     # MDBList integration: api_key injected via MDBLIST_API_KEY env var
 

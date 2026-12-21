@@ -137,6 +137,7 @@ config:
   # Suggestions page: how many of the best-ranked titles it exposes
   suggestions:
     max_results: 100  # Titles listed (after excluding what Radarr/Sonarr already hold)
+    discovery_window: 300  # Best titles the "Discoveries" mode rotates over (never below max_results)
 
   # Push notifications (optional): alerts an operator of a failed or broken
   # scheduled run (download, process, m3u-download). A successful run with zero
