@@ -383,6 +383,19 @@ describe('SuggestionsTab ordering mode', () => {
     expect(listRequests()).toEqual([{ type: 'all', recent: false, limit: 20, offset: 0, mode: 'best' }]);
   });
 
+  it('numbers the rows of the ranked list in "Best" and not in "Discoveries"', async () => {
+    mockResponses(suggestionsPage([]), suggestionsPage([entryWithId(2, 'Classic Movie')]));
+    renderTab();
+    await screen.findByText('Classic Movie');
+    const ranked = screen.getByRole('region', { name: 'Best rated' });
+    expect(within(ranked).getByText('Rank 1')).toBeInTheDocument();
+
+    mockResponses(suggestionsPage([]), suggestionsPage([entryWithId(5, 'Rotating Movie')]));
+    fireEvent.click(screen.getByRole('button', { name: 'Discoveries' }));
+    await screen.findByText('Rotating Movie');
+    expect(screen.queryByText(/^Rank \d+$/)).not.toBeInTheDocument();
+  });
+
   it('switches to "Discoveries": reloads the list on page 1, leaves the zone alone, says it rotates weekly', async () => {
     mockResponses(suggestionsPage([entryWithId(1, 'Fresh Movie')]), suggestionsPage([entryWithId(2, 'Classic Movie')]));
     renderTab();

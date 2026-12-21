@@ -1,9 +1,9 @@
 {
   "heading": "Suggestions",
   "subtitle": "Titres bien notés que vous n'avez pas encore, classés selon leur note TMDB et leur nombre de votes",
-  "refresh": "Actualiser ↻",
+  "refresh": "Actualiser",
   "typeSelector": {
-    "label": "Type de média",
+    "label": "Type",
     "all": "Tous",
     "movie": "Films",
     "tv": "Séries"
@@ -14,7 +14,9 @@
   },
   "list": {
     "heading": "Les mieux notés",
-    "discoveriesHeading": "Les découvertes de la semaine"
+    "discoveriesHeading": "Les découvertes de la semaine",
+    "subtitle": "Classés par note pondérée.",
+    "discoveriesSubtitle": "Tirées parmi les mieux notés, dans un nouvel ordre chaque semaine."
   },
   "card": {
     "movie": "Film",
@@ -23,7 +25,8 @@
     "votes_one": "{{formattedCount}} vote",
     "votes_other": "{{formattedCount}} votes",
     "dismiss": "Pas intéressé",
-    "dismissLabel": "Pas intéressé : {{title}}"
+    "dismissLabel": "Pas intéressé : {{title}}",
+    "rank": "Rang {{rank}}"
   },
   "coverage": {
     "hint": "{{scored}} titres sur {{eligible}} sont notés. Le classement est partiel tant que les notes restantes ne sont pas calculées pendant le traitement."
@@ -68,7 +71,7 @@
     "emptyBody": "Aucun titre ne correspond à {{filters}}. Effacez les filtres pour revoir toute la liste."
   },
   "dismissed": {
-    "open": "Titres écartés ({{count}})",
+    "open": "Titres écartés",
     "heading": "Titres écartés",
     "subtitle": "Titres que vous avez marqués comme sans intérêt. Ils ne sont plus jamais suggérés, sauf si vous les restaurez.",
     "back": "Retour aux suggestions",
@@ -79,6 +82,7 @@
     "unknownTitle": "Titre qui n'est plus enregistré (identifiant TMDB {{id}})",
     "restore": "Restaurer",
     "restoreLabel": "Restaurer {{title}}",
-    "restoreError": "Impossible de restaurer ce titre. Veuillez réessayer."
+    "restoreError": "Impossible de restaurer ce titre. Veuillez réessayer.",
+    "openCount": "Titres écartés ({{count}})"
   }
 }

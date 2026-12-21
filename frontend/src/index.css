@@ -714,11 +714,26 @@ html {
   justify-content: center;
   gap: 0.15rem;
   min-height: var(--mobile-tab-bar-height);
-  padding: 0.25rem;
+  padding: 0.25rem 0.1rem;
   font-size: 0.65rem;
   font-weight: 600;
   color: var(--text-secondary);
   border-radius: var(--radius-sm);
+}
+
+/* Six entries: keep every label whole down to 360px. */
+@media (max-width: 26rem) {
+  .mobile-tab-bar-btn {
+    font-size: 0.6rem;
+    letter-spacing: -0.01em;
+  }
+}
+
+@media (max-width: 23rem) {
+  .mobile-tab-bar-btn {
+    font-size: 0.56rem;
+    letter-spacing: -0.02em;
+  }
 }
 
 .mobile-tab-bar-btn[data-state="active"] {
@@ -963,7 +978,7 @@ html {
     z-index: 50;
     background-color: var(--bg-card);
     border-top: 1px solid var(--border-color);
-    padding: 0.35rem 0.5rem calc(0.35rem + env(safe-area-inset-bottom));
+    padding: 0.35rem 0.25rem calc(0.35rem + env(safe-area-inset-bottom));
   }
 
   .app-container {

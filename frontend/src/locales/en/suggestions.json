@@ -1,9 +1,9 @@
 {
   "heading": "Suggestions",
   "subtitle": "Well-rated titles you do not have yet, ranked by TMDB score and number of votes",
-  "refresh": "Refresh ↻",
+  "refresh": "Refresh",
   "typeSelector": {
-    "label": "Media type",
+    "label": "Type",
     "all": "All",
     "movie": "Movies",
     "tv": "TV shows"
@@ -14,7 +14,9 @@
   },
   "list": {
     "heading": "Best rated",
-    "discoveriesHeading": "This week's discoveries"
+    "discoveriesHeading": "This week's discoveries",
+    "subtitle": "Ranked by weighted rating.",
+    "discoveriesSubtitle": "Drawn from the best-rated titles, in a new order each week."
   },
   "card": {
     "movie": "Movie",
@@ -23,7 +25,8 @@
     "votes_one": "{{formattedCount}} vote",
     "votes_other": "{{formattedCount}} votes",
     "dismiss": "Not interested",
-    "dismissLabel": "Not interested: {{title}}"
+    "dismissLabel": "Not interested: {{title}}",
+    "rank": "Rank {{rank}}"
   },
   "coverage": {
     "hint": "{{scored}} of {{eligible}} titles are scored. The ranking is partial until the remaining scores are computed during processing."
@@ -48,7 +51,7 @@
     "dismiss": "Not interested"
   },
   "mode": {
-    "label": "Ordering",
+    "label": "Order",
     "best": "Best",
     "discoveries": "Discoveries",
     "rotationNotice": "The Discoveries selection changes every week. It is drawn from the best-rated titles, in a different order each week."
@@ -68,7 +71,7 @@
     "emptyBody": "No title matches {{filters}}. Clear the filters to see the full list."
   },
   "dismissed": {
-    "open": "Dismissed titles ({{count}})",
+    "open": "Dismissed titles",
     "heading": "Dismissed titles",
     "subtitle": "Titles you marked as not interested. They are never suggested unless you restore them.",
     "back": "Back to suggestions",
@@ -79,6 +82,7 @@
     "unknownTitle": "Title no longer stored (TMDB id {{id}})",
     "restore": "Restore",
     "restoreLabel": "Restore {{title}}",
-    "restoreError": "Could not restore this title. Please try again."
+    "restoreError": "Could not restore this title. Please try again.",
+    "openCount": "Dismissed titles ({{count}})"
   }
 }

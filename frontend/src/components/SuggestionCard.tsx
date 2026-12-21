@@ -1,6 +1,8 @@
 import React from 'react';
+import { Clapperboard, EyeOff, Tv } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { SuggestionEntry } from '../types';
+import { inkIndex } from '../utils/playlistCards';
 
 interface SuggestionCardProps {
   entry: SuggestionEntry;
@@ -9,22 +11,27 @@ interface SuggestionCardProps {
   onDismiss: (entry: SuggestionEntry) => void;
   /** True while the dismissal of this title is being sent: the button is then inert. */
   dismissing?: boolean;
+  /** Position in the ranked list. Absent when the order is not a ranking (Discoveries, the zone). */
+  rank?: number;
 }
 
 /**
- * One suggested title. The card is a container: its activatable area (a
- * keyboard-activatable element, not a link) opens the existing item details, and
- * a separate "Not interested" button, a sibling of that area, dismisses the
- * title without opening anything. A role="button" element must not contain
- * another button, hence the two siblings. It deliberately shows no poster and
- * offers no download control.
+ * One suggested title, as a row: a slab in the title's ink (the rank when the
+ * list is ranked, the media type otherwise), the title with its type and genres,
+ * and the score. The row is a container: its activatable area (a keyboard-
+ * activatable element, not a link) opens the existing item details, and a
+ * separate "Not interested" button, a sibling of that area, dismisses the title
+ * without opening anything. A role="button" element must not contain another
+ * button, hence the two siblings. It deliberately shows no poster and offers no
+ * download control.
  */
-export function SuggestionCard({ entry, onOpen, onDismiss, dismissing = false }: SuggestionCardProps) {
+export function SuggestionCard({ entry, onOpen, onDismiss, dismissing = false, rank }: SuggestionCardProps) {
   const { t, i18n } = useTranslation('suggestions');
   const media = entry.item.movie ?? entry.item.tvshow;
   const title = media?.tmdb_title || entry.item.tvg_name;
   const year = media && media.tmdb_year > 0 ? media.tmdb_year : null;
   const genres = media?.genres?.trim();
+  const TypeIcon = entry.media_type === 'movie' ? Clapperboard : Tv;
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.target !== event.currentTarget) return;
@@ -43,10 +50,14 @@ export function SuggestionCard({ entry, onOpen, onDismiss, dismissing = false }:
         onClick={() => onOpen(entry)}
         onKeyDown={handleKeyDown}
       >
+        <span className="arr-poster suggestion-card-slab" data-ink={inkIndex(title)} aria-hidden="true">
+          {rank !== undefined ? <span className="tabular">{rank}</span> : <TypeIcon size={20} />}
+        </span>
         <div className="suggestion-card-main">
           <div className="suggestion-card-title-row">
             <span className="suggestion-card-title">{title}</span>
-            {year !== null && <span className="suggestion-card-year">({year})</span>}
+            {year !== null && <span className="suggestion-card-year tabular">({year})</span>}
+            {rank !== undefined && <span className="sr-only">{t('card.rank', { rank })}</span>}
           </div>
           <div className="suggestion-card-meta">
             <span className="badge badge-neutral">{t(entry.media_type === 'movie' ? 'card.movie' : 'card.tv')}</span>
@@ -54,23 +65,26 @@ export function SuggestionCard({ entry, onOpen, onDismiss, dismissing = false }:
           </div>
         </div>
         <div className="suggestion-card-score">
-          <span className="suggestion-card-score-value">{t('card.score', { score: entry.score })}</span>
-          <span className="suggestion-card-votes">
-            {t('card.votes', { count: entry.votes, formattedCount: new Intl.NumberFormat(i18n.language).format(entry.votes) })}
-          </span>
+          <div className="suggestion-card-score-line">
+            <span className="suggestion-card-score-value tabular">{t('card.score', { score: entry.score })}</span>
+            <span className="suggestion-card-votes tabular">
+              {t('card.votes', { count: entry.votes, formattedCount: new Intl.NumberFormat(i18n.language).format(entry.votes) })}
+            </span>
+          </div>
+          <meter className="suggestion-card-meter" min={0} max={100} value={entry.score} aria-hidden="true" />
         </div>
       </div>
-      <div className="suggestion-card-footer">
-        <button
-          type="button"
-          className="suggestion-card-dismiss"
-          aria-label={t('card.dismissLabel', { title })}
-          disabled={dismissing}
-          onClick={() => onDismiss(entry)}
-        >
-          {t('card.dismiss')}
-        </button>
-      </div>
+      <button
+        type="button"
+        className="suggestion-card-dismiss"
+        aria-label={t('card.dismissLabel', { title })}
+        title={t('card.dismiss')}
+        disabled={dismissing}
+        onClick={() => onDismiss(entry)}
+      >
+        <EyeOff size={16} aria-hidden="true" />
+        <span className="sr-only">{t('card.dismiss')}</span>
+      </button>
     </div>
   );
 }

@@ -10,12 +10,12 @@ afterEach(cleanup);
 
 type CardHandler = (entry: SuggestionEntry) => void;
 
-function renderCard(entry: SuggestionEntry, props: { dismissing?: boolean } = {}) {
+function renderCard(entry: SuggestionEntry, props: { dismissing?: boolean; rank?: number } = {}) {
   const onOpen = vi.fn<CardHandler>();
   const onDismiss = vi.fn<CardHandler>();
   const view = render(
     <I18nextProvider i18n={i18n}>
-      <SuggestionCard entry={entry} onOpen={onOpen} onDismiss={onDismiss} dismissing={props.dismissing} />
+      <SuggestionCard entry={entry} onOpen={onOpen} onDismiss={onDismiss} dismissing={props.dismissing} rank={props.rank} />
     </I18nextProvider>
   );
   return { onOpen, onDismiss, ...view };
@@ -102,6 +102,22 @@ describe('SuggestionCard', () => {
   });
 });
 
+describe('SuggestionCard rank', () => {
+  it('shows the rank in the slab, and a named rank for assistive technology', () => {
+    renderCard(movieEntry(), { rank: 3 });
+
+    expect(screen.getByText('Rank 3')).toBeInTheDocument();
+    expect(document.querySelector('.suggestion-card-slab')).toHaveTextContent('3');
+  });
+
+  it('shows a media type icon instead of a rank when the order is not a ranking', () => {
+    renderCard(movieEntry());
+
+    expect(screen.queryByText(/^Rank/)).toBeNull();
+    expect(document.querySelector('.suggestion-card-slab svg')).not.toBeNull();
+  });
+});
+
 describe('SuggestionCard "Not interested"', () => {
   it('offers a button that names the title and dismisses it without opening the details', () => {
     const entry = movieEntry();
@@ -114,7 +130,7 @@ describe('SuggestionCard "Not interested"', () => {
     expect(onOpen).not.toHaveBeenCalled();
   });
 
-  it('shows the visible label "Not interested"', () => {
+  it('names the icon button "Not interested" for assistive technology', () => {
     renderCard(movieEntry());
 
     expect(screen.getByRole('button', { name: 'Not interested: Heat' })).toHaveTextContent('Not interested');
