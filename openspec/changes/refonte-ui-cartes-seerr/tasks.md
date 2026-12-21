@@ -36,17 +36,17 @@
 - [x] 4.6 Render Album for Par série (`PlaylistGroupedView` path): `SeriesCard` from `item_count`/`state_counts`/season range, movies as `TitleCard`, entries under the day of their latest activity; verify tests for card info ("9 ép.", "S04"), partial-completion bar, aggregated badge for one failed episode
 - [x] 4.7 Add `SeriesPanel` (side panel, bottom sheet on mobile) listing the latest-run episodes via the existing group-items fetch, episode click opening the item details with a "back to series" link, Escape/close returning focus; verify tests for open, episode → back, and close with focus return
 - [x] 4.8 Make the series row in Liste expandable with `aria-expanded` and Enter/click toggling, keeping focus on the row, episode rows opening details without collapsing; verify keyboard tests
-- [ ] 4.9 Mobile: Album in two columns, Liste as the existing stacked cards, controls arranged to fit from 360 px; verify by screenshots at 360 and 390 px that there is no horizontal scroll and every control is operable
+- [x] 4.9 Mobile: Album in two columns, Liste as the existing stacked cards, controls arranged to fit from 360 px; verify by screenshots at 360 and 390 px that there is no horizontal scroll and every control is operable
 - [x] 4.10 Update `PlaylistTab`/`PlaylistGroupedView` tests and the i18n files (EN and FR, no hard-coded strings); verify `npm test` and the i18n key-parity check (or test) pass
 - [x] 4.11 Run `npm test`, `npm run lint`, `npm run build`; compare Playlist against the prototype in dark and light at 480/1280 px — phase exit check
 
 ## 5. Other screens and primitives
 
-- [ ] 5.1 Replace the hard-coded colour literals in `ManualOverrideDialog.tsx`, `ErrorsSidepanel.tsx` and `MediaOccurrenceDrawer.tsx` with tokens; verify `grep -nE "#[0-9a-fA-F]{3,8}\b|rgba?\(" src/components/*.tsx` (excluding tests) returns nothing
+- [x] 5.1 Replace the hard-coded colour literals in `ManualOverrideDialog.tsx`, `ErrorsSidepanel.tsx` and `MediaOccurrenceDrawer.tsx` with tokens; verify `grep -nE "#[0-9a-fA-F]{3,8}\b|rgba?\(" src/components/*.tsx` (excluding tests) returns nothing
 - [ ] 5.2 Restyle buttons, inputs, selects, tabs inside pages, toasts, tooltips, drawers and dialogs with the new tokens and visible focus ring; verify keyboard focus visibility in both themes and that drawer/dialog tests still pass
 - [ ] 5.3 Restyle Home (rows of cards), Downloads (cards with progress and errors), Errors, Logs, Arr-Suite and Settings with the new primitives, migrating visual inline styles to classes (dynamic values stay inline); verify each screen's tests pass and each is checked in both themes at 480 and 1280 px
-- [ ] 5.4 Remove unused tokens and classes (`.glass-header`, `.segmented-tabs-*`, `.view-toggle-switch*`, old gradient/shadow tokens) once unreferenced; verify by grep that nothing references them and `npm run build` is clean
-- [ ] 5.5 Add a guard (test or CI grep step in `frontend-ci`) failing when colour literals reappear in `src/components/**/*.tsx`; verify it fails on a deliberately inserted literal and passes otherwise
+- [x] 5.4 Remove unused tokens and classes (`.glass-header`, `.segmented-tabs-*`, `.view-toggle-switch*`, old gradient/shadow tokens) once unreferenced; verify by grep that nothing references them and `npm run build` is clean
+- [x] 5.5 Add a guard (test or CI grep step in `frontend-ci`) failing when colour literals reappear in `src/components/**/*.tsx`; verify it fails on a deliberately inserted literal and passes otherwise
 
 ## 6. Documentation and finish
 

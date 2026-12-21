@@ -99,16 +99,16 @@ export function M3uSourceDialog({ isOpen, onOpenChange, source, existingNames, r
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay" />
         <Dialog.Content className="dialog-content">
-          <Dialog.Title style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--primary-slate)', marginBottom: '1rem' }}>
+          <Dialog.Title className="dialog-title">
             {isEdit ? t('m3uSources.editTitle') : t('m3uSources.createTitle')}
           </Dialog.Title>
-          <Dialog.Description style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', marginBottom: '1.5rem' }}>
+          <Dialog.Description className="dialog-description">
             {t('m3uSources.description')}
           </Dialog.Description>
 
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-              <label htmlFor="m3u-source-name" style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{t('m3uSources.nameLabel')}</label>
+          <form onSubmit={handleSubmit} className="dialog-form">
+            <div className="form-field">
+              <label htmlFor="m3u-source-name" className="form-label">{t('m3uSources.nameLabel')}</label>
               <input
                 id="m3u-source-name"
                 type="text"
@@ -119,7 +119,7 @@ export function M3uSourceDialog({ isOpen, onOpenChange, source, existingNames, r
                 required
               />
               {nameCollisionWarning && (
-                <p className="settings-field-hint" style={{ color: 'var(--status-failed-text)' }}>
+                <p className="field-hint is-error">
                   {t('m3uSources.nameCollidesWithOrigin')}
                 </p>
               )}
@@ -129,7 +129,7 @@ export function M3uSourceDialog({ isOpen, onOpenChange, source, existingNames, r
               <DialogReplaceWarning message={t('m3uSources.confirmReplaceRuntime', { name })} />
             )}
 
-            <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+            <label className="form-label">
               <input
                 type="checkbox"
                 checked={input.enabled}
@@ -138,8 +138,8 @@ export function M3uSourceDialog({ isOpen, onOpenChange, source, existingNames, r
               {t('m3uSources.enabledLabel')}
             </label>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-              <label htmlFor="m3u-source-file-path" style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{t('m3uSources.filePathLabel')}</label>
+            <div className="form-field">
+              <label htmlFor="m3u-source-file-path" className="form-label">{t('m3uSources.filePathLabel')}</label>
               <input
                 id="m3u-source-file-path"
                 type="text"
@@ -150,8 +150,8 @@ export function M3uSourceDialog({ isOpen, onOpenChange, source, existingNames, r
               />
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-              <label style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{t('m3uSources.urlLabel')}</label>
+            <div className="form-field">
+              <label className="form-label">{t('m3uSources.urlLabel')}</label>
               <input
                 type="text"
                 className="custom-input"
@@ -160,9 +160,9 @@ export function M3uSourceDialog({ isOpen, onOpenChange, source, existingNames, r
               />
             </div>
 
-            <div style={{ display: 'flex', gap: '1rem' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', flex: 1 }}>
-                <label style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{t('m3uSources.authUsernameLabel')}</label>
+            <div className="form-row">
+              <div className="form-field">
+                <label className="form-label">{t('m3uSources.authUsernameLabel')}</label>
                 <input
                   type="text"
                   className="custom-input"
@@ -170,8 +170,8 @@ export function M3uSourceDialog({ isOpen, onOpenChange, source, existingNames, r
                   onChange={e => setInput(prev => ({ ...prev, auth_username: e.target.value }))}
                 />
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', flex: 1 }}>
-                <label style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{t('m3uSources.authPasswordLabel')}</label>
+              <div className="form-field">
+                <label className="form-label">{t('m3uSources.authPasswordLabel')}</label>
                 <input
                   type="password"
                   className="custom-input"
@@ -183,14 +183,14 @@ export function M3uSourceDialog({ isOpen, onOpenChange, source, existingNames, r
                   }}
                 />
                 {isEdit && passwordTouched && (
-                  <p className="settings-field-hint">{t('m3uSources.passwordWillChange')}</p>
+                  <p className="field-hint">{t('m3uSources.passwordWillChange')}</p>
                 )}
               </div>
             </div>
 
-            <div style={{ display: 'flex', gap: '1rem' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', flex: 1 }}>
-                <label style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{t('m3uSources.retentionCountLabel')}</label>
+            <div className="form-row">
+              <div className="form-field">
+                <label className="form-label">{t('m3uSources.retentionCountLabel')}</label>
                 <input
                   type="number"
                   className="custom-input"
@@ -198,8 +198,8 @@ export function M3uSourceDialog({ isOpen, onOpenChange, source, existingNames, r
                   onChange={e => setInput(prev => ({ ...prev, retention_count: Number(e.target.value) }))}
                 />
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', flex: 1 }}>
-                <label style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{t('m3uSources.retryAttemptsLabel')}</label>
+              <div className="form-field">
+                <label className="form-label">{t('m3uSources.retryAttemptsLabel')}</label>
                 <input
                   type="number"
                   className="custom-input"
@@ -210,16 +210,16 @@ export function M3uSourceDialog({ isOpen, onOpenChange, source, existingNames, r
             </div>
 
             {error && (
-              <div style={{ padding: '0.75rem 1rem', backgroundColor: 'var(--status-failed-bg)', color: 'var(--status-failed-text)', borderRadius: 'var(--radius-sm)', fontSize: '0.85rem', fontWeight: 600 }}>
-                ⚠️ {error}
+              <div className="dialog-error" role="alert">
+                {error}
               </div>
             )}
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '0.5rem' }}>
-              <button type="button" disabled={saving} onClick={() => onOpenChange(false)} className="btn-secondary" style={{ padding: '0.5rem 1rem' }}>
+            <div className="dialog-actions">
+              <button type="button" disabled={saving} onClick={() => onOpenChange(false)} className="btn-secondary">
                 {t('cancel')}
               </button>
-              <button type="submit" disabled={saving} className="btn-primary" style={{ padding: '0.5rem 1.25rem' }}>
+              <button type="submit" disabled={saving} className="btn-primary">
                 {saving ? t('saving') : t('save')}
               </button>
             </div>

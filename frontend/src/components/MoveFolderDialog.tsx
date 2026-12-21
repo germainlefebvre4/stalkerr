@@ -73,24 +73,24 @@ export function MoveFolderDialog({
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay" />
         <Dialog.Content className="dialog-content">
-          <Dialog.Title style={{ fontSize: '1.25rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--primary-slate)', marginBottom: '1rem' }}>
+          <Dialog.Title className="dialog-title">
             {t('moveFolder.title')}
           </Dialog.Title>
-          <Dialog.Description style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', lineHeight: 1.5, marginBottom: '1.5rem', fontWeight: 500 }}>
+          <Dialog.Description className="dialog-description">
             {t('moveFolder.description')}
           </Dialog.Description>
 
           {moveItem && (
-            <div style={{ backgroundColor: 'var(--bg-app)', padding: '1rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-color)', marginBottom: '1.5rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.85rem' }}>
-              <div><strong>{t('moveFolder.workLabel')}</strong> {moveItem.title} <span className="badge badge-pending" style={{ padding: '0.1rem 0.4rem', fontSize: '0.65rem' }}>{moveItem.type}</span></div>
-              <div><strong>{t('moveFolder.currentPathLabel')}</strong> <code style={{ wordBreak: 'break-all', color: 'var(--text-secondary)' }}>{moveItem.currentPath || t('moveFolder.unknownPath')}</code></div>
+            <div className="dialog-summary">
+              <div><strong>{t('moveFolder.workLabel')}</strong> {moveItem.title} <span className="badge badge-pending">{moveItem.type}</span></div>
+              <div><strong>{t('moveFolder.currentPathLabel')}</strong> <code className="dialog-path">{moveItem.currentPath || t('moveFolder.unknownPath')}</code></div>
             </div>
           )}
 
           {/* Input Selection */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginBottom: '1.5rem' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-              <label style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{t('moveFolder.destinationLabel')}</label>
+          <div className="dialog-form">
+            <div className="form-field">
+              <label className="form-label">{t('moveFolder.destinationLabel')}</label>
               <select
                 value={targetDir}
                 onChange={e => { setTargetDir(e.target.value); setCustomDirInput(''); }}
@@ -108,8 +108,8 @@ export function MoveFolderDialog({
             </div>
 
             {(targetDir === 'custom' || !configPaths) && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                <label style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{t('moveFolder.customPathLabel')}</label>
+              <div className="form-field">
+                <label className="form-label">{t('moveFolder.customPathLabel')}</label>
                 <input
                   type="text"
                   placeholder={t('moveFolder.customPathPlaceholder')}
@@ -122,24 +122,24 @@ export function MoveFolderDialog({
           </div>
 
           {moveError && (
-            <div style={{ padding: '0.75rem 1rem', backgroundColor: 'var(--status-failed-bg)', color: 'var(--status-failed-text)', borderRadius: 'var(--radius-sm)', fontSize: '0.85rem', fontWeight: 600, marginBottom: '1.5rem', border: '1px solid var(--status-failed-border)' }}>
-              ⚠️ {moveError}
+            <div className="dialog-error" role="alert">
+              {moveError}
             </div>
           )}
 
           {moveSuccess && (
-            <div style={{ padding: '0.75rem 1rem', backgroundColor: 'var(--status-success-bg)', color: 'var(--status-success-text)', borderRadius: 'var(--radius-sm)', fontSize: '0.85rem', fontWeight: 600, marginBottom: '1.5rem', border: '1px solid var(--status-success-border)' }}>
-              ✓ {moveSuccess}
+            <div className="dialog-success" role="status">
+              {moveSuccess}
             </div>
           )}
 
           {/* Actions */}
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
+          <div className="dialog-actions">
             <button
               disabled={isMoving}
               onClick={() => { onOpenChange(false); setCustomDirInput(''); }}
               className="btn-secondary"
-              style={{ padding: '0.5rem 1rem' }}
+             
             >
               {t('cancel')}
             </button>
@@ -147,7 +147,7 @@ export function MoveFolderDialog({
               disabled={isMoving}
               onClick={handleMoveFolder}
               className="btn-primary"
-              style={{ padding: '0.5rem 1.25rem' }}
+             
             >
               {isMoving ? t('moveFolder.moving') : t('moveFolder.confirm')}
             </button>

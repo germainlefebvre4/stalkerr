@@ -94,21 +94,21 @@ export function ScheduleWindowDialog({ isOpen, onOpenChange, window: editingWind
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay" />
         <Dialog.Content className="dialog-content">
-          <Dialog.Title style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--primary-slate)', marginBottom: '1rem' }}>
+          <Dialog.Title className="dialog-title">
             {isEdit ? t('bandwidthSchedule.editTitle') : t('bandwidthSchedule.createTitle')}
           </Dialog.Title>
-          <Dialog.Description style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', marginBottom: '1.5rem' }}>
+          <Dialog.Description className="dialog-description">
             {t('bandwidthSchedule.dialogDescription')}
           </Dialog.Description>
 
-          <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-              <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+          <form onSubmit={handleSubmit} className="dialog-form">
+            <div className="form-field">
+              <span className="form-label">
                 {t('bandwidthSchedule.daysOfWeekLabel')}
               </span>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
+              <div className="form-checks">
                 {DAYS_OF_WEEK.map(day => (
-                  <label key={day} style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.85rem' }}>
+                  <label key={day} className="form-check">
                     <input
                       type="checkbox"
                       checked={input.days_of_week.includes(day)}
@@ -119,15 +119,15 @@ export function ScheduleWindowDialog({ isOpen, onOpenChange, window: editingWind
                 ))}
               </div>
               {input.days_of_week.length === 0 && (
-                <p className="settings-field-hint" style={{ color: 'var(--status-failed-text)' }}>
+                <p className="field-hint is-error">
                   {t('bandwidthSchedule.daysRequired')}
                 </p>
               )}
             </div>
 
-            <div style={{ display: 'flex', gap: '1rem' }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', flex: 1 }}>
-                <label htmlFor="schedule-window-start" style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+            <div className="form-row">
+              <div className="form-field">
+                <label htmlFor="schedule-window-start" className="form-label">
                   {t('bandwidthSchedule.startTimeLabel')}
                 </label>
                 <input
@@ -139,8 +139,8 @@ export function ScheduleWindowDialog({ isOpen, onOpenChange, window: editingWind
                   required
                 />
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', flex: 1 }}>
-                <label htmlFor="schedule-window-end" style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+              <div className="form-field">
+                <label htmlFor="schedule-window-end" className="form-label">
                   {t('bandwidthSchedule.endTimeLabel')}
                 </label>
                 <input
@@ -155,11 +155,11 @@ export function ScheduleWindowDialog({ isOpen, onOpenChange, window: editingWind
             </div>
 
             {isOvernight && (
-              <p className="settings-field-hint">{t('bandwidthSchedule.overnightHint')}</p>
+              <p className="field-hint">{t('bandwidthSchedule.overnightHint')}</p>
             )}
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-              <label htmlFor="schedule-window-action" style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+            <div className="form-field">
+              <label htmlFor="schedule-window-action" className="form-label">
                 {t('bandwidthSchedule.actionLabel')}
               </label>
               <select
@@ -175,16 +175,16 @@ export function ScheduleWindowDialog({ isOpen, onOpenChange, window: editingWind
             </div>
 
             {error && (
-              <div style={{ padding: '0.75rem 1rem', backgroundColor: 'var(--status-failed-bg)', color: 'var(--status-failed-text)', borderRadius: 'var(--radius-sm)', fontSize: '0.85rem', fontWeight: 600 }}>
-                ⚠️ {error}
+              <div className="dialog-error" role="alert">
+                {error}
               </div>
             )}
 
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '0.5rem' }}>
-              <button type="button" disabled={saving} onClick={() => onOpenChange(false)} className="btn-secondary" style={{ padding: '0.5rem 1rem' }}>
+            <div className="dialog-actions">
+              <button type="button" disabled={saving} onClick={() => onOpenChange(false)} className="btn-secondary">
                 {t('cancel')}
               </button>
-              <button type="submit" disabled={saving} className="btn-primary" style={{ padding: '0.5rem 1.25rem' }}>
+              <button type="submit" disabled={saving} className="btn-primary">
                 {saving ? t('saving') : t('save')}
               </button>
             </div>

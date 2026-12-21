@@ -140,16 +140,16 @@ export function CreateFilterDialog({ isOpen, onOpenChange, onSuccess, filters, f
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay" />
         <Dialog.Content className="dialog-content">
-          <Dialog.Title style={{ fontSize: '1.25rem', fontWeight: 800, display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--primary-slate)', marginBottom: '1rem' }}>
+          <Dialog.Title className="dialog-title">
             {t('createFilter.title')}
           </Dialog.Title>
-          <Dialog.Description style={{ color: 'var(--text-secondary)', fontSize: '0.875rem', lineHeight: 1.5, marginBottom: '1.5rem', fontWeight: 500 }}>
+          <Dialog.Description className="dialog-description">
             {t('createFilter.description')}
           </Dialog.Description>
 
-          <form onSubmit={handleCreateFilter} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-              <label style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{t('createFilter.nameLabel')}</label>
+          <form onSubmit={handleCreateFilter} className="dialog-form">
+            <div className="form-field">
+              <label className="form-label">{t('createFilter.nameLabel')}</label>
               <input
                 type="text"
                 placeholder={t('createFilter.namePlaceholder')}
@@ -160,10 +160,10 @@ export function CreateFilterDialog({ isOpen, onOpenChange, onSuccess, filters, f
               />
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
-                <label style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{t('createFilter.attributeLabel')}</label>
-                <button type="button" onClick={handleLoadCurrentConfig} className="btn-secondary" style={{ padding: '0.25rem 0.6rem', fontSize: '0.75rem' }}>
+            <div className="form-field">
+              <div className="form-label-row">
+                <label className="form-label">{t('createFilter.attributeLabel')}</label>
+                <button type="button" onClick={handleLoadCurrentConfig} className="btn-secondary btn-compact">
                   {t('createFilter.loadCurrentConfig')}
                 </button>
               </div>
@@ -183,8 +183,8 @@ export function CreateFilterDialog({ isOpen, onOpenChange, onSuccess, filters, f
               />
             )}
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-              <label style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{t('createFilter.includeLabel')}</label>
+            <div className="form-field">
+              <label className="form-label">{t('createFilter.includeLabel')}</label>
               <input
                 type="text"
                 placeholder={t('createFilter.includePlaceholder')}
@@ -194,8 +194,8 @@ export function CreateFilterDialog({ isOpen, onOpenChange, onSuccess, filters, f
               />
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-              <label style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-secondary)' }}>{t('createFilter.excludeLabel')}</label>
+            <div className="form-field">
+              <label className="form-label">{t('createFilter.excludeLabel')}</label>
               <input
                 type="text"
                 placeholder={t('createFilter.excludePlaceholder')}
@@ -205,31 +205,30 @@ export function CreateFilterDialog({ isOpen, onOpenChange, onSuccess, filters, f
               />
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', borderTop: '1px solid var(--border-color)', paddingTop: '0.75rem' }}>
+            <div className="form-field form-field--divided">
               <button
                 type="button"
                 onClick={handleTestFilter}
-                className="btn-secondary"
-                style={{ alignSelf: 'flex-start' }}
+                className="btn-secondary btn-start"
               >
                 {t('createFilter.testButton')}
               </button>
             </div>
 
             {filterError && (
-              <div style={{ padding: '0.75rem 1rem', backgroundColor: 'var(--status-failed-bg)', color: 'var(--status-failed-text)', borderRadius: 'var(--radius-sm)', fontSize: '0.85rem', fontWeight: 600, border: '1px solid var(--status-failed-border)' }}>
-                ⚠️ {filterError}
+              <div className="dialog-error" role="alert">
+                {filterError}
               </div>
             )}
 
             {/* Actions */}
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '0.5rem' }}>
+            <div className="dialog-actions">
               <button
                 type="button"
                 disabled={isFilterCreating}
                 onClick={() => { onOpenChange(false); setFilterError(null); }}
                 className="btn-secondary"
-                style={{ padding: '0.5rem 1rem' }}
+               
               >
                 {t('cancel')}
               </button>
@@ -237,7 +236,7 @@ export function CreateFilterDialog({ isOpen, onOpenChange, onSuccess, filters, f
                 type="submit"
                 disabled={isFilterCreating}
                 className="btn-primary"
-                style={{ padding: '0.5rem 1.25rem' }}
+               
               >
                 {isFilterCreating ? t('createFilter.saving') : t('createFilter.save')}
               </button>

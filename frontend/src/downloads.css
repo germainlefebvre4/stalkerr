@@ -310,3 +310,64 @@ button.dl-row:focus-visible {
 .dl-drawer-body .arr-hero {
   flex: none;
 }
+
+/* ---------- Playlist item drawer (shares the Downloads drawer shell) ---------- */
+
+.occ-type {
+  text-transform: capitalize;
+}
+
+.occ-tmdb {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.occ-poster {
+  flex: none;
+  width: 5rem;
+  height: auto;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+}
+
+.occ-facts {
+  flex: 1;
+  min-width: 0;
+}
+
+.occ-overview {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.occ-link {
+  text-decoration: none;
+}
+
+.occ-chip {
+  align-self: flex-start;
+  text-transform: none;
+}
+
+.occ-empty {
+  padding: 1rem;
+  font-size: 0.85rem;
+  border: 1px dashed var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.occ-muted {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.occ-url {
+  max-height: 5rem;
+}
+
+.occ-back {
+  margin-bottom: 1rem;
+}

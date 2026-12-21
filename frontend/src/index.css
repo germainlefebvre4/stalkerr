@@ -220,77 +220,12 @@ html {
   padding: 2rem;
 }
 
-/* Filter Card Layout */
-.filter-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 1.5rem;
-}
-
-.filter-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: 1.5rem;
-  box-shadow: var(--shadow-sm);
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  transition: all 0.2s ease;
-  border-left: 3px solid var(--primary-accent);
-}
-
-.filter-card:hover {
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
-}
-
 /* Lets a long, space-free technical value (a URL, a mount path) wrap within
    its card instead of forcing the page to scroll horizontally, without
    affecting normal word breaking elsewhere. Scoped to the value element
    itself, not the whole card. */
 .settings-value-wrap {
   overflow-wrap: anywhere;
-}
-
-/* Segmented Control Tabs (Radix tabs list styled like capsule macOS widget) */
-.segmented-tabs-list {
-  display: inline-flex;
-  background-color: var(--tabs-well-bg);
-  padding: 0.35rem;
-  border-radius: var(--radius-md);
-  gap: 0.25rem;
-  margin-bottom: 2rem;
-  border: 1px solid var(--tabs-well-border);
-}
-
-.segmented-tabs-trigger {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.65rem 1.35rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--text-secondary);
-  border-radius: var(--radius-sm);
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  outline: none;
-  user-select: none;
-}
-
-.tab-icon {
-  width: 1rem;
-  height: 1rem;
-}
-
-.segmented-tabs-trigger:hover {
-  color: var(--primary-slate);
-}
-
-.segmented-tabs-trigger[data-state="active"] {
-  background-color: var(--bg-card);
-  color: var(--primary-accent);
-  box-shadow: var(--shadow-sm);
 }
 
 /* Dynamic Buttons */
@@ -482,28 +417,6 @@ html {
   border-radius: 50%;
 }
 
-/* Pulsing Active indicator dot */
-.pulse-dot {
-  width: 8px;
-  height: 8px;
-  background-color: var(--status-success-text);
-  border-radius: 50%;
-  display: inline-block;
-  animation: pulse 2s infinite;
-}
-
-@keyframes pulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(5, 150, 105, 0.5);
-  }
-  70% {
-    box-shadow: 0 0 0 6px rgba(5, 150, 105, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(5, 150, 105, 0);
-  }
-}
-
 /* Radix UI Progress styling */
 .progress-root {
   position: relative;
@@ -568,39 +481,6 @@ html {
     opacity: 1;
     transform: translate(-50%, -50%) scale(1);
   }
-}
-
-.download-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 0.75rem;
-}
-
-.download-header h3 {
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: var(--primary-slate);
-  margin: 0;
-}
-
-.file-info {
-  background: var(--bg-app);
-  padding: 0.75rem;
-  border-radius: var(--radius-sm);
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  margin-bottom: 0.5rem;
-  line-height: 1.6;
-}
-
-.error-message {
-  padding: 0.75rem;
-  background: var(--status-failed-bg);
-  color: var(--status-failed-text);
-  border-radius: var(--radius-sm);
-  font-size: 0.85rem;
-  margin-top: 0.5rem;
 }
 
 .filters {
@@ -676,61 +556,10 @@ html {
   overflow-y: auto;
 }
 
-/* Settings drawer: same right-anchored sheet mechanics as .drawer-content,
-   narrower since it holds compact preference controls rather than rich
-   detail content. */
-.settings-drawer-content {
-  background-color: var(--bg-card);
-  box-shadow: var(--shadow-drawer);
-  position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 100%;
-  max-width: 420px;
-  padding: 2rem;
-  z-index: 101;
-  border-left: 1px solid var(--border-color);
-  outline: none;
-  animation: drawerShow 250ms cubic-bezier(0.16, 1, 0.3, 1);
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  overflow-y: auto;
-}
-
-
-
-
-
-.settings-field-hint {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-  margin-top: 0.35rem;
-}
-
-
-/* Raw M3U data (line, stream URL): the title row carries the copy action, so the
-   code block below keeps its full width and nothing overlays the text. */
-.drawer-raw {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.drawer-section-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding-bottom: 0.35rem;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.drawer-section-head .drawer-section-title {
-  min-width: 0;
-  padding-bottom: 0;
-  border-bottom: 0;
+/* Copiable code block and technical section */
+.technical-block-container {
+  position: relative;
+  margin-top: 0.5rem;
 }
 
 .technical-block {
@@ -1089,8 +918,6 @@ html {
   flex-shrink: 0;
 }
 
-
-
 .view-toggle-switch-input {
   position: absolute;
   width: 1px;
@@ -1150,12 +977,6 @@ html {
   margin: 0;
 }
 
-.settings-readonly-value {
-  opacity: 0.7;
-  cursor: not-allowed;
-  user-select: text;
-}
-
 .badge-warning {
   background-color: var(--status-pending-bg);
   color: var(--status-pending-text);
@@ -1184,19 +1005,6 @@ html {
 
 /* Mobile-only layout adjustments */
 @media (max-width: 767.98px) {
-  .segmented-tabs-list {
-    display: none;
-  }
-
-  .segmented-tabs-list.playlist-content-tabs {
-    display: flex;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .playlist-content-tabs .segmented-tabs-trigger {
-    flex-shrink: 0;
-  }
 
   .app-shell {
     display: block;
@@ -1218,16 +1026,6 @@ html {
     padding: 0 0.75rem calc(var(--mobile-tab-bar-height) + env(safe-area-inset-bottom));
   }
 
-  .filter-card {
-    padding: 1rem;
-  }
-
-
-
-
-
-
-
   .dry-run-columns {
     grid-template-columns: 1fr;
   }
@@ -1247,8 +1045,7 @@ html {
     min-height: 44px;
   }
 
-  .drawer-content,
-  .settings-drawer-content {
+  .drawer-content {
     padding: 1.25rem;
   }
 

@@ -102,7 +102,7 @@ describe('PlaylistGroupedView', () => {
     const { onOpenOverride, onRowClick } = renderView();
     await expandGroup();
 
-    fireEvent.click(screen.getByText('Associate 🔍'));
+    fireEvent.click(screen.getByText('Associate'));
 
     expect(onOpenOverride).toHaveBeenCalledWith(item);
     expect(onRowClick).not.toHaveBeenCalled();
@@ -112,7 +112,7 @@ describe('PlaylistGroupedView', () => {
     const { onResetPipeline, onRowClick } = renderView();
     await expandGroup();
 
-    fireEvent.click(screen.getByText('Reset ↻'));
+    fireEvent.click(screen.getByText('Reset'));
 
     expect(onResetPipeline).toHaveBeenCalledWith(item.id, item.content_type);
     expect(onRowClick).not.toHaveBeenCalled();
