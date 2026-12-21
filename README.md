@@ -759,6 +759,9 @@ File-based filters applied to `group_title` and `tvg_name` fields (can be overri
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `suggestions.max_results` | int | `100` | Number of best-ranked titles the Suggestions page can show (applied after the Radarr/Sonarr library exclusion; env: `STALKEER_SUGGESTIONS_MAX_RESULTS`) |
+| `suggestions.discovery_window` | int | `300` | Number of best-ranked titles the "Discoveries" mode draws its weekly selection from (raised to `suggestions.max_results` if lower; env: `STALKEER_SUGGESTIONS_DISCOVERY_WINDOW`) |
+
+The Suggestions page can also dismiss a title ("Not interested", reversible from the dismissed titles view), switch between the strict "Best" ranking and the weekly "Discoveries" selection, and filter by genre and decade. These use `GET /api/v1/suggestions` (`mode`, `genre`, `decade` parameters, `facets` field) and `/api/v1/suggestions/dismissals`; details and `curl` examples in [docs/RATINGS.md](docs/RATINGS.md#renewing-the-list-dismissals-discoveries-and-filters).
 
 ### MDBList Configuration (optional)
 
