@@ -117,6 +117,11 @@ type SuggestionsConfig struct {
 	// MaxResults is the number of best-ranked titles the suggestions API
 	// exposes, after ranking and the Radarr/Sonarr library exclusion.
 	MaxResults int `mapstructure:"max_results"`
+	// DiscoveryWindow is the number of best-ranked titles the "discoveries"
+	// mode draws its weekly selection from. A value below MaxResults is raised
+	// to it and an invalid value falls back to the default (see the api
+	// package), so it is stored as read.
+	DiscoveryWindow int `mapstructure:"discovery_window"`
 }
 
 // MDBListConfig holds MDBList API settings (optional, enables Rotten Tomatoes scores)
@@ -265,6 +270,7 @@ func Load() error {
 	bindEnvWithAlternatives("tmdb.ratings_backfill_max_titles")
 	bindEnvWithAlternatives("tmdb.ratings_backfill_budget")
 	bindEnvWithAlternatives("suggestions.max_results")
+	bindEnvWithAlternatives("suggestions.discovery_window")
 
 	bindEnvWithAlternatives("mdblist.api_key", "MDBLIST_API_KEY")
 
@@ -403,6 +409,7 @@ func setDefaults() {
 	viper.SetDefault("tmdb.ratings_backfill_max_titles", 2000)
 	viper.SetDefault("tmdb.ratings_backfill_budget", 10*time.Minute)
 	viper.SetDefault("suggestions.max_results", 100)
+	viper.SetDefault("suggestions.discovery_window", 300)
 
 	// MDBList defaults (empty key = Rotten Tomatoes data not configured)
 	viper.SetDefault("mdblist.api_key", "")

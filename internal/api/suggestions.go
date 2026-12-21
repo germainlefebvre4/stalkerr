@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"sort"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -24,6 +25,16 @@ const (
 // is unset or invalid.
 const defaultSuggestionsMax = 100
 
+// defaultDiscoveryWindow is the number of best titles the discoveries mode draws
+// from when `suggestions.discovery_window` is unset or invalid.
+const defaultDiscoveryWindow = 300
+
+// Ordering modes of the ranked list.
+const (
+	suggestionModeBest        = "best"
+	suggestionModeDiscoveries = "discoveries"
+)
+
 // suggestionsNow is the clock of the suggestions endpoint, replaceable in tests.
 var suggestionsNow = time.Now
 
@@ -36,6 +47,25 @@ func configuredSuggestionsMax() int {
 		return cfg.Suggestions.MaxResults
 	}
 	return defaultSuggestionsMax
+}
+
+// suggestionsDiscoveryWindow returns the configured size K of the discoveries
+// window; replaceable in tests. Use effectiveDiscoveryWindow for the value the
+// endpoint applies.
+var suggestionsDiscoveryWindow = configuredDiscoveryWindow
+
+func configuredDiscoveryWindow() int {
+	if cfg := config.Get(); cfg != nil && cfg.Suggestions.DiscoveryWindow >= 1 {
+		return cfg.Suggestions.DiscoveryWindow
+	}
+	return defaultDiscoveryWindow
+}
+
+// effectiveDiscoveryWindow is the window the discoveries mode applies: the
+// configured size, raised to the maximum list size N when smaller, so the
+// selection can always fill the list.
+func effectiveDiscoveryWindow() int {
+	return max(suggestionsDiscoveryWindow(), suggestionsMaxResults())
 }
 
 // rankedTitle is an eligible title with a usable TMDB score and its weighted
@@ -133,12 +163,19 @@ func priors(titles []rankedTitle) (c, m float64) {
 }
 
 // listSuggestions serves GET /api/v1/suggestions: well-rated titles that are
-// processed but not owned, best weighted TMDB rating first. It reads stored
-// data and, through a short-lived snapshot, the Radarr and Sonarr libraries to
-// leave out titles they already hold. It never calls TMDB or MDBList, writes
-// nothing and starts no scoring job.
+// processed but not owned, best weighted TMDB rating first (or, in the
+// "discoveries" mode, a weekly selection among the best). It reads stored data
+// (dismissals included) and, through a short-lived snapshot, the Radarr and
+// Sonarr libraries to leave out titles they already hold. It never calls TMDB
+// or MDBList, writes nothing and starts no scoring job.
+//
+// Every step after the ranking is a filter over the sorted slice that never
+// touches the priors, the coverage or a title's weighted rating:
+//
+//	rank -> type -> library -> dismissals -> (facet values) -> recent, genre,
+//	decade -> mode (best | discoveries) -> cap -> page
 func (s *Server) listSuggestions(c *gin.Context) {
-	mediaType, recentOnly, ok := parseSuggestionFilters(c)
+	f, ok := parseSuggestionFilters(c)
 	if !ok {
 		return
 	}
@@ -156,7 +193,7 @@ func (s *Server) listSuggestions(c *gin.Context) {
 
 	var cov SuggestionsCoverage
 	for _, t := range []string{suggestionTypeMov, suggestionTypeTV} {
-		if mediaType == suggestionTypeAll || mediaType == t {
+		if f.mediaType == suggestionTypeAll || f.mediaType == t {
 			cov.Eligible += byType[t].eligible
 			cov.Scored += byType[t].scored
 		}
@@ -164,30 +201,46 @@ func (s *Server) listSuggestions(c *gin.Context) {
 
 	matching := make([]rankedTitle, 0, len(ranked))
 	for _, r := range ranked {
-		if mediaType != suggestionTypeAll && r.cand.MediaType != mediaType {
-			continue
+		if f.mediaType == suggestionTypeAll || r.cand.MediaType == f.mediaType {
+			matching = append(matching, r)
 		}
-		if recentOnly && !r.cand.Recent() {
-			continue
-		}
-		matching = append(matching, r)
 	}
 
-	// Titles already held by Radarr or Sonarr are removed after ranking, so the
-	// priors and the coverage above do not depend on whether a library could
-	// be read. A library that is not available excludes nothing.
+	// Titles already held by Radarr or Sonarr and titles the user dismissed are
+	// removed after ranking, so the priors and the coverage above do not depend
+	// on whether a library could be read or on what is dismissed. A library
+	// that is not available excludes nothing.
 	library := s.arrLibLookup()
 	matching, err = excludeHeldTitles(matching, library)
 	if err != nil {
 		respondError(c, http.StatusInternalServerError, "database_error", "failed to resolve library exclusions")
 		return
 	}
+	dismissed, err := loadDismissedSet(db)
+	if err != nil {
+		respondError(c, http.StatusInternalServerError, "database_error", "failed to load dismissed titles")
+		return
+	}
+	matching = excludeDismissed(matching, dismissed)
 
-	// The ranking is bounded after the filters and the exclusion: the page, `total` and
-	// `total_pages` describe the best N titles only. The coverage above is not
-	// affected by the cap.
-	if limitMax := suggestionsMaxResults(); len(matching) > limitMax {
-		matching = matching[:limitMax]
+	// The facet values describe what the user can pick, so they are taken
+	// before the facet, recent and mode filters: selecting a value never hides
+	// the others.
+	facets := buildFacets(matching)
+
+	matching = filterSuggestions(matching, f)
+
+	// The ranking is bounded after the filters and the exclusions: the page,
+	// `total` and `total_pages` describe the N titles of the mode only. The
+	// coverage above is not affected by the cap.
+	limitMax := suggestionsMaxResults()
+	switch f.mode {
+	case suggestionModeDiscoveries:
+		matching = discoveriesSelection(matching, effectiveDiscoveryWindow(), limitMax, suggestionsNow())
+	default:
+		if len(matching) > limitMax {
+			matching = matching[:limitMax]
+		}
 	}
 
 	total := int64(len(matching))
@@ -209,29 +262,84 @@ func (s *Server) listSuggestions(c *gin.Context) {
 		},
 		Coverage: cov,
 		Library:  SuggestionsLibrary{Radarr: library.radarr.status, Sonarr: library.sonarr.status},
+		Facets:   facets,
 	})
 }
 
-// parseSuggestionFilters reads and validates the `type` and `recent` query
-// parameters. It answers `400` itself and returns ok=false when one is invalid.
-func parseSuggestionFilters(c *gin.Context) (mediaType string, recentOnly, ok bool) {
-	mediaType = c.DefaultQuery("type", suggestionTypeAll)
-	switch mediaType {
+// suggestionFilters are the validated query parameters of GET /suggestions.
+type suggestionFilters struct {
+	mediaType  string
+	recentOnly bool
+	mode       string
+	// genre is the requested genre name, "" for none.
+	genre string
+	// decade is the requested decade (1980), 0 for none.
+	decade int
+}
+
+// parseSuggestionFilters reads and validates the `type`, `recent`, `mode`,
+// `genre` and `decade` query parameters. It answers `400` itself and returns
+// ok=false when one is invalid.
+func parseSuggestionFilters(c *gin.Context) (f suggestionFilters, ok bool) {
+	f.mediaType = c.DefaultQuery("type", suggestionTypeAll)
+	switch f.mediaType {
 	case suggestionTypeAll, suggestionTypeMov, suggestionTypeTV:
 	default:
-		respondError(c, http.StatusBadRequest, "invalid_type", "invalid type: "+mediaType+" (expected all, movie or tv)")
-		return "", false, false
+		respondError(c, http.StatusBadRequest, "invalid_type", "invalid type: "+f.mediaType+" (expected all, movie or tv)")
+		return f, false
 	}
 
 	if v := c.Query("recent"); v != "" {
 		parsed, err := strconv.ParseBool(v)
 		if err != nil {
 			respondError(c, http.StatusBadRequest, "invalid_recent", "invalid recent: "+v+" (expected true or false)")
-			return "", false, false
+			return f, false
 		}
-		recentOnly = parsed
+		f.recentOnly = parsed
 	}
-	return mediaType, recentOnly, true
+
+	f.mode = c.DefaultQuery("mode", suggestionModeBest)
+	switch f.mode {
+	case suggestionModeBest, suggestionModeDiscoveries:
+	default:
+		respondError(c, http.StatusBadRequest, "invalid_mode", "invalid mode: "+f.mode+" (expected best or discoveries)")
+		return f, false
+	}
+
+	// An empty genre or decade is the same as none.
+	f.genre = strings.TrimSpace(c.Query("genre"))
+	if v := c.Query("decade"); v != "" {
+		decade, err := strconv.Atoi(v)
+		if err != nil || decade <= 0 || decade%10 != 0 {
+			respondError(c, http.StatusBadRequest, "invalid_decade", "invalid decade: "+v+" (expected a year that is a multiple of 10, such as 1980)")
+			return f, false
+		}
+		f.decade = decade
+	}
+	return f, true
+}
+
+// filterSuggestions applies the recent, genre and decade filters, keeping the
+// ranking order. A title with no known genre never matches a genre, and one with
+// no known year never matches a decade.
+func filterSuggestions(ranked []rankedTitle, f suggestionFilters) []rankedTitle {
+	if !f.recentOnly && f.genre == "" && f.decade == 0 {
+		return ranked
+	}
+	kept := make([]rankedTitle, 0, len(ranked))
+	for _, r := range ranked {
+		if f.recentOnly && !r.cand.Recent() {
+			continue
+		}
+		if f.genre != "" && !hasGenre(r.cand.Genres, f.genre) {
+			continue
+		}
+		if f.decade != 0 && decadeOf(r.cand.Year) != f.decade {
+			continue
+		}
+		kept = append(kept, r)
+	}
+	return kept
 }
 
 // excludeHeldTitles drops the titles Radarr or Sonarr already hold, keeping the

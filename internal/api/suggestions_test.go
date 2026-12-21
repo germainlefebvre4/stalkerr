@@ -202,6 +202,7 @@ type suggestionsBody struct {
 	TotalPages int                 `json:"total_pages"`
 	Coverage   SuggestionsCoverage `json:"coverage"`
 	Library    SuggestionsLibrary  `json:"library"`
+	Facets     SuggestionsFacets   `json:"facets"`
 }
 
 func getSuggestions(t *testing.T, server *Server, query string) (code int, body suggestionsBody, raw string) {

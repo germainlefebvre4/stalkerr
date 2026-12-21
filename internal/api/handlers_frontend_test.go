@@ -21,7 +21,7 @@ import (
 	"gorm.io/gorm"
 )
 
-func setupTestDB(t *testing.T) *gorm.DB {
+func setupTestDB(t testing.TB) *gorm.DB {
 	t.Helper()
 	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
 	if err != nil {
@@ -41,6 +41,7 @@ func setupTestDB(t *testing.T) *gorm.DB {
 		&models.M3USourceConfig{},
 		&models.BandwidthScheduleWindow{},
 		&models.MediaRating{},
+		&models.SuggestionDismissal{},
 	)
 	if err != nil {
 		t.Fatalf("failed to migrate models: %v", err)

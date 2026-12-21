@@ -36,6 +36,13 @@ type Candidate struct {
 	TMDBScore     *int       `gorm:"column:tmdb_score"`
 	TMDBVotes     *int       `gorm:"column:tmdb_votes"`
 	TMDBFetchedAt *time.Time `gorm:"column:tmdb_fetched_at"`
+
+	// Genres and Year are those of the representative line's movie or TV show
+	// row, the values a card shows. Genres is the stored text (names joined
+	// with ", "), nil when the title has none; Year is 0 when unknown. They are
+	// filled by EligibleTitles only, not by BackfillSelection.
+	Genres *string `gorm:"column:tmdb_genres"`
+	Year   int     `gorm:"column:tmdb_year"`
 }
 
 // Recent reports whether the title was processed inside the recent window.
@@ -80,12 +87,27 @@ FROM (` + eligibleSQL() + `) c
 LEFT JOIN media_ratings mr ON mr.media_type = c.media_type AND mr.tmdb_id = c.tmdb_id`
 }
 
+// withFacetsSQL adds the genres and the year of the representative line to the
+// eligible titles. It wraps withRatingsSQL instead of changing it, so the
+// backfill query keeps its shape. The representative line is the one the card
+// shows, so a facet never matches a title for a value the user cannot see. A
+// line points to one movie or one TV show row, so the joins add no row.
+func withFacetsSQL() string {
+	return `
+SELECT w.*, COALESCE(m.tmdb_genres, t.tmdb_genres) AS tmdb_genres,
+       COALESCE(m.tmdb_year, t.tmdb_year, 0) AS tmdb_year
+FROM (` + withRatingsSQL() + `) w
+LEFT JOIN processed_lines pl ON pl.id = w.line_id
+LEFT JOIN movies m ON w.media_type = '` + models.MediaTypeMovie + `' AND m.id = pl.movie_id
+LEFT JOIN tvshows t ON w.media_type = '` + models.MediaTypeTV + `' AND t.id = pl.tv_show_id`
+}
+
 // EligibleTitles returns every eligible title (one row per media type and
-// TMDB id) with its stored TMDB score, in no particular order. now fixes the
-// "recent" window so callers and tests agree on it.
+// TMDB id) with its stored TMDB score, genres and year, in no particular
+// order. now fixes the "recent" window so callers and tests agree on it.
 func EligibleTitles(db *gorm.DB, now time.Time) ([]Candidate, error) {
 	var out []Candidate
-	if err := db.Raw(withRatingsSQL(), now.Add(-RecentWindow)).Scan(&out).Error; err != nil {
+	if err := db.Raw(withFacetsSQL(), now.Add(-RecentWindow)).Scan(&out).Error; err != nil {
 		return nil, fmt.Errorf("ratings: eligible titles: %w", err)
 	}
 	return out, nil

@@ -255,6 +255,8 @@ var excludedKeys = map[string]string{
 	"tmdb.ratings_backfill_budget":     "process-job bound, file/env only",
 	// Size of the Suggestions ranking exposed by the API: file/env only.
 	"suggestions.max_results": "suggestions list size, file/env only",
+	// Size of the window the Discoveries mode draws from: file/env only.
+	"suggestions.discovery_window": "suggestions discoveries window, file/env only",
 }
 
 // IsExcludedKey reports whether key is a known scalar field intentionally

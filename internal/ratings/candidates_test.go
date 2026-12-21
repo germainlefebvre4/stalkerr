@@ -315,3 +315,124 @@ func TestBackfillSelection_OneRowPerSeries(t *testing.T) {
 		t.Errorf("got %d rows, total %d; want one lookup for the series", len(got), total)
 	}
 }
+
+// --- genres and year of the representative line --------------------------------
+
+func candidateByID(t *testing.T, cands []Candidate, mediaType string, tmdbID int) Candidate {
+	t.Helper()
+	for _, c := range cands {
+		if c.MediaType == mediaType && c.TMDBID == tmdbID {
+			return c
+		}
+	}
+	t.Fatalf("no candidate %s %d in %+v", mediaType, tmdbID, cands)
+	return Candidate{}
+}
+
+func TestEligibleTitles_CarriesGenresAndYearOfAMovie(t *testing.T) {
+	c := newCatalogue(t)
+	id := c.movie(603)
+	if err := c.db.Model(&models.Movie{}).Where("id = ?", id).
+		Updates(map[string]any{"tmdb_genres": "Action, Science Fiction", "tmdb_year": 1999}).Error; err != nil {
+		t.Fatal(err)
+	}
+	c.line(&id, nil, models.StateProcessed, daysAgo(20))
+
+	cands, err := EligibleTitles(c.db, testNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cands) != 1 {
+		t.Fatalf("%d candidates, want 1", len(cands))
+	}
+	got := cands[0]
+	if got.Genres == nil || *got.Genres != "Action, Science Fiction" || got.Year != 1999 {
+		t.Errorf("genres/year = %v / %d, want %q / 1999", got.Genres, got.Year, "Action, Science Fiction")
+	}
+}
+
+// A series has one row per episode: the title takes the genres and year of the
+// row behind its representative (newest) line, and appears once.
+func TestEligibleTitles_SeriesUsesTheRepresentativeEpisodeRow(t *testing.T) {
+	c := newCatalogue(t)
+	first, second, third := c.episode(1399, 1, 1), c.episode(1399, 1, 2), c.episode(1399, 1, 3)
+	for id, row := range map[uint]map[string]any{
+		first:  {"tmdb_genres": "Old Genre", "tmdb_year": 2001},
+		second: {"tmdb_genres": "Drama, Sci-Fi & Fantasy", "tmdb_year": 2011},
+		third:  {"tmdb_genres": "Drama, Sci-Fi & Fantasy", "tmdb_year": 2011},
+	} {
+		if err := c.db.Model(&models.TVShow{}).Where("id = ?", id).Updates(row).Error; err != nil {
+			t.Fatal(err)
+		}
+	}
+	c.line(nil, &first, models.StateProcessed, daysAgo(30))
+	c.line(nil, &second, models.StateProcessed, daysAgo(29))
+	c.line(nil, &third, models.StateProcessed, daysAgo(28)) // newest: representative
+
+	cands, err := EligibleTitles(c.db, testNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cands) != 1 {
+		t.Fatalf("%d candidates for one series, want 1: %+v", len(cands), cands)
+	}
+	got := cands[0]
+	if got.MediaType != models.MediaTypeTV || got.Genres == nil || *got.Genres != "Drama, Sci-Fi & Fantasy" || got.Year != 2011 {
+		t.Errorf("candidate = %+v (genres %v), want the genres and year of the newest episode row", got, got.Genres)
+	}
+}
+
+func TestEligibleTitles_NoGenreAndYearZero(t *testing.T) {
+	c := newCatalogue(t)
+	noGenre := c.movie(1) // no genres stored
+	c.line(&noGenre, nil, models.StateProcessed, daysAgo(10))
+	noYear := c.movie(2)
+	if err := c.db.Model(&models.Movie{}).Where("id = ?", noYear).
+		Updates(map[string]any{"tmdb_genres": "Drama", "tmdb_year": 0}).Error; err != nil {
+		t.Fatal(err)
+	}
+	c.line(&noYear, nil, models.StateProcessed, daysAgo(10))
+
+	cands, err := EligibleTitles(c.db, testNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cands) != 2 {
+		t.Fatalf("%d candidates, want 2", len(cands))
+	}
+	if g := candidateByID(t, cands, models.MediaTypeMovie, 1); g.Genres != nil || g.Year == 0 {
+		t.Errorf("title without genre = %+v, want nil genres and its stored year", g)
+	}
+	if g := candidateByID(t, cands, models.MediaTypeMovie, 2); g.Genres == nil || *g.Genres != "Drama" || g.Year != 0 {
+		t.Errorf("title with year 0 = %+v, want genres kept and year 0", g)
+	}
+}
+
+// The extra join must not change which titles are eligible, nor their scores.
+func TestEligibleTitles_FacetsJoinKeepsRowsAndScores(t *testing.T) {
+	c := newCatalogue(t)
+	a := c.movie(10)
+	c.line(&a, nil, models.StateProcessed, daysAgo(2))
+	c.line(&a, nil, models.StateProcessed, daysAgo(1)) // two lines, still one title
+	owned := c.movie(11)
+	c.line(&owned, nil, models.StateProcessed, daysAgo(2))
+	c.line(&owned, nil, models.StateDownloaded, daysAgo(2))
+	score, votes := 77, 1234
+	if err := c.db.Create(&models.MediaRating{MediaType: models.MediaTypeMovie, TMDBID: 10, TMDBScore: &score, TMDBVotes: &votes}).Error; err != nil {
+		t.Fatal(err)
+	}
+
+	cands, err := EligibleTitles(c.db, testNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cands) != 1 || cands[0].TMDBID != 10 {
+		t.Fatalf("candidates = %+v, want only title 10", cands)
+	}
+	if cands[0].TMDBScore == nil || *cands[0].TMDBScore != 77 || cands[0].TMDBVotes == nil || *cands[0].TMDBVotes != 1234 {
+		t.Errorf("score = %v / %v, want 77 / 1234", cands[0].TMDBScore, cands[0].TMDBVotes)
+	}
+	if !cands[0].Recent() {
+		t.Errorf("title processed yesterday must stay recent")
+	}
+}
