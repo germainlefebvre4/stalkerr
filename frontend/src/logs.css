@@ -1,5 +1,5 @@
 /* Processing history: status-first rows. List shell, chips, filter bar and state
-   messages are shared (arr.css, index.css); the dialog summary lives here too. */
+   messages are shared (arr.css, index.css); the run sidepanel summary lives here too. */
 
 .log-list {
   container-type: inline-size;
@@ -161,30 +161,41 @@ button.log-row:focus-visible {
   }
 }
 
-/* ---------- Run items dialog ---------- */
+/* ---------- Run items sidepanel (shares the drawer shell) ---------- */
 
-.run-dialog {
-  display: flex;
-  flex-direction: column;
+/* Wider than a detail drawer: the items table needs its six columns. */
+.drawer-content.run-panel {
+  max-width: 57.5rem;
   gap: 1rem;
-  width: min(57.5rem, 92vw);
-  max-width: none;
 }
 
-.run-dialog-head {
+/* The panel scrolls as a whole; its blocks must not shrink to fit the height. */
+.run-panel > * {
+  flex-shrink: 0;
+}
+
+/* The table bleeds to both panel edges, so it keeps only its top and bottom rules. */
+@media (min-width: 768px) {
+  .run-panel .table-flush {
+    border-inline: 0;
+    border-radius: 0;
+  }
+}
+
+.run-panel-head {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.75rem;
 }
 
-.run-dialog-title {
+.run-panel-title {
   font-size: 1.15rem;
   font-weight: 800;
   color: var(--text-main);
 }
 
-.run-dialog-desc {
+.run-panel-desc {
   margin-top: 0.15rem;
   font-size: 0.875rem;
   color: var(--text-secondary);

@@ -82,14 +82,14 @@ export function RunItemsDialog({
   return (
     <Dialog.Root open={isOpen} onOpenChange={handleOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="dialog-overlay" />
-        <Dialog.Content className="dialog-content run-dialog">
-          <div className="run-dialog-head">
+        <Dialog.Overlay className="drawer-overlay" />
+        <Dialog.Content className="drawer-content run-panel">
+          <div className="run-panel-head">
             <div>
-              <Dialog.Title className="run-dialog-title">{t('runItemsDialog.title')}</Dialog.Title>
-              <Dialog.Description className="run-dialog-desc">{t('runItemsDialog.description')}</Dialog.Description>
+              <Dialog.Title className="run-panel-title">{t('runItemsDialog.title')}</Dialog.Title>
+              <Dialog.Description className="run-panel-desc">{t('runItemsDialog.description')}</Dialog.Description>
             </div>
-            <Dialog.Close className="btn-secondary">{t('runItemsDialog.close')}</Dialog.Close>
+            <Dialog.Close className="btn-secondary dl-drawer-close">{t('runItemsDialog.close')}</Dialog.Close>
           </div>
 
           {log && (
