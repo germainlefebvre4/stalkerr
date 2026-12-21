@@ -6,6 +6,22 @@
 
 * **settings:** Command-line jobs (`download`, `process`, `m3u`, ...) now apply stored settings overrides, such as API keys corrected from the interface, instead of silently using the file/environment values. `settings.Effective()` now logs a warning when overrides cannot be read. Deployments whose stored overrides differ from their file/environment values will see jobs switch to the stored values.
 
+## [1.7.0](https://github.com/germainlefebvre4/stalkerr/compare/v1.6.1...v1.7.0) (2026-12-21)
+
+
+### Features
+
+* **dev:** add per-component restart and stop/start actions for wt instances ([#102](https://github.com/germainlefebvre4/stalkerr/issues/102)) ([c91b851](https://github.com/germainlefebvre4/stalkerr/commit/c91b8517439428e1b81620419c7a8e8e65fac847))
+* show Rotten Tomatoes and TMDB ratings in the track details panel ([#101](https://github.com/germainlefebvre4/stalkerr/issues/101)) ([0017994](https://github.com/germainlefebvre4/stalkerr/commit/0017994c763a8be102f3b0ca5f0c17479b7a25c0))
+* **suggestions:** add a Suggestions page ranking well-rated titles you do not own yet ([#103](https://github.com/germainlefebvre4/stalkerr/issues/103)) ([65c9241](https://github.com/germainlefebvre4/stalkerr/commit/65c9241f2d6730173d8aa4188b861ff174841607))
+* **suggestions:** renew the Best rated list (dismiss, Discoveries, genre/decade) ([#105](https://github.com/germainlefebvre4/stalkerr/issues/105)) ([c7bce56](https://github.com/germainlefebvre4/stalkerr/commit/c7bce56dbb15db777e26ba8c9f096e7f8b6d2529))
+
+
+### Bug Fixes
+
+* **chart:** add activeDeadlineSeconds to cronjobs ([#96](https://github.com/germainlefebvre4/stalkerr/issues/96)) ([79f6acf](https://github.com/germainlefebvre4/stalkerr/commit/79f6acf5433dafcef48f2af225438f609d07eaa5))
+* **frontend:** recover from expired proxy auth session in PWA ([#98](https://github.com/germainlefebvre4/stalkerr/issues/98)) ([16a7ee0](https://github.com/germainlefebvre4/stalkerr/commit/16a7ee028f3ba007e1993ccd40b0a108970fc0c0))
+
 ## [1.6.1](https://github.com/germainlefebvre4/stalkerr/compare/v1.6.0...v1.6.1) (2026-11-17)
 
 
