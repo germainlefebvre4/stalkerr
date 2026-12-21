@@ -1,0 +1,297 @@
+/* Home: five summary panels, each one click target into its tab. Chips, header
+   and progress bar are shared (index.css, arr.css). The grid reflows on the page's
+   own width, not the viewport, so the nav rail does not skew the breakpoints. */
+
+.home-page {
+  container-type: inline-size;
+}
+
+.home-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.home-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  min-width: 0;
+  padding: 1.15rem 1.25rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.home-panel:hover {
+  background: var(--accent-tint);
+  border-color: var(--primary-accent);
+}
+
+.home-panel:has(.home-panel-link:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.home-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.home-panel-header h3 {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+/* Stretched link: the heading button covers the whole panel. */
+.home-panel-link {
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+.home-panel-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+}
+
+.home-panel-link:focus-visible {
+  outline: none;
+}
+
+.home-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.home-panel:hover .home-go {
+  color: var(--text-main);
+}
+
+.home-big {
+  font-size: 2.5rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--text-main);
+}
+
+.home-caption {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.home-note {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.home-note strong,
+.home-caption strong {
+  color: var(--text-main);
+}
+
+.home-note.is-error {
+  color: var(--status-failed-text);
+}
+
+.home-when {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.home-when strong {
+  color: var(--text-main);
+  font-weight: 600;
+}
+
+.home-kv {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+  gap: 0.9rem 1.1rem;
+  margin: 0;
+}
+
+.home-kv div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+
+.home-kv dd {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--text-main);
+}
+
+.home-kv dt {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.home-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+  font-size: 0.8rem;
+}
+
+.home-tags-list,
+.home-tag {
+  color: var(--text-secondary);
+}
+
+/* Above the stretched link so it stays clickable. */
+.home-more {
+  position: relative;
+  z-index: 1;
+  min-height: 2rem;
+  padding: 0.1rem 0.7rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-main);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 9999px;
+  cursor: pointer;
+}
+
+.home-more:hover {
+  background: var(--accent-tint);
+}
+
+.home-more:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.home-split {
+  display: flex;
+  gap: 2px;
+  height: 0.5rem;
+  overflow: hidden;
+  background: var(--border-color);
+  border-radius: 9999px;
+}
+
+.home-split i,
+.home-legend i {
+  display: block;
+}
+
+.home-split i {
+  height: 100%;
+}
+
+.is-movies { background: var(--primary-accent); }
+.is-shows { background: var(--ink-1, var(--accent-button)); }
+
+.home-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1rem;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.home-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.home-legend i {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 3px;
+}
+
+.home-legend strong {
+  color: var(--text-main);
+}
+
+.home-service {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.home-service + .home-service {
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.home-service-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.home-service-head h4 {
+  flex: 1;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.home-brand-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+  flex: none;
+}
+
+.home-count {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.home-panel .badge {
+  text-transform: none;
+}
+
+@container (min-width: 40rem) {
+  .home-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-panel--run {
+    grid-column: 1 / -1;
+  }
+}
+
+@container (min-width: 56rem) {
+  .home-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  .home-panel--run { grid-column: span 7; }
+  .home-panel--catalog { grid-column: span 5; }
+  .home-panel--arr,
+  .home-panel--downloads,
+  .home-panel--errors { grid-column: span 4; }
+}
+
+@container (max-width: 30rem) {
+  .home-kv {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

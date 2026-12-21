@@ -349,6 +349,7 @@ export default function App() {
           stats={stats} getDownloadSuccessRatio={getDownloadSuccessRatio}
           radarrSonarrStats={radarrSonarrStats} radarrSonarrStatsLoading={radarrSonarrStatsLoading} radarrSonarrStatsError={radarrSonarrStatsError}
           downloadsTotal={homeDownloadsTotal} errorsTotal={homeErrorsTotal}
+          onNavigate={setActiveTab}
         />
 
         <PlaylistTab
