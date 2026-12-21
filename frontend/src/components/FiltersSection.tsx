@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FilterConfig, FilterOriginEntry, M3uSource, FilterTestTarget } from '../types';
 import { FilterTestDrawer } from './FilterTestDrawer';
+import { SettingsPanel } from './SettingsRow';
 
 interface FiltersSectionProps {
   isExpanded: boolean;
@@ -92,91 +93,80 @@ export function FiltersSection({
     });
   };
 
-  return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-        <div>
-          <h4 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--primary-slate)' }}>{t('heading')}</h4>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', marginTop: '0.25rem', fontWeight: 500 }}>{t('subtitle')}</p>
-        </div>
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
-          <button onClick={testAll} className="btn-secondary">
-            {t('dryRun.testAllButton')}
-          </button>
-          <button onClick={onOpenCreate} className="btn-primary">
-            {t('configureButton')}
-          </button>
-        </div>
+  const patternLines = (include: string, exclude: string) => (
+    <>
+      <div className="settings-pattern">
+        <span className="settings-pattern-key">{t('include')}</span>
+        <code>{include}</code>
       </div>
+      <div className="settings-pattern">
+        <span className="settings-pattern-key">{t('exclude')}</span>
+        <code>{exclude}</code>
+      </div>
+    </>
+  );
+
+  return (
+    <SettingsPanel
+      title={t('heading')}
+      actions={(
+        <>
+          <button onClick={testAll} className="btn-secondary">{t('dryRun.testAllButton')}</button>
+          <button onClick={onOpenCreate} className="btn-primary">{t('configureButton')}</button>
+        </>
+      )}
+    >
+      <p className="settings-panel-subtitle">{t('subtitle')}</p>
 
       {filtersLoading && filterOrigin.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-secondary)' }}>{t('loading')}</div>
-      ) : groups.length === 0 ? null : (
-        <div className="filter-grid">
-          {groups.map(({ attribute, origin, override }) => (
-            <div key={attribute} className="filter-card">
-              <h3 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--primary-slate)' }}>{attributeLabel(attribute)}</h3>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.8rem' }}>
-                <span className="badge badge-neutral" style={{ alignSelf: 'flex-start', fontSize: '0.65rem' }}>
-                  {t('originLabel')}
-                </span>
-                <div>
-                  <strong style={{ color: 'var(--status-success-text)' }}>{t('include')}</strong>
-                  <code style={{ background: 'var(--status-success-bg)', padding: '0.15rem 0.4rem', borderRadius: '4px', wordBreak: 'break-all' }}>
-                    {origin && origin.include_patterns.length > 0 ? joinPatterns(origin.include_patterns) : t('includeAll')}
-                  </code>
-                </div>
-                <div>
-                  <strong style={{ color: 'var(--status-failed-text)' }}>{t('exclude')}</strong>
-                  <code style={{ background: 'var(--status-failed-bg)', padding: '0.15rem 0.4rem', borderRadius: '4px', wordBreak: 'break-all' }}>
-                    {origin && origin.exclude_patterns.length > 0 ? joinPatterns(origin.exclude_patterns) : t('excludeNone')}
-                  </code>
-                </div>
+        <div className="arr-state">{t('loading')}</div>
+      ) : (
+        groups.map(({ attribute, origin, override }) => {
+          const originInclude = origin && origin.include_patterns.length > 0 ? joinPatterns(origin.include_patterns) : t('includeAll');
+          const originExclude = origin && origin.exclude_patterns.length > 0 ? joinPatterns(origin.exclude_patterns) : t('excludeNone');
+          return (
+            <div key={attribute} className="settings-attribute">
+              <div className="settings-item">
+              <div className="settings-item-main">
+                <h4>{attributeLabel(attribute)}</h4>
+                {patternLines(originInclude, originExclude)}
+              </div>
+              <span className="badge badge--dot badge-neutral">{t('originLabel')}</span>
+              <div className="settings-item-actions">
                 <button
                   type="button"
                   onClick={() => testSingle(attribute, origin ? joinPatterns(origin.include_patterns) : '', origin ? joinPatterns(origin.exclude_patterns) : '', false)}
                   className="btn-secondary"
-                  style={{ alignSelf: 'flex-start', padding: '0.3rem 0.6rem', fontSize: '0.75rem' }}
                 >
                   {t('dryRun.testButton')}
                 </button>
               </div>
+              </div>
 
               {override && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.8rem', borderTop: '1px solid var(--border-color)', paddingTop: '0.75rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span className="badge badge-progress" style={{ fontSize: '0.65rem' }}>{t('overrideLabel')}</span>
-                    <button onClick={() => onDeleteFilter(override.id)} className="btn-danger" style={{ padding: '0.3rem 0.5rem' }} title={t('deleteTitle')}>
+                <div className="settings-item settings-item--override">
+                  <div className="settings-item-main settings-item-main--override">
+                    <h4>{override.name}</h4>
+                    {patternLines(override.include_patterns || t('includeAll'), override.exclude_patterns || t('excludeNone'))}
+                  </div>
+                  <span className="badge badge--dot badge-progress">{t('overrideLabel')}</span>
+                  <div className="settings-item-actions">
+                    <button
+                      type="button"
+                      onClick={() => testSingle(attribute, override.include_patterns || '', override.exclude_patterns || '', true)}
+                      className="btn-secondary"
+                    >
+                      {t('dryRun.testButton')}
+                    </button>
+                    <button onClick={() => onDeleteFilter(override.id)} className="btn-danger" title={t('deleteTitle')}>
                       {t('delete')}
                     </button>
                   </div>
-                  <div style={{ fontWeight: 700, color: 'var(--primary-slate)' }}>{override.name}</div>
-                  <div>
-                    <strong style={{ color: 'var(--status-success-text)' }}>{t('include')}</strong>
-                    <code style={{ background: 'var(--status-success-bg)', padding: '0.15rem 0.4rem', borderRadius: '4px', wordBreak: 'break-all' }}>
-                      {override.include_patterns || t('includeAll')}
-                    </code>
-                  </div>
-                  <div>
-                    <strong style={{ color: 'var(--status-failed-text)' }}>{t('exclude')}</strong>
-                    <code style={{ background: 'var(--status-failed-bg)', padding: '0.15rem 0.4rem', borderRadius: '4px', wordBreak: 'break-all' }}>
-                      {override.exclude_patterns || t('excludeNone')}
-                    </code>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => testSingle(attribute, override.include_patterns || '', override.exclude_patterns || '', true)}
-                    className="btn-secondary"
-                    style={{ alignSelf: 'flex-start', padding: '0.3rem 0.6rem', fontSize: '0.75rem' }}
-                  >
-                    {t('dryRun.testButton')}
-                  </button>
                 </div>
               )}
             </div>
-          ))}
-        </div>
+          );
+        })
       )}
 
       <FilterTestDrawer
@@ -184,6 +174,6 @@ export function FiltersSection({
         onOpenChange={(open) => { if (!open) setTestTarget(null); }}
         sources={sources}
       />
-    </div>
+    </SettingsPanel>
   );
 }

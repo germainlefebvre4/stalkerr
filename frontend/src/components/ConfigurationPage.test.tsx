@@ -103,6 +103,33 @@ describe('ConfigurationPage', () => {
     expect(onSetThemePreference).toHaveBeenCalledWith('light');
   });
 
+  it('offers the default playlist view as a List / Grouped choice and reports a selection', () => {
+    const onSetPlaylistView = vi.fn();
+    renderPage({ playlistView: 'items', onSetPlaylistView });
+
+    const group = screen.getByRole('radiogroup', { name: 'Default playlist view' });
+    expect(within(group).getAllByRole('radio').map(el => el.textContent)).toEqual(['List', 'Grouped']);
+    expect(within(group).getByRole('radio', { name: 'List' })).toHaveAttribute('aria-checked', 'true');
+
+    fireEvent.click(within(group).getByRole('radio', { name: 'Grouped' }));
+    expect(onSetPlaylistView).toHaveBeenCalledWith('grouped');
+  });
+
+  it('groups the general settings into Appearance, Language and Preferences panels', () => {
+    renderPage();
+
+    ['Appearance', 'Language', 'Preferences'].forEach(name => {
+      expect(screen.getByRole('region', { name })).toBeInTheDocument();
+    });
+  });
+
+  it('shows the override summary as chips and keeps the general tab free of emoji', () => {
+    renderPage();
+
+    expect(screen.getByText('No settings are currently overridden.')).toHaveClass('badge-neutral');
+    expect(document.querySelector('.configuration-page')!.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
+  });
+
   it('calls onBack when the close button is clicked', () => {
     const onBack = vi.fn();
     renderPage({ onBack });
@@ -282,7 +309,7 @@ describe('ConfigurationPage', () => {
       const select = screen.getByRole('combobox', { name: 'Settings section' }) as HTMLSelectElement;
       await waitFor(() => {
         const integrationsOption = Array.from(select.querySelectorAll('option')).find(o => o.value === 'integrations');
-        expect(integrationsOption?.textContent).toBe('⚠ Integrations (1)');
+        expect(integrationsOption?.textContent).toBe('Integrations (1) – Restart required');
       });
     });
 

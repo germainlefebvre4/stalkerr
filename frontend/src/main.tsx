@@ -12,6 +12,7 @@ import './downloads.css';
 import './errors.css';
 import './home.css';
 import './logs.css';
+import './settings.css';
 import { initAuthSessionRecovery } from './services/authSession';
 
 initAuthSessionRecovery();

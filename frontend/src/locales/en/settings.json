@@ -53,7 +53,8 @@
   },
   "origin": {
     "interface": "Interface",
-    "config": "Config"
+    "config": "Config",
+    "modified": "Modified"
   },
   "restartRequired": {
     "label": "Restart required",
@@ -152,7 +153,7 @@
   "m3uSources": {
     "heading": "M3U sources",
     "subtitle": "Sources currently in effect, whether defined in config.yml or created here.",
-    "createButton": "+ Add source",
+    "createButton": "Add source",
     "emptyTitle": "No M3U sources configured yet.",
     "edit": "Edit",
     "delete": "Delete",
@@ -180,7 +181,9 @@
     "playlistPageSizeLabel": "Default playlist page size",
     "playlistViewLabel": "Default playlist view",
     "switchToItems": "Switch to list view",
-    "switchToGrouped": "Switch to grouped view"
+    "switchToGrouped": "Switch to grouped view",
+    "viewItems": "List",
+    "viewGrouped": "Grouped"
   },
   "about": {
     "appName": "Stalkeer Dashboard",
@@ -190,7 +193,7 @@
     "throttleSettingsTitle": "Bandwidth throttling",
     "heading": "Weekly bandwidth schedule",
     "subtitle": "Time windows that automatically throttle or stop downloads.",
-    "createButton": "+ Add window",
+    "createButton": "Add window",
     "emptyTitle": "No schedule windows configured yet.",
     "edit": "Edit",
     "delete": "Delete",
@@ -223,7 +226,5 @@
       "sunday": "Sunday"
     }
   },
-  "groupDescriptions": {
-    "mdblist": "Optional. An MDBList API key enables the Rotten Tomatoes scores (Tomatometer and Popcornmeter) in the track details panel. Without it, only the TMDB score is shown. Free key at mdblist.com."
-  }
+  "subtitle": "Anything changed here takes precedence over config.yml."
 }

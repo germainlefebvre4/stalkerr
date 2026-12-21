@@ -53,7 +53,8 @@
   },
   "origin": {
     "interface": "Interface",
-    "config": "Config"
+    "config": "Config",
+    "modified": "Modifié"
   },
   "restartRequired": {
     "label": "Redémarrage requis",
@@ -152,7 +153,7 @@
   "m3uSources": {
     "heading": "Sources M3U",
     "subtitle": "Sources actuellement en vigueur, qu'elles viennent de config.yml ou d'ici.",
-    "createButton": "+ Ajouter une source",
+    "createButton": "Ajouter une source",
     "emptyTitle": "Aucune source M3U configurée pour le moment.",
     "edit": "Modifier",
     "delete": "Supprimer",
@@ -180,7 +181,9 @@
     "playlistPageSizeLabel": "Taille de page par défaut (Playlist)",
     "playlistViewLabel": "Vue par défaut (Playlist)",
     "switchToItems": "Passer à la vue liste",
-    "switchToGrouped": "Passer à la vue groupée"
+    "switchToGrouped": "Passer à la vue groupée",
+    "viewItems": "Liste",
+    "viewGrouped": "Groupée"
   },
   "about": {
     "appName": "Stalkeer Dashboard",
@@ -190,7 +193,7 @@
     "throttleSettingsTitle": "Limitation de bande passante",
     "heading": "Planning hebdomadaire de bande passante",
     "subtitle": "Plages horaires qui limitent ou arrêtent automatiquement les téléchargements.",
-    "createButton": "+ Ajouter une plage",
+    "createButton": "Ajouter une fenêtre",
     "emptyTitle": "Aucune plage horaire configurée pour le moment.",
     "edit": "Modifier",
     "delete": "Supprimer",
@@ -223,7 +226,5 @@
       "sunday": "Dimanche"
     }
   },
-  "groupDescriptions": {
-    "mdblist": "Optionnel. Une clé API MDBList active les scores Rotten Tomatoes (Tomatometer et Popcornmeter) dans le panneau de détails de la piste. Sans clé, seule la note TMDB est affichée. Clé gratuite sur mdblist.com."
-  }
+  "subtitle": "Ce qui est modifié ici prend le pas sur config.yml."
 }

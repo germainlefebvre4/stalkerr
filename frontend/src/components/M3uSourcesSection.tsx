@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { M3uSource, M3uSourceInput } from '../types';
 import { M3uSourceDialog } from './M3uSourceDialog';
+import { SettingsPanel } from './SettingsRow';
 
 interface M3uSourcesSectionProps {
   isExpanded: boolean;
@@ -47,62 +48,52 @@ export function M3uSourcesSection({
   const originForName = (name: string) => (originNames.has(name) ? 'config' : undefined);
 
   return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-        <div>
-          <h4 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--primary-slate)' }}>{t('m3uSources.heading')}</h4>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', marginTop: '0.25rem' }}>{t('m3uSources.subtitle')}</p>
-        </div>
-        <button onClick={openCreate} className="btn-primary">{t('m3uSources.createButton')}</button>
-      </div>
+    <SettingsPanel
+      title={t('m3uSources.heading')}
+      actions={<button onClick={openCreate} className="btn-primary">{t('m3uSources.createButton')}</button>}
+    >
+      <p className="settings-panel-subtitle">{t('m3uSources.subtitle')}</p>
 
       {loading && sources.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-secondary)' }}>{t('loading')}</div>
+        <div className="arr-state">{t('loading')}</div>
       ) : sources.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '2rem', border: '1px dashed var(--border-color)', borderRadius: 'var(--radius-md)' }}>
-          <p style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>{t('m3uSources.emptyTitle')}</p>
-        </div>
-      ) : visibleSources.length === 0 ? null : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          {visibleSources.map(source => (
-            <div key={source.name} className="filter-card">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <div>
-                  <h3 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--primary-slate)' }}>{source.name}</h3>
-                  <span
-                    className={`badge ${source.is_runtime ? 'badge-progress' : 'badge-muted'}`}
-                    style={{ marginTop: '0.4rem', fontSize: '0.65rem' }}
-                  >
-                    {source.is_runtime ? t('origin.interface') : t('origin.config')}
-                  </span>
-                  {source.is_runtime && originForName(source.name) === 'config' && (
-                    <span className="badge badge-progress" style={{ marginTop: '0.4rem', marginLeft: '0.35rem', fontSize: '0.65rem' }}>
-                      {t('m3uSources.overridesOrigin')}
-                    </span>
-                  )}
-                </div>
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  <button onClick={() => openEdit(source)} className="btn-secondary" style={{ padding: '0.3rem 0.6rem' }}>
-                    {t('m3uSources.edit')}
-                  </button>
-                  {source.is_runtime && (
-                    <button onClick={() => handleDelete(source.name)} className="btn-danger" style={{ padding: '0.3rem 0.6rem' }}>
-                      {t('m3uSources.delete')}
-                    </button>
-                  )}
-                </div>
+        <div className="arr-state">{t('m3uSources.emptyTitle')}</div>
+      ) : (
+        visibleSources.map(source => (
+          <div key={source.name} className="settings-item">
+            <div className="settings-item-main">
+              <h4>{source.name}</h4>
+              <div className="settings-pattern">
+                <span className="settings-pattern-key">{t('m3uSources.filePathLabel')}</span>
+                <code className="settings-value-wrap">{source.file_path || '—'}</code>
               </div>
-
-              <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '0.5rem', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
-                <div>{t('m3uSources.filePathLabel')}: <code className="settings-value-wrap">{source.file_path || '—'}</code></div>
-                <div>{t('m3uSources.urlLabel')}: <code className="settings-value-wrap">{source.url || '—'}</code></div>
-                {source.has_auth_password && (
-                  <div>{t('m3uSources.authPasswordLabel')}: {t('sensitive.set')}</div>
-                )}
+              <div className="settings-pattern">
+                <span className="settings-pattern-key">{t('m3uSources.urlLabel')}</span>
+                <code className="settings-value-wrap">{source.url || '—'}</code>
               </div>
+              {source.has_auth_password && (
+                <div className="settings-pattern">
+                  <span className="settings-pattern-key">{t('m3uSources.authPasswordLabel')}</span>
+                  <span>{t('sensitive.set')}</span>
+                </div>
+              )}
             </div>
-          ))}
-        </div>
+            <span className="settings-item-chips">
+              <span className={`badge badge--dot ${source.is_runtime ? 'badge-progress' : 'badge-neutral'}`}>
+                {source.is_runtime ? t('origin.interface') : t('origin.config')}
+              </span>
+              {source.is_runtime && originForName(source.name) === 'config' && (
+                <span className="badge badge--dot badge-progress">{t('m3uSources.overridesOrigin')}</span>
+              )}
+            </span>
+            <div className="settings-item-actions">
+              <button onClick={() => openEdit(source)} className="btn-secondary">{t('m3uSources.edit')}</button>
+              {source.is_runtime && (
+                <button onClick={() => handleDelete(source.name)} className="btn-danger">{t('m3uSources.delete')}</button>
+              )}
+            </div>
+          </div>
+        ))
       )}
 
       <M3uSourceDialog
@@ -119,6 +110,6 @@ export function M3uSourcesSection({
           }
         }}
       />
-    </div>
+    </SettingsPanel>
   );
 }

@@ -114,7 +114,7 @@ describe('FiltersSection', () => {
     it("opens the shared drawer with the origin card's own patterns, without a save/delete request", async () => {
       const { onDeleteFilter } = renderSection([]);
 
-      const card = screen.getByText('Group Title').closest('.filter-card') as HTMLElement;
+      const card = screen.getByText('Group Title').closest('.settings-attribute') as HTMLElement;
       fireEvent.click(testButtonFor(card));
 
       expect(await screen.findByText('Test: Group Title — Origin (config.yml)')).toBeInTheDocument();
@@ -128,7 +128,7 @@ describe('FiltersSection', () => {
       const { onDeleteFilter } = renderSection(filters);
 
       const overrideBadge = screen.getByText('Active override');
-      const overrideBlock = overrideBadge.closest('div')!.parentElement as HTMLElement;
+      const overrideBlock = overrideBadge.closest('.settings-item') as HTMLElement;
       fireEvent.click(testButtonFor(overrideBlock));
 
       expect(await screen.findByText('Test: Group Title — Active override')).toBeInTheDocument();
@@ -141,11 +141,11 @@ describe('FiltersSection', () => {
       ];
       renderSection(filters);
 
-      const groupCard = screen.getByText('Group Title').closest('.filter-card') as HTMLElement;
+      const groupCard = screen.getByText('Group Title').closest('.settings-attribute') as HTMLElement;
       fireEvent.click(testButtonFor(groupCard));
       expect(await screen.findByText('Test: Group Title — Origin (config.yml)')).toBeInTheDocument();
 
-      const tvgCard = screen.getByText('TVG Name').closest('.filter-card') as HTMLElement;
+      const tvgCard = screen.getByText('TVG Name').closest('.settings-attribute') as HTMLElement;
       fireEvent.click(testButtonFor(tvgCard));
 
       expect(await screen.findByText('Test: TVG Name — Origin (config.yml)')).toBeInTheDocument();

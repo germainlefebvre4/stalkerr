@@ -4,6 +4,7 @@ import { EffectivePolicy, ScheduleWindow, ScheduleWindowInput, SettingsField } f
 import { SettingsGroupCard } from './SettingsGroupCard';
 import { BANDWIDTH_THROTTLE_FIELDS } from '../settingsFieldGroups';
 import { ScheduleWindowDialog } from './ScheduleWindowDialog';
+import { SettingsPanel } from './SettingsRow';
 
 interface BandwidthScheduleSectionProps {
   isExpanded: boolean;
@@ -76,85 +77,68 @@ export function BandwidthScheduleSection({
   const formatDays = (days: string[]) => days.map(d => t(`bandwidthSchedule.days.${d}`)).join(', ');
 
   return (
-    <div>
+    <>
       {matchesQuery(t('bandwidthSchedule.throttleSettingsTitle')) && (
-        <div className="settings-cards-grid" style={{ marginBottom: '1.5rem' }}>
-          <SettingsGroupCard
-            title={t('bandwidthSchedule.throttleSettingsTitle')}
-            fields={BANDWIDTH_THROTTLE_FIELDS.map(f => ({ ...f, label: t(`fields.bandwidthThrottle.${f.label}`) }))}
-            settings={settings}
-            onSetSetting={onSetSetting}
-            onClearSetting={onClearSetting}
-            searchQuery={searchQuery}
-          />
-        </div>
+        <SettingsGroupCard
+          title={t('bandwidthSchedule.throttleSettingsTitle')}
+          fields={BANDWIDTH_THROTTLE_FIELDS.map(f => ({ ...f, label: t(`fields.bandwidthThrottle.${f.label}`) }))}
+          settings={settings}
+          onSetSetting={onSetSetting}
+          onClearSetting={onClearSetting}
+          searchQuery={searchQuery}
+        />
       )}
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-        <div>
-          <h4 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--primary-slate)' }}>{t('bandwidthSchedule.heading')}</h4>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', marginTop: '0.25rem' }}>{t('bandwidthSchedule.subtitle')}</p>
-        </div>
-        <button onClick={openCreate} className="btn-primary">{t('bandwidthSchedule.createButton')}</button>
-      </div>
+      <SettingsPanel
+        title={t('bandwidthSchedule.heading')}
+        actions={<button onClick={openCreate} className="btn-primary">{t('bandwidthSchedule.createButton')}</button>}
+      >
+        <p className="settings-panel-subtitle">{t('bandwidthSchedule.subtitle')}</p>
 
-      {effectivePolicy && (
-        <div className="filter-card" style={{ marginBottom: '1rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <span style={{ fontWeight: 700 }}>{t('bandwidthSchedule.effectivePolicyLabel')}:</span>
-            <span className={`badge ${POLICY_BADGE_CLASS[effectivePolicy.action] ?? 'badge-muted'}`}>
+        {effectivePolicy && (
+          <div className="settings-policy">
+            <span>{t('bandwidthSchedule.effectivePolicyLabel')}</span>
+            <span className={`badge badge--dot ${POLICY_BADGE_CLASS[effectivePolicy.action] ?? 'badge-neutral'}`}>
               {t(`bandwidthSchedule.actions.${effectivePolicy.action}`)}
             </span>
+            {effectivePolicy.action !== 'none' && (
+              <small>
+                {[
+                  effectivePolicy.schedule_action !== 'none' ? t('bandwidthSchedule.contributingSchedule') : null,
+                  effectivePolicy.jellyfin_action !== 'none' ? t('bandwidthSchedule.contributingJellyfin') : null,
+                ].filter(Boolean).join(', ')}
+              </small>
+            )}
           </div>
-          {effectivePolicy.action !== 'none' && (
-            <p style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', marginTop: '0.4rem' }}>
-              {[
-                effectivePolicy.schedule_action !== 'none' ? t('bandwidthSchedule.contributingSchedule') : null,
-                effectivePolicy.jellyfin_action !== 'none' ? t('bandwidthSchedule.contributingJellyfin') : null,
-              ].filter(Boolean).join(', ')}
-            </p>
-          )}
-        </div>
-      )}
+        )}
 
-      {windowsLoading && windows.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-secondary)' }}>{t('loading')}</div>
-      ) : windows.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '2rem', border: '1px dashed var(--border-color)', borderRadius: 'var(--radius-md)' }}>
-          <p style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>{t('bandwidthSchedule.emptyTitle')}</p>
-        </div>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          {windows.map(w => (
-            <div key={w.id} className="filter-card">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <div>
-                  <h3 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--primary-slate)' }}>{formatDays(w.days_of_week)}</h3>
-                  <p style={{ color: 'var(--text-secondary)', fontSize: '0.85rem', marginTop: '0.25rem' }}>
-                    {w.start_time} → {w.end_time}
-                    {w.end_time <= w.start_time && (
-                      <span className="badge badge-progress" style={{ marginLeft: '0.5rem', fontSize: '0.65rem' }}>
-                        {t('bandwidthSchedule.overnightBadge')}
-                      </span>
-                    )}
-                  </p>
-                  <span className={`badge ${POLICY_BADGE_CLASS[w.action] ?? 'badge-muted'}`} style={{ marginTop: '0.4rem', fontSize: '0.65rem' }}>
-                    {t(`bandwidthSchedule.actions.${w.action}`)}
-                  </span>
-                </div>
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  <button onClick={() => openEdit(w)} className="btn-secondary" style={{ padding: '0.3rem 0.6rem' }}>
-                    {t('bandwidthSchedule.edit')}
-                  </button>
-                  <button onClick={() => handleDelete(w)} className="btn-danger" style={{ padding: '0.3rem 0.6rem' }}>
-                    {t('bandwidthSchedule.delete')}
-                  </button>
-                </div>
+        {windowsLoading && windows.length === 0 ? (
+          <div className="arr-state">{t('loading')}</div>
+        ) : windows.length === 0 ? (
+          <div className="arr-state">{t('bandwidthSchedule.emptyTitle')}</div>
+        ) : (
+          windows.map(w => (
+            <div key={w.id} className="settings-item">
+              <div className="settings-item-main">
+                <h4>{formatDays(w.days_of_week)}</h4>
+                <span className="settings-item-sub tabular">
+                  {w.start_time} → {w.end_time}
+                  {w.end_time <= w.start_time && (
+                    <span className="badge badge--dot badge-progress">{t('bandwidthSchedule.overnightBadge')}</span>
+                  )}
+                </span>
+              </div>
+              <span className={`badge badge--dot ${POLICY_BADGE_CLASS[w.action] ?? 'badge-neutral'}`}>
+                {t(`bandwidthSchedule.actions.${w.action}`)}
+              </span>
+              <div className="settings-item-actions">
+                <button onClick={() => openEdit(w)} className="btn-secondary">{t('bandwidthSchedule.edit')}</button>
+                <button onClick={() => handleDelete(w)} className="btn-danger">{t('bandwidthSchedule.delete')}</button>
               </div>
             </div>
-          ))}
-        </div>
-      )}
+          ))
+        )}
+      </SettingsPanel>
 
       <ScheduleWindowDialog
         isOpen={isDialogOpen}
@@ -168,6 +152,6 @@ export function BandwidthScheduleSection({
           }
         }}
       />
-    </div>
+    </>
   );
 }

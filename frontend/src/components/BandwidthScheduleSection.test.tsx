@@ -59,7 +59,7 @@ describe('BandwidthScheduleSection', () => {
   it('creates a new schedule window', async () => {
     const { onCreateWindow } = renderSection();
 
-    fireEvent.click(screen.getByText('+ Add window'));
+    fireEvent.click(screen.getByRole('button', { name: 'Add window' }));
     fireEvent.click(screen.getByLabelText('Monday'));
     fireEvent.change(screen.getByLabelText('Start time'), { target: { value: '09:00' } });
     fireEvent.change(screen.getByLabelText('End time'), { target: { value: '17:00' } });
@@ -75,7 +75,7 @@ describe('BandwidthScheduleSection', () => {
   it('accepts an overnight window (end time earlier than start time) without a validation error', async () => {
     const { onCreateWindow } = renderSection();
 
-    fireEvent.click(screen.getByText('+ Add window'));
+    fireEvent.click(screen.getByRole('button', { name: 'Add window' }));
     fireEvent.click(screen.getByLabelText('Friday'));
     fireEvent.change(screen.getByLabelText('Start time'), { target: { value: '22:00' } });
     fireEvent.change(screen.getByLabelText('End time'), { target: { value: '07:00' } });
@@ -173,7 +173,7 @@ describe('BandwidthScheduleSection', () => {
       effectivePolicy: { action: 'throttle', schedule_action: 'throttle', jellyfin_action: 'none' },
     });
 
-    expect(screen.getByText('Effective policy:')).toBeInTheDocument();
+    expect(screen.getByText('Effective policy')).toBeInTheDocument();
     expect(container.querySelector('.badge.badge-progress')).toHaveTextContent('Throttle');
     expect(screen.getByText('schedule')).toBeInTheDocument();
   });

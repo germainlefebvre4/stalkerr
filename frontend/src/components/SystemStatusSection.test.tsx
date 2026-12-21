@@ -94,9 +94,9 @@ describe('SystemStatusSection translations', () => {
     expect(screen.getByText('Invalid credentials')).toBeInTheDocument();
     expect(screen.getByText('Not configured')).toBeInTheDocument();
     expect(screen.getByText('Build')).toBeInTheDocument();
-    expect(screen.getByText('Version: 1.2.3')).toBeInTheDocument();
-    expect(screen.getByText('Commit: abc1234')).toBeInTheDocument();
-    expect(screen.getByText('Built: 2026-09-10_12:00:00')).toBeInTheDocument();
+    expect(screen.getByText('1.2.3')).toBeInTheDocument();
+    expect(screen.getByText('abc1234')).toBeInTheDocument();
+    expect(screen.getByText('2026-09-10_12:00:00')).toBeInTheDocument();
     expect(screen.queryByText(/systemStatus\./)).not.toBeInTheDocument();
   });
 
@@ -110,9 +110,9 @@ describe('SystemStatusSection translations', () => {
     expect(screen.getByText('Identifiants invalides')).toBeInTheDocument();
     expect(screen.getByText('Non configuré')).toBeInTheDocument();
     expect(screen.getByText('Version installée')).toBeInTheDocument();
-    expect(screen.getByText('Version: 1.2.3')).toBeInTheDocument();
-    expect(screen.getByText('Commit: abc1234')).toBeInTheDocument();
-    expect(screen.getByText('Construit le: 2026-09-10_12:00:00')).toBeInTheDocument();
+    expect(screen.getByText('1.2.3')).toBeInTheDocument();
+    expect(screen.getByText('abc1234')).toBeInTheDocument();
+    expect(screen.getByText('2026-09-10_12:00:00')).toBeInTheDocument();
     expect(screen.queryByText(/systemStatus\./)).not.toBeInTheDocument();
   });
 });

@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import * as Tooltip from '@radix-ui/react-tooltip';
 import { RotateCcw } from 'lucide-react';
 import { SettingsField } from '../types';
 import { useApiErrorMessage } from '../hooks/useApiErrorMessage';
 import { ToggleSwitch } from './ToggleSwitch';
+import { SettingsRow } from './SettingsRow';
 
 interface SettingsFieldRowProps {
   label: string;
@@ -24,31 +24,6 @@ function draftFromField(field: SettingsField): string {
   return field.sensitive ? '' : String(field.value ?? '');
 }
 
-function OriginIndicator({ isOverridden }: { isOverridden: boolean }) {
-  const { t } = useTranslation('settings');
-  const label = isOverridden ? t('origin.interface') : t('origin.config');
-
-  return (
-    <Tooltip.Provider delayDuration={150}>
-      <Tooltip.Root>
-        <Tooltip.Trigger asChild>
-          <button
-            type="button"
-            className={`settings-origin-dot${isOverridden ? ' is-interface' : ' is-config'}`}
-            aria-label={label}
-          />
-        </Tooltip.Trigger>
-        <Tooltip.Portal>
-          <Tooltip.Content className="settings-origin-tooltip" sideOffset={4}>
-            {label}
-            <Tooltip.Arrow className="settings-origin-tooltip-arrow" />
-          </Tooltip.Content>
-        </Tooltip.Portal>
-      </Tooltip.Root>
-    </Tooltip.Provider>
-  );
-}
-
 // A single overridable settings field: shows its effective (or staged
 // pending) value, a compact origin indicator revealing "Interface"/"Config"
 // on hover/focus, and an icon-only reset-to-config control. Saving is owned
@@ -59,6 +34,8 @@ export function SettingsFieldRow({ label, field, type = 'text', options, value, 
   const translateApiError = useApiErrorMessage();
   const [clearing, setClearing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const controlId = useId();
+  const labelId = `${controlId}-label`;
 
   const isOverridden = field.origin === 'interface';
   const restartRequired = field.restart_required;
@@ -77,32 +54,17 @@ export function SettingsFieldRow({ label, field, type = 'text', options, value, 
     }
   };
 
-  return (
-    <div className={`settings-field${pending ? ' is-pending' : ''}`}>
-      <div className="settings-field-row-header">
-        <label className="settings-field-label" style={{ marginBottom: 0 }}>{label}</label>
-        <div className="settings-field-indicators">
-          {restartRequired && (
-            <span className="badge badge-warning" style={{ fontSize: '0.65rem' }} title={t('restartRequired.hint')}>
-              {t('restartRequired.label')}
-            </span>
-          )}
-          <OriginIndicator isOverridden={isOverridden} />
-          {isOverridden && onClear && (
-            <button
-              type="button"
-              className="settings-reset-icon-btn"
-              disabled={clearing}
-              onClick={handleClear}
-              title={t('resetToConfig')}
-              aria-label={t('resetToConfig')}
-            >
-              <RotateCcw size={14} />
-            </button>
-          )}
-        </div>
-      </div>
+  const chips = (
+    <>
+      {restartRequired && (
+        <span className="badge badge--dot badge-warning" title={t('restartRequired.hint')}>{t('restartRequired.label')}</span>
+      )}
+      {isOverridden && <span className="badge badge--dot badge-progress">{t('origin.modified')}</span>}
+    </>
+  );
 
+  return (
+    <SettingsRow label={label} htmlFor={type === 'boolean' ? undefined : controlId} labelId={labelId} chips={chips} pending={pending}>
       {type === 'boolean' ? (
         <ToggleSwitch
           checked={draft === 'true'}
@@ -111,9 +73,9 @@ export function SettingsFieldRow({ label, field, type = 'text', options, value, 
         />
       ) : type === 'select' ? (
         <select
+          id={controlId}
           className="custom-select"
           value={draft}
-          aria-label={label}
           onChange={e => onChange?.(e.target.value)}
         >
           {options?.map(option => (
@@ -122,6 +84,7 @@ export function SettingsFieldRow({ label, field, type = 'text', options, value, 
         </select>
       ) : (
         <input
+          id={controlId}
           type={field.sensitive ? 'password' : type === 'number' ? 'number' : 'text'}
           className="custom-input"
           value={draft}
@@ -130,9 +93,20 @@ export function SettingsFieldRow({ label, field, type = 'text', options, value, 
         />
       )}
 
-      {error && (
-        <p className="settings-field-hint" style={{ color: 'var(--status-failed-text)' }}>{error}</p>
+      {isOverridden && onClear && (
+        <button
+          type="button"
+          className="settings-reset-icon-btn"
+          disabled={clearing}
+          onClick={handleClear}
+          title={t('resetToConfig')}
+          aria-label={t('resetToConfig')}
+        >
+          <RotateCcw size={14} aria-hidden="true" />
+        </button>
       )}
-    </div>
+
+      {error && <p className="settings-row-error" role="alert">{error}</p>}
+    </SettingsRow>
   );
 }
