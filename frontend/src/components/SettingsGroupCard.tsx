@@ -24,6 +24,8 @@ type TestState = 'idle' | 'testing' | 'ok' | 'ko';
 
 interface SettingsGroupCardProps {
   title?: string;
+  /** Optional explanatory text shown under the title. */
+  description?: string;
   icon?: string;
   fields: SettingsGroupFieldSpec[];
   settings: SettingsField[];
@@ -49,7 +51,7 @@ function applyType(raw: string, type?: 'text' | 'number' | 'boolean' | 'select')
 // pending-changes map and showing a save/discard bar only while it is
 // non-empty. See the Editing and Clearing a Settings Field requirement and
 // the Settings Field Layout requirement in frontend-app-settings-management.
-export function SettingsGroupCard({ title, icon, fields, settings, onSetSetting, onClearSetting, searchQuery, testConfig }: SettingsGroupCardProps) {
+export function SettingsGroupCard({ title, description, icon, fields, settings, onSetSetting, onClearSetting, searchQuery, testConfig }: SettingsGroupCardProps) {
   const { t } = useTranslation('settings');
   const translateApiError = useApiErrorMessage();
   const [pending, setPending] = useState<Record<string, string>>({});
@@ -155,6 +157,7 @@ export function SettingsGroupCard({ title, icon, fields, settings, onSetSetting,
 
   return (
     <SettingsPanel title={title} icon={icon}>
+      {description && <p className="settings-panel-subtitle">{description}</p>}
       {resolvedFields.map(({ spec, field }) => (
         <SettingsFieldRow
           key={spec.key}

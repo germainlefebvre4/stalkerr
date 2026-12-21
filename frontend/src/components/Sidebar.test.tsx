@@ -29,11 +29,11 @@ function Harness({ errorCount = 0, onOpenSettings = vi.fn(), settingsActive = fa
 }
 
 describe('Sidebar', () => {
-  it('lists the six sections with icons and no emoji', () => {
+  it('lists the seven sections with icons and no emoji', () => {
     const { container } = render(<Harness />);
     const labels = screen.getAllByRole('tab').map(el => el.textContent);
-    expect(labels).toEqual(['Home', 'Playlist', 'Processing', 'Downloads', 'Arr-Suite', 'Errors']);
-    expect(container.querySelectorAll('svg.lucide').length).toBeGreaterThanOrEqual(7);
+    expect(labels).toEqual(['Home', 'Playlist', 'Suggestions', 'Processing', 'Downloads', 'Arr-Suite', 'Errors']);
+    expect(container.querySelectorAll('svg.lucide').length).toBeGreaterThanOrEqual(8);
     expect(container.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
   });
 

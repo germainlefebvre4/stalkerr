@@ -226,5 +226,8 @@
       "sunday": "Sunday"
     }
   },
-  "subtitle": "Anything changed here takes precedence over config.yml."
+  "subtitle": "Anything changed here takes precedence over config.yml.",
+  "groupDescriptions": {
+    "mdblist": "Optional. An MDBList API key enables the Rotten Tomatoes scores (Tomatometer and Popcornmeter) in the track details panel. Without it, only the TMDB score is shown. Free key at mdblist.com."
+  }
 }

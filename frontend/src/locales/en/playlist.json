@@ -103,9 +103,9 @@
     "noTmdbAssociation": "No official TMDB association. This item is classified as: {{type}}.",
     "posterAlt": "Poster of {{title}}",
     "synopsis": "Synopsis",
-    "viewOnTmdb": "TMDB",
-    "viewOnImdb": "IMDB",
-    "viewOnTvdb": "TheTVDB",
+    "viewOnTmdb": "View on TMDB",
+    "viewOnImdb": "View on IMDb",
+    "viewOnTvdb": "View on TheTVDB",
     "pipelineSection": "Pipeline State",
     "processingStatus": "Processing",
     "downloadStatus": "Download",
@@ -117,13 +117,13 @@
     "m3uSection": "M3U Playlist Origin",
     "originalName": "Original name",
     "originalCategory": "Original category",
-    "m3uLineNumber": "M3U line number",
+    "m3uLineNumber": "M3U line",
     "line": "Line {{number}}",
     "unknownLegacyImport": "Unknown (legacy import)",
     "copied": "Copied",
     "copy": "Copy",
     "rawLineSection": "Raw Line Content",
-    "copiedBang": "Copied!",
+    "copiedBang": "Copied",
     "copyIcon": "Copy",
     "rawUrlSection": "Raw stream URL",
     "associate": {
@@ -154,7 +154,10 @@
       "tmdbVotes_one": "{{count, number}} vote",
       "tmdbVotes_other": "{{count, number}} votes",
       "loading": "Loading ratings…"
-    }
+    },
+    "externalLinks": "External links",
+    "copyRawLine": "Copy the raw M3U line",
+    "copyRawUrl": "Copy the raw stream URL"
   },
   "controls": {
     "searchLabel": "Search titles",

@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { SettingsField } from '../types';
-import { RADARR_FIELDS, SONARR_FIELDS, TMDB_FIELDS, JELLYFIN_FIELDS } from '../settingsFieldGroups';
+import { RADARR_FIELDS, SONARR_FIELDS, TMDB_FIELDS, MDBLIST_FIELDS, JELLYFIN_FIELDS } from '../settingsFieldGroups';
 import radarrIcon from '../assets/icons/radarr.svg';
 import sonarrIcon from '../assets/icons/sonarr.svg';
 import { SettingsGroupCard, SettingsGroupFieldSpec } from './SettingsGroupCard';

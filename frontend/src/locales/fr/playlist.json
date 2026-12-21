@@ -103,9 +103,9 @@
     "noTmdbAssociation": "Aucune association TMDB officielle. Cet item est classifié comme : {{type}}.",
     "posterAlt": "Affiche de {{title}}",
     "synopsis": "Synopsis",
-    "viewOnTmdb": "TMDB",
-    "viewOnImdb": "IMDB",
-    "viewOnTvdb": "TheTVDB",
+    "viewOnTmdb": "Voir sur TMDB",
+    "viewOnImdb": "Voir sur IMDb",
+    "viewOnTvdb": "Voir sur TheTVDB",
     "pipelineSection": "État du Pipeline",
     "processingStatus": "Traitement",
     "downloadStatus": "Téléchargement",
@@ -117,13 +117,13 @@
     "m3uSection": "Provenance Playlist M3U",
     "originalName": "Nom d'origine",
     "originalCategory": "Catégorie d'origine",
-    "m3uLineNumber": "Numéro de ligne M3U",
+    "m3uLineNumber": "Ligne M3U",
     "line": "Ligne {{number}}",
     "unknownLegacyImport": "Inconnue (Ancien import)",
     "copied": "Copié",
     "copy": "Copier",
     "rawLineSection": "Contenu Brut de la Ligne",
-    "copiedBang": "Copié !",
+    "copiedBang": "Copié",
     "copyIcon": "Copier",
     "rawUrlSection": "URL brute du flux",
     "associate": {
@@ -154,7 +154,10 @@
       "tmdbVotes_one": "{{count, number}} vote",
       "tmdbVotes_other": "{{count, number}} votes",
       "loading": "Chargement des notes…"
-    }
+    },
+    "externalLinks": "Liens externes",
+    "copyRawLine": "Copier la ligne M3U brute",
+    "copyRawUrl": "Copier l'URL brute du flux"
   },
   "controls": {
     "searchLabel": "Rechercher un titre",

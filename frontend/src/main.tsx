@@ -14,6 +14,8 @@ import './home.css';
 import './logs.css';
 import './settings.css';
 import './dialogs.css';
+import './ratings.css';
+import './suggestions.css';
 import { initAuthSessionRecovery } from './services/authSession';
 
 initAuthSessionRecovery();

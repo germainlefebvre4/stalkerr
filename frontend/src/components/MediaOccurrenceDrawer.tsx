@@ -1,7 +1,6 @@
 import React from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useTranslation } from 'react-i18next';
-import { Check, Copy } from 'lucide-react';
 import { PlaylistItem } from '../types';
 import { formatDate } from '../utils/date';
 import {
@@ -11,8 +10,11 @@ import {
   getDownloadStatusBadgeClass,
 } from '../utils/pipelineState';
 import { api, ApiError } from '../services/api';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Check, Copy } from 'lucide-react';
 import { inkIndex } from '../utils/playlistCards';
+import { useItemRatings } from '../hooks/useItemRatings';
+import { RatingsBadges } from './RatingsBadges';
+import { ExternalLinks } from './ExternalLinks';
 
 interface MediaOccurrenceDrawerBodyProps {
   item: PlaylistItem;
@@ -40,9 +42,8 @@ export function MediaOccurrenceDrawerBody({ item, onOpenOverride, onDismiss }: M
 
   // Ratings are requested only for an item matched to a movie or TV show, and
   // load in the background: nothing below waits for them.
-  const isMovieItem = item.content_type === 'movies';
-  const isMatched = !!(isMovieItem ? item.movie : item.tvshow);
-  const { ratings, loading: ratingsLoading } = useItemRatings(item.id, isMatched);
+  const isMatchedItem = !!(item.content_type === 'movies' ? item.movie : item.tvshow);
+  const { ratings, loading: ratingsLoading } = useItemRatings(item.id, isMatchedItem);
 
   const isForceDownloadEligible = !!(item.movie || item.tvshow)
     && item.state !== 'downloaded'
@@ -151,13 +152,10 @@ export function MediaOccurrenceDrawerBody({ item, onOpenOverride, onDismiss }: M
             {tmdb.overview && (
               <p className="occ-overview"><strong>{t('drawer.synopsis')}</strong> {tmdb.overview}</p>
             )}
-            {(tmdbUrl || imdbUrl || tvdbUrl) && (
-              <div className="dl-actions">
-                {tmdbUrl && <a href={tmdbUrl} target="_blank" rel="noopener noreferrer" className="btn-secondary btn-compact occ-link">{t('drawer.viewOnTmdb')}</a>}
-                {imdbUrl && <a href={imdbUrl} target="_blank" rel="noopener noreferrer" className="btn-secondary btn-compact occ-link">{t('drawer.viewOnImdb')}</a>}
-                {tvdbUrl && <a href={tvdbUrl} target="_blank" rel="noopener noreferrer" className="btn-secondary btn-compact occ-link">{t('drawer.viewOnTvdb')}</a>}
-              </div>
-            )}
+            <div className="media-links-row">
+              <RatingsBadges ratings={ratings} loading={ratingsLoading} tmdbUrl={tmdbUrl} />
+              <ExternalLinks imdbUrl={imdbUrl} tvdbUrl={tvdbUrl} />
+            </div>
           </>
         ) : (
           <div className="arr-state occ-empty">{t('drawer.noTmdbAssociation', { type: item.content_type })}</div>
@@ -202,25 +200,41 @@ export function MediaOccurrenceDrawerBody({ item, onOpenOverride, onDismiss }: M
         </dl>
       </section>
 
-      <section className="dl-section">
-        <h3 className="drawer-section-title">{t('drawer.rawLineSection')}</h3>
-        <div className="technical-block-container">
-          <pre className="technical-block">{item.line_content}</pre>
-          <button type="button" className="copy-btn" onClick={() => handleCopy(item.line_content, 'content')}>
-            {copiedText === 'content' ? t('drawer.copiedBang') : t('drawer.copyIcon')}
+      <section className="drawer-raw">
+        <div className="drawer-section-head">
+          <h3 className="drawer-section-title" id={rawLineTitleId}>{t('drawer.rawLineSection')}</h3>
+          <button
+            type="button"
+            className={`copy-btn${copiedText === 'content' ? ' copy-btn--done' : ''}`}
+            aria-label={t('drawer.copyRawLine')}
+            onClick={() => handleCopy(item.line_content, 'content')}
+          >
+            {copiedText === 'content' ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+            <span aria-live="polite">{copiedText === 'content' ? t('drawer.copiedBang') : t('drawer.copyIcon')}</span>
           </button>
         </div>
+        <pre className="technical-block" tabIndex={0} role="region" aria-labelledby={rawLineTitleId}>
+          {item.line_content}
+        </pre>
       </section>
 
       {item.line_url && (
-        <section className="dl-section">
-          <h3 className="drawer-section-title">{t('drawer.rawUrlSection')}</h3>
-          <div className="technical-block-container">
-            <pre className="technical-block occ-url">{item.line_url}</pre>
-            <button type="button" className="copy-btn" onClick={() => handleCopy(item.line_url!, 'url')}>
-              {copiedText === 'url' ? t('drawer.copiedBang') : t('drawer.copyIcon')}
+        <section className="drawer-raw">
+          <div className="drawer-section-head">
+            <h3 className="drawer-section-title" id={rawUrlTitleId}>{t('drawer.rawUrlSection')}</h3>
+            <button
+              type="button"
+              className={`copy-btn${copiedText === 'url' ? ' copy-btn--done' : ''}`}
+              aria-label={t('drawer.copyRawUrl')}
+              onClick={() => handleCopy(item.line_url!, 'url')}
+            >
+              {copiedText === 'url' ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+              <span aria-live="polite">{copiedText === 'url' ? t('drawer.copiedBang') : t('drawer.copyIcon')}</span>
             </button>
           </div>
+          <pre className="technical-block technical-block--url" tabIndex={0} role="region" aria-labelledby={rawUrlTitleId}>
+            {item.line_url}
+          </pre>
         </section>
       )}
     </div>
@@ -234,6 +248,8 @@ interface MediaOccurrenceDrawerProps {
   withOverlay?: boolean;
   modal?: boolean;
   onOpenOverride?: (item: PlaylistItem) => void;
+  /** Adds a "Not interested" action to the details; see MediaOccurrenceDrawerBody. */
+  onDismiss?: (item: PlaylistItem) => void;
   /** When set, a link above the details returns to the series panel the item was opened from. */
   backLabel?: string;
   onBack?: () => void;
@@ -246,6 +262,7 @@ export function MediaOccurrenceDrawer({
   withOverlay = true,
   modal = true,
   onOpenOverride,
+  onDismiss,
   backLabel,
   onBack,
 }: MediaOccurrenceDrawerProps) {
@@ -270,7 +287,7 @@ export function MediaOccurrenceDrawer({
             </button>
           )}
 
-          {item && <MediaOccurrenceDrawerBody key={item.id} item={item} onOpenOverride={onOpenOverride} />}
+          {item && <MediaOccurrenceDrawerBody key={item.id} item={item} onOpenOverride={onOpenOverride} onDismiss={onDismiss} />}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

@@ -226,5 +226,8 @@
       "sunday": "Dimanche"
     }
   },
-  "subtitle": "Ce qui est modifié ici prend le pas sur config.yml."
+  "subtitle": "Ce qui est modifié ici prend le pas sur config.yml.",
+  "groupDescriptions": {
+    "mdblist": "Optionnel. Une clé API MDBList active les scores Rotten Tomatoes (Tomatometer et Popcornmeter) dans le panneau de détails de la piste. Sans clé, seule la note TMDB est affichée. Clé gratuite sur mdblist.com."
+  }
 }
