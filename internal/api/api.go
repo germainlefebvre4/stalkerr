@@ -189,6 +189,10 @@ func (s *Server) setupRoutes() {
 
 		// Suggestions: well-rated, not yet owned titles (stored scores; Radarr/Sonarr read-only snapshot)
 		v1.GET("/suggestions", s.listSuggestions)
+		// Dismissals: titles the user is not interested in (the only writes of the suggestions feature)
+		v1.POST("/suggestions/dismissals", s.dismissSuggestion)
+		v1.GET("/suggestions/dismissals", s.listDismissedSuggestions)
+		v1.DELETE("/suggestions/dismissals/:media_type/:tmdb_id", s.restoreSuggestion)
 
 		// Movies endpoints
 		movies := v1.Group("/movies")

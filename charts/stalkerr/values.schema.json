@@ -360,6 +360,11 @@
               "type": "integer",
               "minimum": 1,
               "description": "Number of best-ranked titles the Suggestions page exposes"
+            },
+            "discovery_window": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Number of best-ranked titles the Discoveries mode rotates over (raised to max_results when lower)"
             }
           }
         },

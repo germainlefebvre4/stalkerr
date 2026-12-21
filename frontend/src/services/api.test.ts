@@ -267,6 +267,16 @@ describe('api.getSuggestions', () => {
     [{ type: 'movie' as const, recent: true, limit: 12 }, '/api/v1/suggestions?type=movie&recent=true&limit=12&offset=0'],
     [{ type: 'tv' as const, recent: true, limit: 12 }, '/api/v1/suggestions?type=tv&recent=true&limit=12&offset=0'],
     [{ type: 'tv' as const, limit: 20, offset: 40 }, '/api/v1/suggestions?type=tv&recent=false&limit=20&offset=40'],
+    [{ mode: 'best' as const }, '/api/v1/suggestions?type=all&recent=false&limit=20&offset=0&mode=best'],
+    [{ mode: 'discoveries' as const }, '/api/v1/suggestions?type=all&recent=false&limit=20&offset=0&mode=discoveries'],
+    [{ genre: 'Thriller' }, '/api/v1/suggestions?type=all&recent=false&limit=20&offset=0&genre=Thriller'],
+    [{ genre: 'Action & Adventure' }, '/api/v1/suggestions?type=all&recent=false&limit=20&offset=0&genre=Action+%26+Adventure'],
+    [{ decade: 1980 }, '/api/v1/suggestions?type=all&recent=false&limit=20&offset=0&decade=1980'],
+    [
+      { type: 'movie' as const, mode: 'discoveries' as const, genre: 'Drama', decade: 1970, offset: 20 },
+      '/api/v1/suggestions?type=movie&recent=false&limit=20&offset=20&mode=discoveries&genre=Drama&decade=1970',
+    ],
+    [{ genre: '', decade: 0 }, '/api/v1/suggestions?type=all&recent=false&limit=20&offset=0'],
   ])('builds the query string for %j', async (options, expectedUrl) => {
     const fetchMock = stubFetch();
 
@@ -296,5 +306,86 @@ describe('api.getSuggestions', () => {
     );
 
     await expect(api.getSuggestions({})).rejects.toMatchObject({ code: 'invalid_type' });
+  });
+});
+
+describe('api suggestion dismissals', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function stubFetch(response: Record<string, unknown> = { ok: true, json: async () => ({}) }) {
+    const fetchMock = vi.fn().mockResolvedValue(response);
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  }
+
+  const failure = (status: number, error: string) => ({
+    ok: false,
+    status,
+    statusText: 'Bad Request',
+    json: async () => ({ error, message: error }),
+  });
+
+  it('dismisses a title with a JSON POST', async () => {
+    const dismissed = { media_type: 'movie', tmdb_id: 603, dismissed_at: '2026-12-21T08:00:00Z' };
+    const fetchMock = stubFetch({ ok: true, json: async () => dismissed });
+
+    const result = await api.dismissSuggestion('movie', 603);
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('/api/v1/suggestions/dismissals');
+    expect(init.method).toBe('POST');
+    expect(init.headers).toEqual({ 'Content-Type': 'application/json' });
+    expect(JSON.parse(init.body)).toEqual({ media_type: 'movie', tmdb_id: 603 });
+    expect(result).toEqual(dismissed);
+  });
+
+  it('throws an ApiError when the dismissal is refused', async () => {
+    stubFetch(failure(400, 'invalid_media_type'));
+    await expect(api.dismissSuggestion('tv', 1)).rejects.toMatchObject({ code: 'invalid_media_type' });
+  });
+
+  it('lists the dismissed titles with the pagination', async () => {
+    const page = { data: [], total: 0, limit: 20, offset: 0, total_pages: 0 };
+    const fetchMock = stubFetch({ ok: true, json: async () => page });
+
+    expect(await api.getDismissedSuggestions()).toEqual(page);
+    await api.getDismissedSuggestions({ limit: 10, offset: 30 });
+
+    expect(fetchMock.mock.calls[0][0]).toBe('/api/v1/suggestions/dismissals?limit=20&offset=0');
+    expect(fetchMock.mock.calls[1][0]).toBe('/api/v1/suggestions/dismissals?limit=10&offset=30');
+    expect(fetchMock.mock.calls[0][1].method).toBeUndefined();
+  });
+
+  it('forwards the abort signal when listing', async () => {
+    const fetchMock = stubFetch({ ok: true, json: async () => ({ data: [] }) });
+    const controller = new AbortController();
+
+    await api.getDismissedSuggestions({}, controller.signal);
+
+    expect(fetchMock.mock.calls[0][1]).toEqual({ signal: controller.signal });
+  });
+
+  it('throws an ApiError when the list cannot be read', async () => {
+    stubFetch(failure(500, 'database_error'));
+    await expect(api.getDismissedSuggestions()).rejects.toMatchObject({ code: 'database_error' });
+  });
+
+  it('restores a title with a DELETE and no body to parse', async () => {
+    const json = vi.fn();
+    const fetchMock = stubFetch({ ok: true, status: 204, json });
+
+    await expect(api.restoreSuggestion('tv', 1399)).resolves.toBeUndefined();
+
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('/api/v1/suggestions/dismissals/tv/1399');
+    expect(init.method).toBe('DELETE');
+    expect(json).not.toHaveBeenCalled();
+  });
+
+  it('throws an ApiError when the restoration fails', async () => {
+    stubFetch(failure(400, 'invalid_tmdb_id'));
+    await expect(api.restoreSuggestion('movie', 0)).rejects.toMatchObject({ code: 'invalid_tmdb_id' });
   });
 });

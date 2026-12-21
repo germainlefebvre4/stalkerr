@@ -8,20 +8,31 @@ import { movieEntry, seriesEntry } from '../test/suggestionFixtures';
 
 afterEach(cleanup);
 
-function renderCard(entry: SuggestionEntry, onOpen = vi.fn()) {
-  render(
+type CardHandler = (entry: SuggestionEntry) => void;
+
+function renderCard(entry: SuggestionEntry, props: { dismissing?: boolean } = {}) {
+  const onOpen = vi.fn<CardHandler>();
+  const onDismiss = vi.fn<CardHandler>();
+  const view = render(
     <I18nextProvider i18n={i18n}>
-      <SuggestionCard entry={entry} onOpen={onOpen} />
+      <SuggestionCard entry={entry} onOpen={onOpen} onDismiss={onDismiss} dismissing={props.dismissing} />
     </I18nextProvider>
   );
-  return onOpen;
+  return { onOpen, onDismiss, ...view };
+}
+
+/** The activatable area: the only element with an explicit role="button". */
+function activateArea(): HTMLElement {
+  const el = document.querySelector<HTMLElement>('[role="button"]');
+  if (!el) throw new Error('no activatable area');
+  return el;
 }
 
 describe('SuggestionCard', () => {
   it('shows a movie with its title, year, type, genres, score percentage and votes', () => {
     renderCard(movieEntry());
 
-    const card = screen.getByRole('button');
+    const card = activateArea();
     expect(card).toHaveTextContent('Heat');
     expect(card).toHaveTextContent('(1995)');
     expect(card).toHaveTextContent('Movie');
@@ -33,7 +44,7 @@ describe('SuggestionCard', () => {
   it('shows a series as a TV show with a singular vote count', () => {
     renderCard(seriesEntry());
 
-    const card = screen.getByRole('button');
+    const card = activateArea();
     expect(card).toHaveTextContent('MobLand');
     expect(card).toHaveTextContent('TV show');
     expect(card).toHaveTextContent('86%');
@@ -46,50 +57,110 @@ describe('SuggestionCard', () => {
     entry.item.movie = { id: 10, tmdb_id: 949, tmdb_title: 'Heat', tmdb_year: 0 };
     renderCard(entry);
 
-    const card = screen.getByRole('button');
+    const card = activateArea();
     expect(card).not.toHaveTextContent('(0)');
     expect(card).not.toHaveTextContent('Crime');
   });
 
   it('opens on click', () => {
     const entry = movieEntry();
-    const onOpen = renderCard(entry);
+    const { onOpen, onDismiss } = renderCard(entry);
 
-    fireEvent.click(screen.getByRole('button'));
+    fireEvent.click(activateArea());
 
     expect(onOpen).toHaveBeenCalledWith(entry);
+    expect(onDismiss).not.toHaveBeenCalled();
   });
 
   it.each(['Enter', ' '])('opens on the %j key', key => {
     const entry = movieEntry();
-    const onOpen = renderCard(entry);
+    const { onOpen, onDismiss } = renderCard(entry);
 
-    const card = screen.getByRole('button');
+    const card = activateArea();
     expect(card).toHaveAttribute('tabindex', '0');
     fireEvent.keyDown(card, { key });
 
     expect(onOpen).toHaveBeenCalledTimes(1);
     expect(onOpen).toHaveBeenCalledWith(entry);
+    expect(onDismiss).not.toHaveBeenCalled();
   });
 
   it('ignores other keys', () => {
-    const onOpen = renderCard(movieEntry());
+    const { onOpen } = renderCard(movieEntry());
 
-    fireEvent.keyDown(screen.getByRole('button'), { key: 'a' });
+    fireEvent.keyDown(activateArea(), { key: 'a' });
 
     expect(onOpen).not.toHaveBeenCalled();
   });
 
   it('renders no image, no inline style and no download control', () => {
-    const { container } = render(
-      <I18nextProvider i18n={i18n}>
-        <SuggestionCard entry={movieEntry()} onOpen={vi.fn()} />
-      </I18nextProvider>
-    );
+    const { container } = renderCard(movieEntry());
 
     expect(container.querySelector('img')).toBeNull();
     expect(container.querySelector('[style]')).toBeNull();
-    expect(container.querySelectorAll('button')).toHaveLength(0);
     expect(screen.queryByText(/download/i)).toBeNull();
+  });
+});
+
+describe('SuggestionCard "Not interested"', () => {
+  it('offers a button that names the title and dismisses it without opening the details', () => {
+    const entry = movieEntry();
+    const { onOpen, onDismiss } = renderCard(entry);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Not interested: Heat' }));
+
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(onDismiss).toHaveBeenCalledWith(entry);
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it('shows the visible label "Not interested"', () => {
+    renderCard(movieEntry());
+
+    expect(screen.getByRole('button', { name: 'Not interested: Heat' })).toHaveTextContent('Not interested');
+  });
+
+  it('is a sibling of the activatable area, never inside it', () => {
+    const { container } = renderCard(movieEntry());
+
+    const area = activateArea();
+    const dismiss = screen.getByRole('button', { name: /Not interested/ });
+    expect(area.querySelector('button')).toBeNull();
+    expect(area.contains(dismiss)).toBe(false);
+    expect(container.querySelector('.suggestion-card')).toContainElement(dismiss);
+    expect(container.querySelector('.suggestion-card')).toContainElement(area);
+  });
+
+  it('is a native button, reachable by keyboard', () => {
+    renderCard(movieEntry());
+
+    const dismiss = screen.getByRole('button', { name: /Not interested/ });
+    expect(dismiss.tagName).toBe('BUTTON');
+    expect(dismiss).toHaveAttribute('type', 'button');
+    expect(dismiss).not.toHaveAttribute('tabindex', '-1');
+  });
+
+  it.each(['Enter', ' '])('does not open the details when %j is pressed on the dismiss button', key => {
+    const { onOpen } = renderCard(movieEntry());
+
+    fireEvent.keyDown(screen.getByRole('button', { name: /Not interested/ }), { key });
+
+    expect(onOpen).not.toHaveBeenCalled();
+  });
+
+  it('is inert while the dismissal is being sent', () => {
+    const { onDismiss } = renderCard(movieEntry(), { dismissing: true });
+
+    const dismiss = screen.getByRole('button', { name: /Not interested/ });
+    expect(dismiss).toBeDisabled();
+    fireEvent.click(dismiss);
+
+    expect(onDismiss).not.toHaveBeenCalled();
+  });
+
+  it('names a series by its title', () => {
+    renderCard(seriesEntry());
+
+    expect(screen.getByRole('button', { name: 'Not interested: MobLand' })).toBeInTheDocument();
   });
 });

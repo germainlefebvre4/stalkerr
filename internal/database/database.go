@@ -133,6 +133,7 @@ func runMigrations() error {
 		&models.M3USourceConfig{},
 		&models.BandwidthScheduleWindow{},
 		&models.MediaRating{},
+		&models.SuggestionDismissal{},
 	); err != nil {
 		return err
 	}

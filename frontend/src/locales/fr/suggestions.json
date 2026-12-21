@@ -13,14 +13,17 @@
     "subtitle": "Titres les mieux notés arrivés ces 7 derniers jours"
   },
   "list": {
-    "heading": "Les mieux notés"
+    "heading": "Les mieux notés",
+    "discoveriesHeading": "Les découvertes de la semaine"
   },
   "card": {
     "movie": "Film",
     "tv": "Série",
     "score": "{{score}} %",
     "votes_one": "{{formattedCount}} vote",
-    "votes_other": "{{formattedCount}} votes"
+    "votes_other": "{{formattedCount}} votes",
+    "dismiss": "Pas intéressé",
+    "dismissLabel": "Pas intéressé : {{title}}"
   },
   "coverage": {
     "hint": "{{scored}} titres sur {{eligible}} sont notés. Le classement est partiel tant que les notes restantes ne sont pas calculées pendant le traitement."
@@ -33,10 +36,49 @@
     "emptyBody": "Aucun titre noté de ce type n'attend d'être téléchargé.",
     "errorTitle": "Impossible de charger les suggestions",
     "errorBody": "Une erreur est survenue lors de la communication avec le serveur.",
-    "retry": "Réessayer"
+    "retry": "Réessayer",
+    "dismissError": "Impossible d'écarter ce titre. Il est toujours dans la liste. Veuillez réessayer.",
+    "close": "Fermer"
   },
   "library": {
     "unavailable_one": "La bibliothèque {{services}} n'a pas pu être lue. Les titres qu'elle contient déjà peuvent apparaître dans cette liste.",
     "unavailable_other": "Les bibliothèques {{services}} n'ont pas pu être lues. Les titres qu'elles contiennent déjà peuvent apparaître dans cette liste."
+  },
+  "drawer": {
+    "dismiss": "Pas intéressé"
+  },
+  "mode": {
+    "label": "Ordre",
+    "best": "Les meilleurs",
+    "discoveries": "Découvertes",
+    "rotationNotice": "La sélection Découvertes change chaque semaine. Elle est tirée parmi les titres les mieux notés, dans un ordre différent chaque semaine."
+  },
+  "filters": {
+    "label": "Filtres",
+    "genre": "Genre",
+    "decade": "Décennie",
+    "allGenres": "Tous les genres",
+    "allDecades": "Toutes les décennies",
+    "genreOption": "{{name}} ({{count}})",
+    "decadeOption": "Années {{decade}} ({{count}})",
+    "clear": "Effacer les filtres",
+    "genreSummary": "le genre {{genre}}",
+    "decadeSummary": "les années {{decade}}",
+    "emptyTitle": "Aucune suggestion ne correspond à ces filtres",
+    "emptyBody": "Aucun titre ne correspond à {{filters}}. Effacez les filtres pour revoir toute la liste."
+  },
+  "dismissed": {
+    "open": "Titres écartés ({{count}})",
+    "heading": "Titres écartés",
+    "subtitle": "Titres que vous avez marqués comme sans intérêt. Ils ne sont plus jamais suggérés, sauf si vous les restaurez.",
+    "back": "Retour aux suggestions",
+    "empty": "Vous n'avez écarté aucun titre.",
+    "loading": "Chargement des titres écartés...",
+    "errorBody": "Impossible de charger les titres écartés.",
+    "dismissedOn": "Écarté le {{date}}",
+    "unknownTitle": "Titre qui n'est plus enregistré (identifiant TMDB {{id}})",
+    "restore": "Restaurer",
+    "restoreLabel": "Restaurer {{title}}",
+    "restoreError": "Impossible de restaurer ce titre. Veuillez réessayer."
   }
 }

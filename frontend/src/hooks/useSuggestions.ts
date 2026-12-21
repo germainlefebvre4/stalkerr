@@ -1,30 +1,61 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../services/api';
-import { SuggestionEntry, SuggestionsCoverage, SuggestionsLibrary, SuggestionType } from '../types';
+import {
+  SuggestionEntry,
+  SuggestionMode,
+  SuggestionsCoverage,
+  SuggestionsFacets,
+  SuggestionsLibrary,
+  SuggestionType,
+} from '../types';
 
 /** localStorage key under which the selected media type is remembered. */
 export const SUGGESTIONS_TYPE_STORAGE_KEY = 'stalkeer_suggestions_type';
+/** localStorage key under which the ordering mode ("Best" / "Discoveries") is remembered. */
+export const SUGGESTIONS_MODE_STORAGE_KEY = 'stalkeer_suggestions_mode';
 
 export const SUGGESTIONS_ZONE_LIMIT = 12;
 export const SUGGESTIONS_PAGE_SIZE = 20;
 
 const VALID_TYPES: SuggestionType[] = ['all', 'movie', 'tv'];
+const VALID_MODES: SuggestionMode[] = ['best', 'discoveries'];
 
 function readStoredType(): SuggestionType {
   const stored = localStorage.getItem(SUGGESTIONS_TYPE_STORAGE_KEY);
   return VALID_TYPES.includes(stored as SuggestionType) ? (stored as SuggestionType) : 'all';
 }
 
+function readStoredMode(): SuggestionMode {
+  const stored = localStorage.getItem(SUGGESTIONS_MODE_STORAGE_KEY);
+  return VALID_MODES.includes(stored as SuggestionMode) ? (stored as SuggestionMode) : 'best';
+}
+
+/** Identity of a title, the same one the server uses for a dismissal. */
+export function suggestionKey(entry: Pick<SuggestionEntry, 'media_type' | 'tmdb_id'>): string {
+  return `${entry.media_type}:${entry.tmdb_id}`;
+}
+
 /**
  * State of the Suggestions tab: the "Recently processed" zone and the ranked,
  * paginated list, loaded in parallel for the selected media type.
  *
- * The type is read from localStorage in the state initializer, so the very
- * first request already uses the remembered type. Changing it returns the list
- * to page 1; paging only reloads the list, leaving the zone untouched.
+ * The type and the ordering mode are read from localStorage in the state
+ * initializers, so the very first request already uses the remembered values.
+ * The genre and decade filters are not remembered. Any change of type, mode or
+ * filter returns the list to page 1, and a type change also clears both
+ * filters since the values on offer differ by type; paging only reloads the
+ * list, leaving the zone untouched. The zone always asks for the type alone:
+ * it ignores the mode and the filters.
+ *
+ * Dismissing a title reloads the zone, the list and the dismissed count. The
+ * previous data stays on screen during that reload, and the page is clamped to
+ * the last one when the page the user was on no longer exists.
  */
 export function useSuggestions(isActive: boolean) {
   const [type, setTypeState] = useState<SuggestionType>(readStoredType);
+  const [mode, setModeState] = useState<SuggestionMode>(readStoredMode);
+  const [genre, setGenreState] = useState('');
+  const [decade, setDecadeState] = useState<number | null>(null);
   const [page, setPage] = useState(1);
   const [reloadToken, setReloadToken] = useState(0);
 
@@ -36,18 +67,50 @@ export function useSuggestions(isActive: boolean) {
   const [total, setTotal] = useState(0);
   const [coverage, setCoverage] = useState<SuggestionsCoverage | null>(null);
   const [library, setLibrary] = useState<SuggestionsLibrary | null>(null);
+  const [facets, setFacets] = useState<SuggestionsFacets | null>(null);
   const [listLoading, setListLoading] = useState(true);
   const [listError, setListError] = useState(false);
+
+  const [dismissedCount, setDismissedCount] = useState(0);
+  const [dismissError, setDismissError] = useState(false);
+  const [dismissing, setDismissing] = useState<ReadonlySet<string>>(new Set());
+  // Titles being dismissed, kept outside the state so a double click is ignored synchronously.
+  const inFlight = useRef(new Set<string>());
 
   const setType = useCallback((next: SuggestionType) => {
     localStorage.setItem(SUGGESTIONS_TYPE_STORAGE_KEY, next);
     setTypeState(next);
+    setGenreState('');
+    setDecadeState(null);
+    setPage(1);
+  }, []);
+
+  const setMode = useCallback((next: SuggestionMode) => {
+    localStorage.setItem(SUGGESTIONS_MODE_STORAGE_KEY, next);
+    setModeState(next);
+    setPage(1);
+  }, []);
+
+  const setGenre = useCallback((next: string) => {
+    setGenreState(next);
+    setPage(1);
+  }, []);
+
+  const setDecade = useCallback((next: number | null) => {
+    setDecadeState(next);
+    setPage(1);
+  }, []);
+
+  const clearFilters = useCallback(() => {
+    setGenreState('');
+    setDecadeState(null);
     setPage(1);
   }, []);
 
   const reload = useCallback(() => setReloadToken(n => n + 1), []);
+  const clearDismissError = useCallback(() => setDismissError(false), []);
 
-  // The highlight zone: depends on the type only, never on the page.
+  // The highlight zone: depends on the type only, never on the page, the mode or the filters.
   useEffect(() => {
     if (!isActive) return;
     const controller = new AbortController();
@@ -79,16 +142,34 @@ export function useSuggestions(isActive: boolean) {
         setListLoading(true);
         setListError(false);
         return api.getSuggestions(
-          { type, recent: false, limit: SUGGESTIONS_PAGE_SIZE, offset: (page - 1) * SUGGESTIONS_PAGE_SIZE },
+          {
+            type,
+            recent: false,
+            limit: SUGGESTIONS_PAGE_SIZE,
+            offset: (page - 1) * SUGGESTIONS_PAGE_SIZE,
+            mode,
+            ...(genre ? { genre } : {}),
+            ...(decade !== null ? { decade } : {}),
+          },
           controller.signal
         );
       })
       .then(res => {
         if (controller.signal.aborted) return;
-        setList(res.data ?? []);
-        setTotal(res.total ?? 0);
+        const count = res.total ?? 0;
         setCoverage(res.coverage ?? null);
         setLibrary(res.library ?? null);
+        setFacets(res.facets ?? null);
+        setTotal(count);
+        const lastPage = Math.max(1, Math.ceil(count / SUGGESTIONS_PAGE_SIZE));
+        if (page > lastPage) {
+          // The page vanished (a title was dismissed from the last page): go to the last one,
+          // keeping the current cards on screen until its response replaces them.
+          if (count === 0) setList([]);
+          setPage(lastPage);
+          return;
+        }
+        setList(res.data ?? []);
       })
       .catch(() => {
         if (!controller.signal.aborted) setListError(true);
@@ -97,11 +178,60 @@ export function useSuggestions(isActive: boolean) {
         if (!controller.signal.aborted) setListLoading(false);
       });
     return () => controller.abort();
-  }, [isActive, type, page, reloadToken]);
+  }, [isActive, type, mode, genre, decade, page, reloadToken]);
+
+  // The number of dismissed titles, shown on the control of the dismissed titles view.
+  useEffect(() => {
+    if (!isActive) return;
+    const controller = new AbortController();
+    void api
+      .getDismissedSuggestions({ limit: 1 }, controller.signal)
+      .then(res => {
+        if (!controller.signal.aborted) setDismissedCount(res.total ?? 0);
+      })
+      .catch(() => {
+        // A missing count is not worth an error state: the control just keeps its last value.
+      });
+    return () => controller.abort();
+  }, [isActive, reloadToken]);
+
+  /**
+   * Dismisses a title ("Not interested"). On success the lists and the count are
+   * reloaded and true is returned; on failure the title stays where it is,
+   * `dismissError` is set and false is returned.
+   */
+  const dismiss = useCallback(
+    async (entry: Pick<SuggestionEntry, 'media_type' | 'tmdb_id'>): Promise<boolean> => {
+      const key = suggestionKey(entry);
+      if (inFlight.current.has(key)) return false;
+      inFlight.current.add(key);
+      setDismissing(new Set(inFlight.current));
+      setDismissError(false);
+      try {
+        await api.dismissSuggestion(entry.media_type, entry.tmdb_id);
+        setReloadToken(n => n + 1);
+        return true;
+      } catch {
+        setDismissError(true);
+        return false;
+      } finally {
+        inFlight.current.delete(key);
+        setDismissing(new Set(inFlight.current));
+      }
+    },
+    []
+  );
 
   return {
     type,
     setType,
+    mode,
+    setMode,
+    genre,
+    setGenre,
+    decade,
+    setDecade,
+    clearFilters,
     page,
     setPage,
     pageSize: SUGGESTIONS_PAGE_SIZE,
@@ -110,6 +240,12 @@ export function useSuggestions(isActive: boolean) {
     total,
     coverage,
     library,
+    facets,
+    dismissedCount,
+    dismiss,
+    dismissing,
+    dismissError,
+    clearDismissError,
     loading: listLoading || zoneLoading,
     error: listError || zoneError,
     reload,

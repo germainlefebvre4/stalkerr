@@ -600,3 +600,41 @@ func TestLoad_SuggestionsMaxResultsEnvOverride(t *testing.T) {
 		t.Errorf("suggestions.max_results = %d, want 40", got)
 	}
 }
+
+func TestLoad_SuggestionsDiscoveryWindowDefault(t *testing.T) {
+	withM3USourcesConfig(t)
+
+	t.Setenv("STALKEER_DATABASE_USER", "testuser")
+	t.Setenv("STALKEER_DATABASE_DBNAME", "testdb")
+	if err := os.Unsetenv("STALKEER_SUGGESTIONS_DISCOVERY_WINDOW"); err != nil {
+		t.Fatal(err)
+	}
+
+	cfg = nil
+	viper.Reset()
+	if err := Load(); err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+
+	if got := Get().Suggestions.DiscoveryWindow; got != 300 {
+		t.Errorf("suggestions.discovery_window default = %d, want 300", got)
+	}
+}
+
+func TestLoad_SuggestionsDiscoveryWindowEnvOverride(t *testing.T) {
+	withM3USourcesConfig(t)
+
+	t.Setenv("STALKEER_DATABASE_USER", "testuser")
+	t.Setenv("STALKEER_DATABASE_DBNAME", "testdb")
+	t.Setenv("STALKEER_SUGGESTIONS_DISCOVERY_WINDOW", "500")
+
+	cfg = nil
+	viper.Reset()
+	if err := Load(); err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+
+	if got := Get().Suggestions.DiscoveryWindow; got != 500 {
+		t.Errorf("suggestions.discovery_window = %d, want 500", got)
+	}
+}

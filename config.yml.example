@@ -102,6 +102,7 @@ tmdb:
 # Suggestions page: how many of the best-ranked titles it exposes
 suggestions:
   max_results: 100  # Titles listed (after excluding what Radarr/Sonarr already hold)
+  discovery_window: 300  # "Discoveries" mode: best titles the weekly selection is drawn from (raised to max_results if lower)
 
 # MDBList integration (optional): enables the Rotten Tomatoes Tomatometer and
 # Popcornmeter in the track details panel. Without a key only the TMDB score is shown.

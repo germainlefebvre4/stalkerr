@@ -1,6 +1,10 @@
 package api
 
-import "github.com/glefebvre/stalkeer/internal/models"
+import (
+	"time"
+
+	"github.com/glefebvre/stalkeer/internal/models"
+)
 
 // ErrorResponse represents an error response
 type ErrorResponse struct {
@@ -57,11 +61,53 @@ type SuggestionsLibrary struct {
 	Sonarr string `json:"sonarr"`
 }
 
+// DismissalResponse is the answer of POST /api/v1/suggestions/dismissals.
+type DismissalResponse struct {
+	MediaType   string    `json:"media_type"`
+	TMDBID      int       `json:"tmdb_id"`
+	DismissedAt time.Time `json:"dismissed_at"`
+}
+
+// DismissedSuggestion is one entry of GET /api/v1/suggestions/dismissals. Title
+// and Year are omitted when the title is no longer stored.
+type DismissedSuggestion struct {
+	MediaType   string    `json:"media_type"`
+	TMDBID      int       `json:"tmdb_id"`
+	DismissedAt time.Time `json:"dismissed_at"`
+	Title       string    `json:"title,omitempty"`
+	Year        int       `json:"year,omitempty"`
+}
+
 // SuggestionsResponse is the paginated response of GET /api/v1/suggestions.
 type SuggestionsResponse struct {
 	PaginatedResponse
 	Coverage SuggestionsCoverage `json:"coverage"`
 	Library  SuggestionsLibrary  `json:"library"`
+	Facets   SuggestionsFacets   `json:"facets"`
+}
+
+// GenreFacet is one genre of the facet values and the number of titles that
+// have it. Name is the first spelling met in the ranking.
+type GenreFacet struct {
+	Name  string `json:"name"`
+	Count int    `json:"count"`
+}
+
+// DecadeFacet is one decade (1980 for 1980 to 1989) of the facet values and the
+// number of titles in it.
+type DecadeFacet struct {
+	Decade int `json:"decade"`
+	Count  int `json:"count"`
+}
+
+// SuggestionsFacets are the genre and decade values a client can filter by, for
+// the requested media type. They come from the stored data of the titles that
+// remain after the library and dismissal exclusions, and do not depend on the
+// genre, decade, recent or mode parameters. Genres are sorted by name and
+// decades from the most recent; both lists are never null.
+type SuggestionsFacets struct {
+	Genres  []GenreFacet  `json:"genres"`
+	Decades []DecadeFacet `json:"decades"`
 }
 
 // ItemResponse represents a processed line response

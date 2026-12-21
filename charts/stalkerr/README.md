@@ -269,6 +269,7 @@ The Helm chart maintains **1:1 compatibility** with Docker Compose `config.yml` 
 | `tmdb.ratings_backfill_max_titles` | `config.tmdb.ratings_backfill_max_titles` |
 | `tmdb.ratings_backfill_budget` | `config.tmdb.ratings_backfill_budget` |
 | `suggestions.max_results` | `config.suggestions.max_results` |
+| `suggestions.discovery_window` | `config.suggestions.discovery_window` |
 | `notifications.enabled` | `config.notifications.enabled` |
 | `notifications.ntfy.enabled` / `server_url` / `topic` | `config.notifications.ntfy.*` |
 | `downloads.force_tier_probability` | `config.downloads.force_tier_probability` |
