@@ -2169,6 +2169,113 @@ input, select {
   font-weight: 500;
 }
 
+.suggestions-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.suggestions-mode-selector.segmented-tabs-list {
+  margin-bottom: 1.25rem;
+}
+
+.suggestions-rotation-notice {
+  margin-bottom: 1.25rem;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.suggestions-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.suggestions-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.suggestions-filter-label {
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.suggestions-filter-select {
+  width: auto;
+  min-width: 11rem;
+  max-width: 100%;
+  min-height: 44px;
+}
+
+.suggestions-filters-clear {
+  min-height: 44px;
+}
+
+.suggestions-dismiss-error {
+  margin-bottom: 1.25rem;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--status-failed-border);
+  border-radius: var(--radius-sm);
+  background-color: var(--status-failed-bg);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.suggestions-link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.suggestions-dismissed-notice {
+  margin-top: 1rem;
+}
+
+.suggestions-dismissed-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 0.85rem;
+  padding: 0;
+  list-style: none;
+}
+
+.suggestions-dismissed-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border-color-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--bg-card);
+}
+
+.suggestions-dismissed-main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.suggestions-dismissed-restore {
+  flex-shrink: 0;
+  min-height: 44px;
+}
+
 .suggestions-state {
   padding: 2.5rem 1rem;
   text-align: center;
@@ -2213,16 +2320,11 @@ input, select {
 
 .suggestion-card {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.75rem;
-  min-height: 44px;
+  flex-direction: column;
   min-width: 0;
-  padding: 0.9rem 1rem;
   border: 1px solid var(--border-color-strong);
   border-radius: var(--radius-md);
   background-color: var(--bg-card);
-  cursor: pointer;
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -2231,9 +2333,57 @@ input, select {
   box-shadow: var(--shadow-sm);
 }
 
-.suggestion-card:focus-visible {
+/* The activatable area and the dismiss button are siblings: a button never sits
+   inside the role="button" element. */
+.suggestion-card-activate {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 44px;
+  min-width: 0;
+  padding: 0.9rem 1rem 0.5rem;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+  cursor: pointer;
+}
+
+.suggestion-card-activate:focus-visible {
   outline: 2px solid var(--primary-accent);
   outline-offset: 2px;
+}
+
+.suggestion-card-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 0.5rem 0.5rem;
+}
+
+.suggestion-card-dismiss {
+  min-height: 32px;
+  padding: 0.25rem 0.65rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.suggestion-card-dismiss:hover:not(:disabled) {
+  background-color: var(--bg-app);
+  color: var(--primary-slate);
+}
+
+.suggestion-card-dismiss:focus-visible {
+  outline: 2px solid var(--primary-accent);
+  outline-offset: 2px;
+}
+
+.suggestion-card-dismiss:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .suggestion-card-main {
@@ -2303,11 +2453,37 @@ input, select {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .suggestions-type-selector.segmented-tabs-list {
+  .suggestions-type-selector.segmented-tabs-list,
+  .suggestions-mode-selector.segmented-tabs-list {
     display: flex;
   }
 
-  .suggestions-type-option {
+  .suggestions-filter {
+    flex: 1 1 100%;
+  }
+
+  .suggestions-filter-select {
+    width: 100%;
+  }
+
+  .suggestions-filters-clear {
+    flex: 1 1 100%;
+  }
+
+  .suggestions-header-actions {
+    width: 100%;
+  }
+
+  .suggestions-header-actions > button {
+    flex: 1;
+  }
+
+  .suggestions-dismissed-toggle {
+    min-height: 44px;
+  }
+
+  .suggestions-type-option,
+  .suggestions-mode-option {
     flex: 1;
     justify-content: center;
     min-height: 44px;
@@ -2315,5 +2491,18 @@ input, select {
 
   .suggestions-refresh {
     min-height: 44px;
+  }
+
+  .suggestion-card-dismiss {
+    min-height: 44px;
+    padding: 0.5rem 1rem;
+  }
+}
+
+/* A touch screen wider than a phone still needs a 44px target. */
+@media (pointer: coarse) {
+  .suggestion-card-dismiss {
+    min-height: 44px;
+    padding: 0.5rem 1rem;
   }
 }

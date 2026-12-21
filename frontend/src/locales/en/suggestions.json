@@ -13,14 +13,17 @@
     "subtitle": "Best-rated titles that arrived in the last 7 days"
   },
   "list": {
-    "heading": "Best rated"
+    "heading": "Best rated",
+    "discoveriesHeading": "This week's discoveries"
   },
   "card": {
     "movie": "Movie",
     "tv": "TV show",
     "score": "{{score}}%",
     "votes_one": "{{formattedCount}} vote",
-    "votes_other": "{{formattedCount}} votes"
+    "votes_other": "{{formattedCount}} votes",
+    "dismiss": "Not interested",
+    "dismissLabel": "Not interested: {{title}}"
   },
   "coverage": {
     "hint": "{{scored}} of {{eligible}} titles are scored. The ranking is partial until the remaining scores are computed during processing."
@@ -33,10 +36,49 @@
     "emptyBody": "No rated title of this type is waiting to be downloaded.",
     "errorTitle": "Could not load suggestions",
     "errorBody": "Something went wrong while contacting the server.",
-    "retry": "Retry"
+    "retry": "Retry",
+    "dismissError": "Could not dismiss this title. It is still in the list. Please try again.",
+    "close": "Close"
   },
   "library": {
     "unavailable_one": "The {{services}} library could not be read. Titles it already holds may appear in this list.",
     "unavailable_other": "The {{services}} libraries could not be read. Titles they already hold may appear in this list."
+  },
+  "drawer": {
+    "dismiss": "Not interested"
+  },
+  "mode": {
+    "label": "Ordering",
+    "best": "Best",
+    "discoveries": "Discoveries",
+    "rotationNotice": "The Discoveries selection changes every week. It is drawn from the best-rated titles, in a different order each week."
+  },
+  "filters": {
+    "label": "Filters",
+    "genre": "Genre",
+    "decade": "Decade",
+    "allGenres": "All genres",
+    "allDecades": "All decades",
+    "genreOption": "{{name}} ({{count}})",
+    "decadeOption": "{{decade}}s ({{count}})",
+    "clear": "Clear filters",
+    "genreSummary": "the genre {{genre}}",
+    "decadeSummary": "the {{decade}}s",
+    "emptyTitle": "No suggestion matches these filters",
+    "emptyBody": "No title matches {{filters}}. Clear the filters to see the full list."
+  },
+  "dismissed": {
+    "open": "Dismissed titles ({{count}})",
+    "heading": "Dismissed titles",
+    "subtitle": "Titles you marked as not interested. They are never suggested unless you restore them.",
+    "back": "Back to suggestions",
+    "empty": "You have not dismissed any title.",
+    "loading": "Loading dismissed titles...",
+    "errorBody": "Could not load the dismissed titles.",
+    "dismissedOn": "Dismissed on {{date}}",
+    "unknownTitle": "Title no longer stored (TMDB id {{id}})",
+    "restore": "Restore",
+    "restoreLabel": "Restore {{title}}",
+    "restoreError": "Could not restore this title. Please try again."
   }
 }

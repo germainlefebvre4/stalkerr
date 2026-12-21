@@ -515,6 +515,32 @@ export interface ItemRatings {
 /** Media type filter of GET /api/v1/suggestions. */
 export type SuggestionType = 'all' | 'movie' | 'tv';
 
+/** Ordering mode of the ranked list: the strict ranking, or the weekly selection among the best. */
+export type SuggestionMode = 'best' | 'discoveries';
+
+/** A genre of the facet values, with the number of titles that have it. */
+export interface GenreFacet {
+  name: string;
+  count: number;
+}
+
+/** A decade (1980 for 1980 to 1989) of the facet values, with the number of titles in it. */
+export interface DecadeFacet {
+  decade: number;
+  count: number;
+}
+
+/**
+ * Genre and decade values a request can filter by, for the requested media type.
+ * They do not depend on the genre, decade, recent or mode of the request.
+ */
+export interface SuggestionsFacets {
+  /** Sorted by name. */
+  genres: GenreFacet[];
+  /** Sorted from the most recent. */
+  decades: DecadeFacet[];
+}
+
 /** One suggested title: its representative playlist item plus the TMDB score ranking it. */
 export interface SuggestionEntry {
   item: PlaylistItem;
@@ -546,4 +572,19 @@ export interface SuggestionsPage extends PaginatedResponse<SuggestionEntry> {
   coverage: SuggestionsCoverage;
   /** Absent from servers that predate the Radarr/Sonarr exclusion. */
   library?: SuggestionsLibrary;
+  /** Absent from servers that predate the genre and decade filters. */
+  facets?: SuggestionsFacets;
 }
+
+/** One title the user dismissed ("Not interested"). Title and year are absent when it is no longer stored. */
+export interface DismissedSuggestion {
+  media_type: 'movie' | 'tv';
+  tmdb_id: number;
+  /** ISO 8601 time of the dismissal. */
+  dismissed_at: string;
+  title?: string;
+  year?: number;
+}
+
+/** Response of GET /api/v1/suggestions/dismissals. */
+export type DismissedSuggestionsPage = PaginatedResponse<DismissedSuggestion>;

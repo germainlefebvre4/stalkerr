@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, cleanup, waitFor } from '@testing-library/react';
+import { render, screen, cleanup, waitFor, fireEvent } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
 import i18n from '../i18n';
-import { MediaOccurrenceDrawerBody } from './MediaOccurrenceDrawer';
+import { MediaOccurrenceDrawer, MediaOccurrenceDrawerBody } from './MediaOccurrenceDrawer';
 import { api } from '../services/api';
 import { ItemRatings, PlaylistItem } from '../types';
 
@@ -129,5 +129,65 @@ describe('MediaOccurrenceDrawerBody ratings', () => {
     await new Promise(r => setTimeout(r, 0));
     expect(screen.queryByRole('link', { name: /Tomatometer/ })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'TMDB score: 55%' })).toBeInTheDocument();
+  });
+});
+
+describe('MediaOccurrenceDrawer "Not interested" action', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en');
+    vi.mocked(api.getItemRatings).mockResolvedValue({});
+  });
+  afterEach(() => {
+    cleanup();
+    vi.resetAllMocks();
+  });
+
+  function renderOpenDrawer(onDismiss?: (item: PlaylistItem) => void) {
+    return render(
+      <I18nextProvider i18n={i18n}>
+        <MediaOccurrenceDrawer item={matchedMovie} onOpenChange={vi.fn()} onDismiss={onDismiss} />
+      </I18nextProvider>,
+    );
+  }
+
+  it('offers the action and hands the opened item to the callback', () => {
+    const onDismiss = vi.fn();
+    renderOpenDrawer(onDismiss);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Not interested' }));
+
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+    expect(onDismiss).toHaveBeenCalledWith(matchedMovie);
+    expect(api.forceDownload).not.toHaveBeenCalled();
+  });
+
+  it('shows no such action when the drawer is opened without a dismiss callback (other tabs)', () => {
+    renderOpenDrawer(undefined);
+
+    expect(screen.getByRole('button', { name: 'Force download' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Not interested' })).not.toBeInTheDocument();
+  });
+
+  it('shows no such action in the embedded body either, unless given one', () => {
+    const { rerender } = render(
+      <I18nextProvider i18n={i18n}>
+        <MediaOccurrenceDrawerBody item={matchedMovie} />
+      </I18nextProvider>,
+    );
+    expect(screen.queryByRole('button', { name: 'Not interested' })).not.toBeInTheDocument();
+
+    rerender(
+      <I18nextProvider i18n={i18n}>
+        <MediaOccurrenceDrawerBody item={matchedMovie} onDismiss={vi.fn()} />
+      </I18nextProvider>,
+    );
+    expect(screen.getByRole('button', { name: 'Not interested' })).toBeInTheDocument();
+  });
+
+  it('uses the French label in French', async () => {
+    await i18n.changeLanguage('fr');
+    renderOpenDrawer(vi.fn());
+
+    expect(screen.getByRole('button', { name: 'Pas intéressé' })).toBeInTheDocument();
   });
 });

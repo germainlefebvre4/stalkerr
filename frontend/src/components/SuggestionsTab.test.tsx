@@ -5,13 +5,16 @@ import * as Tabs from '@radix-ui/react-tabs';
 import i18n from '../i18n';
 import { SuggestionsTab } from './SuggestionsTab';
 import { api } from '../services/api';
-import { SUGGESTIONS_TYPE_STORAGE_KEY } from '../hooks/useSuggestions';
-import { SuggestionEntry } from '../types';
+import { SUGGESTIONS_TYPE_STORAGE_KEY, SUGGESTIONS_MODE_STORAGE_KEY } from '../hooks/useSuggestions';
+import { DismissedSuggestion, SuggestionEntry, SuggestionsFacets } from '../types';
 import { movieEntry, seriesEntry, suggestionsPage } from '../test/suggestionFixtures';
 
 vi.mock('../services/api', () => ({
   api: {
     getSuggestions: vi.fn(),
+    getDismissedSuggestions: vi.fn(),
+    dismissSuggestion: vi.fn(),
+    restoreSuggestion: vi.fn(),
     // The details drawer loads these when it opens.
     getItemRatings: vi.fn().mockResolvedValue({}),
     forceDownload: vi.fn(),
@@ -46,6 +49,9 @@ function mockResponses(zone: ReturnType<typeof suggestionsPage>, list: ReturnTyp
 beforeEach(() => {
   localStorage.clear();
   vi.mocked(api.getSuggestions).mockReset();
+  vi.mocked(api.getDismissedSuggestions).mockReset().mockResolvedValue({ data: [], total: 0, limit: 20, offset: 0, total_pages: 0 });
+  vi.mocked(api.dismissSuggestion).mockReset().mockResolvedValue({ media_type: 'movie', tmdb_id: 1, dismissed_at: '2026-12-21T08:00:00Z' });
+  vi.mocked(api.restoreSuggestion).mockReset().mockResolvedValue(undefined);
   vi.mocked(api.getItemRatings).mockResolvedValue({});
 });
 afterEach(() => {
@@ -107,7 +113,7 @@ describe('SuggestionsTab media type selector', () => {
     await screen.findByText('MobLand');
     const calls = vi.mocked(api.getSuggestions).mock.calls.map(c => c[0]);
     expect(calls).toContainEqual({ type: 'tv', recent: true, limit: 12 });
-    expect(calls).toContainEqual({ type: 'tv', recent: false, limit: 20, offset: 0 });
+    expect(calls).toContainEqual({ type: 'tv', recent: false, limit: 20, offset: 0, mode: 'best' });
     expect(localStorage.getItem(SUGGESTIONS_TYPE_STORAGE_KEY)).toBe('tv');
     expect(screen.getByRole('button', { name: 'TV shows' })).toHaveAttribute('aria-pressed', 'true');
   });
@@ -140,7 +146,7 @@ describe('SuggestionsTab pagination', () => {
     await screen.findByText('Ranked 20');
     expect(screen.getByText('Fresh Movie')).toBeInTheDocument();
     const calls = vi.mocked(api.getSuggestions).mock.calls.map(c => c[0]);
-    expect(calls).toEqual([{ type: 'all', recent: false, limit: 20, offset: 20 }]);
+    expect(calls).toEqual([{ type: 'all', recent: false, limit: 20, offset: 20, mode: 'best' }]);
   });
 });
 
@@ -221,7 +227,7 @@ describe('SuggestionsTab details drawer', () => {
     mockResponses(suggestionsPage([]), suggestionsPage([entryWithId(2, 'Classic Movie')]));
     renderTab();
 
-    fireEvent.click(await screen.findByRole('button', { name: /Classic Movie/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Classic Movie/ }));
 
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toBeInTheDocument();
@@ -231,7 +237,7 @@ describe('SuggestionsTab details drawer', () => {
   it('reloads both lists when the drawer closes, so an owned title disappears', async () => {
     mockResponses(suggestionsPage([]), suggestionsPage([entryWithId(2, 'Classic Movie'), entryWithId(3, 'Other Movie')]));
     renderTab();
-    fireEvent.click(await screen.findByRole('button', { name: /Classic Movie/ }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Classic Movie/ }));
     await screen.findByRole('dialog');
     vi.mocked(api.getSuggestions).mockClear();
     // After a download from the sidepanel the title is owned: the API no longer returns it.
@@ -339,5 +345,358 @@ describe('SuggestionsTab bounded list', () => {
 
     expect(screen.getByRole('button', { name: '5' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '6' })).not.toBeInTheDocument();
+  });
+});
+
+const facets: SuggestionsFacets = {
+  genres: [{ name: 'Drama', count: 40 }, { name: 'Thriller', count: 12 }],
+  decades: [{ decade: 2000, count: 8 }, { decade: 1990, count: 5 }],
+};
+
+/** A list response that carries the facet values and answers a genre or decade with its own titles. */
+function mockFacetedResponses(opts: { filtered?: ReturnType<typeof suggestionsPage> } = {}) {
+  vi.mocked(api.getSuggestions).mockImplementation(async options => {
+    if (options?.recent) return suggestionsPage([]);
+    const filtered = options?.genre || options?.decade;
+    const base = filtered && opts.filtered ? opts.filtered : suggestionsPage([entryWithId(2, 'Classic Movie')]);
+    return { ...base, facets };
+  });
+}
+
+function listRequests() {
+  return vi.mocked(api.getSuggestions).mock.calls.map(c => c[0]).filter(o => o?.recent === false);
+}
+function zoneRequests() {
+  return vi.mocked(api.getSuggestions).mock.calls.map(c => c[0]).filter(o => o?.recent === true);
+}
+
+describe('SuggestionsTab ordering mode', () => {
+  it('opens in "Best", without the rotation notice, on the best rated heading', async () => {
+    mockResponses(suggestionsPage([]), suggestionsPage([entryWithId(2, 'Classic Movie')]));
+    renderTab();
+
+    await screen.findByText('Classic Movie');
+    expect(screen.getByRole('button', { name: 'Best' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: 'Discoveries' })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByText(/changes every week/)).not.toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Best rated' })).toBeInTheDocument();
+    expect(listRequests()).toEqual([{ type: 'all', recent: false, limit: 20, offset: 0, mode: 'best' }]);
+  });
+
+  it('switches to "Discoveries": reloads the list on page 1, leaves the zone alone, says it rotates weekly', async () => {
+    mockResponses(suggestionsPage([entryWithId(1, 'Fresh Movie')]), suggestionsPage([entryWithId(2, 'Classic Movie')]));
+    renderTab();
+    await screen.findByText('Classic Movie');
+    vi.mocked(api.getSuggestions).mockClear();
+    mockResponses(suggestionsPage([entryWithId(1, 'Fresh Movie')]), suggestionsPage([entryWithId(5, 'Rotating Movie')]));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Discoveries' }));
+
+    await screen.findByText('Rotating Movie');
+    expect(listRequests()).toEqual([{ type: 'all', recent: false, limit: 20, offset: 0, mode: 'discoveries' }]);
+    expect(zoneRequests()).toEqual([]);
+    expect(screen.getByText('Fresh Movie')).toBeInTheDocument();
+    expect(screen.getByText(/The Discoveries selection changes every week/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Discoveries' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('region', { name: "This week's discoveries" })).toBeInTheDocument();
+    expect(localStorage.getItem(SUGGESTIONS_MODE_STORAGE_KEY)).toBe('discoveries');
+  });
+
+  it('opens in the remembered mode after a reload', async () => {
+    localStorage.setItem(SUGGESTIONS_MODE_STORAGE_KEY, 'discoveries');
+    mockResponses(suggestionsPage([]), suggestionsPage([entryWithId(2, 'Classic Movie')]));
+    renderTab();
+
+    await screen.findByText('Classic Movie');
+    expect(screen.getByRole('button', { name: 'Discoveries' })).toHaveAttribute('aria-pressed', 'true');
+    expect(listRequests().every(o => o?.mode === 'discoveries')).toBe(true);
+  });
+
+  it('always asks for the zone with the type alone, whatever the mode', async () => {
+    localStorage.setItem(SUGGESTIONS_MODE_STORAGE_KEY, 'discoveries');
+    mockResponses(suggestionsPage([entryWithId(1, 'Fresh Movie')]), suggestionsPage([entryWithId(2, 'Classic Movie')]));
+    renderTab();
+
+    await screen.findByText('Fresh Movie');
+    expect(zoneRequests()).toEqual([{ type: 'all', recent: true, limit: 12 }]);
+  });
+});
+
+describe('SuggestionsTab genre and decade filters', () => {
+  it('offers the genres and decades of the API, each with its count', async () => {
+    mockFacetedResponses();
+    renderTab();
+
+    const genre = await screen.findByRole('combobox', { name: 'Genre' });
+    const decade = screen.getByRole('combobox', { name: 'Decade' });
+    expect(within(genre).getAllByRole('option').map(o => o.textContent)).toEqual(['All genres', 'Drama (40)', 'Thriller (12)']);
+    expect(within(decade).getAllByRole('option').map(o => o.textContent)).toEqual(['All decades', '2000s (8)', '1990s (5)']);
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
+  });
+
+  it('offers no filter when the API lists no value', async () => {
+    mockResponses(suggestionsPage([]), suggestionsPage([entryWithId(2, 'Classic Movie')]));
+    renderTab();
+
+    await screen.findByText('Classic Movie');
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+  });
+
+  it('filters by genre on page 1 and still offers every genre', async () => {
+    mockFacetedResponses({ filtered: suggestionsPage([entryWithId(7, 'A Thriller')]) });
+    renderTab();
+    const genre = await screen.findByRole('combobox', { name: 'Genre' });
+    vi.mocked(api.getSuggestions).mockClear();
+
+    fireEvent.change(genre, { target: { value: 'Thriller' } });
+
+    await screen.findByText('A Thriller');
+    expect(listRequests()).toEqual([{ type: 'all', recent: false, limit: 20, offset: 0, mode: 'best', genre: 'Thriller' }]);
+    expect(zoneRequests()).toEqual([]);
+    expect(within(screen.getByRole('combobox', { name: 'Genre' })).getAllByRole('option')).toHaveLength(3);
+    expect(screen.getByRole('combobox', { name: 'Genre' })).toHaveValue('Thriller');
+  });
+
+  it('combines a genre and a decade', async () => {
+    mockFacetedResponses({ filtered: suggestionsPage([entryWithId(7, 'A Thriller')]) });
+    renderTab();
+    const genre = await screen.findByRole('combobox', { name: 'Genre' });
+
+    fireEvent.change(genre, { target: { value: 'Thriller' } });
+    await screen.findByText('A Thriller');
+    vi.mocked(api.getSuggestions).mockClear();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Decade' }), { target: { value: '1990' } });
+
+    await waitFor(() => expect(listRequests()).toHaveLength(1));
+    expect(listRequests()[0]).toEqual({ type: 'all', recent: false, limit: 20, offset: 0, mode: 'best', genre: 'Thriller', decade: 1990 });
+  });
+
+  it('clears both filters when the media type changes', async () => {
+    mockFacetedResponses({ filtered: suggestionsPage([entryWithId(7, 'A Thriller')]) });
+    renderTab();
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Genre' }), { target: { value: 'Thriller' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Decade' }), { target: { value: '1990' } });
+    await screen.findByText('A Thriller');
+    vi.mocked(api.getSuggestions).mockClear();
+
+    fireEvent.click(screen.getByRole('button', { name: 'TV shows' }));
+
+    await waitFor(() => expect(listRequests()).toHaveLength(1));
+    expect(listRequests()[0]).toEqual({ type: 'tv', recent: false, limit: 20, offset: 0, mode: 'best' });
+    expect(screen.getByRole('combobox', { name: 'Genre' })).toHaveValue('');
+    expect(screen.getByRole('combobox', { name: 'Decade' })).toHaveValue('');
+  });
+
+  it('clears the filters with a control that only shows while one is active', async () => {
+    mockFacetedResponses({ filtered: suggestionsPage([entryWithId(7, 'A Thriller')]) });
+    renderTab();
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Genre' }), { target: { value: 'Thriller' } });
+    await screen.findByText('A Thriller');
+    vi.mocked(api.getSuggestions).mockClear();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear filters' }));
+
+    await screen.findByText('Classic Movie');
+    expect(listRequests()).toEqual([{ type: 'all', recent: false, limit: 20, offset: 0, mode: 'best' }]);
+    expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
+  });
+
+  it('shows a dedicated empty state that names the filters and offers to clear them', async () => {
+    mockFacetedResponses({ filtered: suggestionsPage([]) });
+    renderTab();
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Genre' }), { target: { value: 'Thriller' } });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Decade' }), { target: { value: '1990' } });
+
+    expect(await screen.findByText('No suggestion matches these filters')).toBeInTheDocument();
+    expect(screen.getByText(/No title matches the genre Thriller and the 1990s/)).toBeInTheDocument();
+    // Distinct from the "no suggestion for this type" state.
+    expect(screen.queryByText('No suggestion for this type')).not.toBeInTheDocument();
+    vi.mocked(api.getSuggestions).mockClear();
+
+    const clearButtons = screen.getAllByRole('button', { name: 'Clear filters' });
+    fireEvent.click(clearButtons[clearButtons.length - 1]);
+
+    await screen.findByText('Classic Movie');
+    expect(screen.queryByText('No suggestion matches these filters')).not.toBeInTheDocument();
+  });
+
+  it('does not change the zone when a filter is selected', async () => {
+    vi.mocked(api.getSuggestions).mockImplementation(async options => {
+      if (options?.recent) return suggestionsPage([entryWithId(1, 'Fresh Movie')]);
+      return { ...suggestionsPage([entryWithId(2, 'Classic Movie')]), facets };
+    });
+    renderTab();
+    fireEvent.change(await screen.findByRole('combobox', { name: 'Genre' }), { target: { value: 'Drama' } });
+    await waitFor(() => expect(listRequests().some(o => o?.genre === 'Drama')).toBe(true));
+
+    expect(screen.getByText('Fresh Movie')).toBeInTheDocument();
+    expect(zoneRequests().every(o => o?.genre === undefined && o?.decade === undefined && o?.mode === undefined)).toBe(true);
+  });
+});
+
+function dismissedEntry(id: number, extra: Partial<DismissedSuggestion> = {}): DismissedSuggestion {
+  return { media_type: 'movie', tmdb_id: id, dismissed_at: '2026-12-01T10:00:00Z', title: `Gone ${id}`, year: 1999, ...extra };
+}
+
+function dismissedPage(items: DismissedSuggestion[], total = items.length) {
+  return { data: items, total, limit: 20, offset: 0, total_pages: Math.ceil(total / 20) };
+}
+
+describe('SuggestionsTab dismissing a title', () => {
+  it('dismisses from a card without opening the details, then shows the refilled list', async () => {
+    mockResponses(suggestionsPage([]), suggestionsPage([entryWithId(2, 'Classic Movie'), entryWithId(3, 'Other Movie')]));
+    renderTab();
+    await screen.findByText('Classic Movie');
+    vi.mocked(api.getSuggestions).mockClear();
+    mockResponses(suggestionsPage([]), suggestionsPage([entryWithId(3, 'Other Movie'), entryWithId(4, 'Refill Movie')]));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Not interested: Classic Movie' }));
+
+    await screen.findByText('Refill Movie');
+    expect(api.dismissSuggestion).toHaveBeenCalledWith('movie', 2);
+    expect(screen.queryByText('Classic Movie')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(api.getItemRatings).not.toHaveBeenCalled();
+  });
+
+  it('removes a dismissed title from the zone too', async () => {
+    const both = entryWithId(1, 'Both Places');
+    mockResponses(suggestionsPage([both]), suggestionsPage([both, entryWithId(2, 'Classic Movie')]));
+    renderTab();
+    await waitFor(() => expect(screen.getAllByText('Both Places')).toHaveLength(2));
+    mockResponses(suggestionsPage([]), suggestionsPage([entryWithId(2, 'Classic Movie')]));
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Not interested: Both Places' })[0]);
+
+    await waitFor(() => expect(screen.queryByText('Both Places')).not.toBeInTheDocument());
+  });
+
+  it('dismisses from the details sidepanel, which closes', async () => {
+    mockResponses(suggestionsPage([]), suggestionsPage([entryWithId(2, 'Classic Movie'), entryWithId(3, 'Other Movie')]));
+    renderTab();
+    fireEvent.click(await screen.findByRole('button', { name: /^Classic Movie/ }));
+    const dialog = await screen.findByRole('dialog');
+    mockResponses(suggestionsPage([]), suggestionsPage([entryWithId(3, 'Other Movie')]));
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Not interested' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(api.dismissSuggestion).toHaveBeenCalledWith('movie', 2);
+    await waitFor(() => expect(screen.queryByText('Classic Movie')).not.toBeInTheDocument());
+    expect(screen.getByText('Other Movie')).toBeInTheDocument();
+  });
+
+  it('keeps the title and tells the user when the dismissal fails', async () => {
+    mockResponses(suggestionsPage([]), suggestionsPage([entryWithId(2, 'Classic Movie')]));
+    vi.mocked(api.dismissSuggestion).mockRejectedValue(new Error('boom'));
+    renderTab();
+    await screen.findByText('Classic Movie');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Not interested: Classic Movie' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not dismiss this title');
+    expect(screen.getByText('Classic Movie')).toBeInTheDocument();
+    // The failure is not a loading failure: the list is still usable.
+    expect(screen.queryByText('Could not load suggestions')).not.toBeInTheDocument();
+  });
+});
+
+describe('SuggestionsTab dismissed titles view', () => {
+  it('shows the number of dismissed titles on the control', async () => {
+    mockResponses(suggestionsPage([]), suggestionsPage([entryWithId(2, 'Classic Movie')]));
+    vi.mocked(api.getDismissedSuggestions).mockResolvedValue(dismissedPage([], 7));
+    renderTab();
+
+    expect(await screen.findByRole('button', { name: 'Dismissed titles (7)' })).toBeInTheDocument();
+  });
+
+  it('stays reachable when the suggestions list is empty', async () => {
+    mockResponses(suggestionsPage([]), suggestionsPage([]));
+    vi.mocked(api.getDismissedSuggestions).mockResolvedValue(dismissedPage([dismissedEntry(1)], 3));
+    renderTab();
+
+    expect(await screen.findByText('No suggestion for this type')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Dismissed titles (3)' })).toBeInTheDocument();
+  });
+
+  it('lists the dismissed titles with their type, year and date, and goes back', async () => {
+    mockResponses(suggestionsPage([]), suggestionsPage([entryWithId(2, 'Classic Movie')]));
+    vi.mocked(api.getDismissedSuggestions).mockResolvedValue(
+      dismissedPage([dismissedEntry(1), dismissedEntry(9, { media_type: 'tv', title: 'Gone Show', year: 2012 })])
+    );
+    renderTab();
+    fireEvent.click(await screen.findByRole('button', { name: /^Dismissed titles/ }));
+
+    const view = await screen.findByRole('region', { name: 'Dismissed titles' });
+    expect(within(view).getByText('Gone 1')).toBeInTheDocument();
+    expect(within(view).getByText('(1999)')).toBeInTheDocument();
+    expect(within(view).getByText('Movie')).toBeInTheDocument();
+    expect(within(view).getByText('TV show')).toBeInTheDocument();
+    expect(within(view).getAllByText(/Dismissed on \d{2}\/\d{2}\/2026/)).toHaveLength(2);
+    // The ranked list is replaced by the view.
+    expect(screen.queryByText('Classic Movie')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back to suggestions' }));
+
+    expect(await screen.findByText('Classic Movie')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Dismissed titles' })).not.toBeInTheDocument();
+  });
+
+  it('restores a title: it leaves the view and the suggestions are reloaded', async () => {
+    mockResponses(suggestionsPage([]), suggestionsPage([entryWithId(2, 'Classic Movie')]));
+    vi.mocked(api.getDismissedSuggestions).mockResolvedValue(dismissedPage([dismissedEntry(1), dismissedEntry(2)]));
+    renderTab();
+    fireEvent.click(await screen.findByRole('button', { name: /^Dismissed titles/ }));
+    const view = await screen.findByRole('region', { name: 'Dismissed titles' });
+    vi.mocked(api.getSuggestions).mockClear();
+    vi.mocked(api.getDismissedSuggestions).mockResolvedValue(dismissedPage([dismissedEntry(2)]));
+
+    fireEvent.click(within(view).getByRole('button', { name: 'Restore Gone 1' }));
+
+    await waitFor(() => expect(within(view).queryByText('Gone 1')).not.toBeInTheDocument());
+    expect(api.restoreSuggestion).toHaveBeenCalledWith('movie', 1);
+    expect(within(view).getByText('Gone 2')).toBeInTheDocument();
+    await waitFor(() => expect(vi.mocked(api.getSuggestions)).toHaveBeenCalled());
+    // The count on the control follows.
+    await screen.findByRole('button', { name: 'Back to suggestions' });
+  });
+
+  it('lists a title that is no longer stored by its id, and still offers to restore it', async () => {
+    mockResponses(suggestionsPage([]), suggestionsPage([]));
+    vi.mocked(api.getDismissedSuggestions).mockResolvedValue(
+      dismissedPage([{ media_type: 'tv', tmdb_id: 777, dismissed_at: '2026-12-01T10:00:00Z' }])
+    );
+    renderTab();
+    fireEvent.click(await screen.findByRole('button', { name: /^Dismissed titles/ }));
+
+    const view = await screen.findByRole('region', { name: 'Dismissed titles' });
+    expect(within(view).getByText('Title no longer stored (TMDB id 777)')).toBeInTheDocument();
+    fireEvent.click(within(view).getByRole('button', { name: /^Restore/ }));
+
+    await waitFor(() => expect(api.restoreSuggestion).toHaveBeenCalledWith('tv', 777));
+  });
+
+  it('says so when nothing is dismissed', async () => {
+    mockResponses(suggestionsPage([]), suggestionsPage([entryWithId(2, 'Classic Movie')]));
+    renderTab();
+    fireEvent.click(await screen.findByRole('button', { name: 'Dismissed titles (0)' }));
+
+    expect(await screen.findByText('You have not dismissed any title.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Restore/ })).not.toBeInTheDocument();
+  });
+
+  it('shows the same view in French', async () => {
+    await i18n.changeLanguage('fr');
+    try {
+      mockResponses(suggestionsPage([]), suggestionsPage([entryWithId(2, 'Classic Movie')]));
+      vi.mocked(api.getDismissedSuggestions).mockResolvedValue(dismissedPage([dismissedEntry(1)]));
+      renderTab();
+      fireEvent.click(await screen.findByRole('button', { name: 'Titres écartés (1)' }));
+
+      expect(await screen.findByRole('button', { name: 'Restaurer Gone 1' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Retour aux suggestions' })).toBeInTheDocument();
+    } finally {
+      await i18n.changeLanguage('en');
+    }
   });
 });

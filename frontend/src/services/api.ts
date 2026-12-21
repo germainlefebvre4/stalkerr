@@ -39,7 +39,10 @@ import {
   KeepDuplicateResponse,
   ItemRatings,
   SuggestionType,
-  SuggestionsPage
+  SuggestionMode,
+  SuggestionsPage,
+  DismissedSuggestion,
+  DismissedSuggestionsPage
 } from '../types';
 
 export class ApiError extends Error {
@@ -426,19 +429,68 @@ export const api = {
   },
 
   async getSuggestions(
-    options: { type?: SuggestionType; recent?: boolean; limit?: number; offset?: number } = {},
+    options: {
+      type?: SuggestionType;
+      recent?: boolean;
+      limit?: number;
+      offset?: number;
+      mode?: SuggestionMode;
+      genre?: string;
+      /** A year that is a multiple of 10, such as 1980. */
+      decade?: number;
+    } = {},
     signal?: AbortSignal
   ): Promise<SuggestionsPage> {
-    const { type = 'all', recent = false, limit = 20, offset = 0 } = options;
+    const { type = 'all', recent = false, limit = 20, offset = 0, mode, genre, decade } = options;
     const params = new URLSearchParams({
       type,
       recent: String(recent),
       limit: String(limit),
       offset: String(offset),
     });
+    // Only what is set is sent, so a request without them is the one the server always answered.
+    if (mode) params.set('mode', mode);
+    if (genre) params.set('genre', genre);
+    if (decade) params.set('decade', String(decade));
     const res = await apiFetch(`/api/v1/suggestions?${params.toString()}`, { signal });
     if (!res.ok) return throwApiError(res);
     return res.json();
+  },
+
+  /** Marks a title "not interested": it is removed from every suggestions response until restored. */
+  async dismissSuggestion(
+    mediaType: 'movie' | 'tv',
+    tmdbId: number,
+    signal?: AbortSignal
+  ): Promise<Pick<DismissedSuggestion, 'media_type' | 'tmdb_id' | 'dismissed_at'>> {
+    const res = await apiFetch('/api/v1/suggestions/dismissals', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ media_type: mediaType, tmdb_id: tmdbId }),
+      signal,
+    });
+    if (!res.ok) return throwApiError(res);
+    return res.json();
+  },
+
+  async getDismissedSuggestions(
+    options: { limit?: number; offset?: number } = {},
+    signal?: AbortSignal
+  ): Promise<DismissedSuggestionsPage> {
+    const { limit = 20, offset = 0 } = options;
+    const params = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+    const res = await apiFetch(`/api/v1/suggestions/dismissals?${params.toString()}`, { signal });
+    if (!res.ok) return throwApiError(res);
+    return res.json();
+  },
+
+  /** Removes a dismissal. Idempotent: restoring a title that is not dismissed succeeds too. */
+  async restoreSuggestion(mediaType: 'movie' | 'tv', tmdbId: number, signal?: AbortSignal): Promise<void> {
+    const res = await apiFetch(
+      `/api/v1/suggestions/dismissals/${encodeURIComponent(mediaType)}/${encodeURIComponent(String(tmdbId))}`,
+      { method: 'DELETE', signal }
+    );
+    if (!res.ok) return throwApiError(res);
   },
 
   async getSystemStatus(): Promise<SystemStatusResponse> {

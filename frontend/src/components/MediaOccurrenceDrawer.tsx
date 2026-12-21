@@ -18,6 +18,11 @@ import { ExternalLinks } from './ExternalLinks';
 interface MediaOccurrenceDrawerBodyProps {
   item: PlaylistItem;
   onOpenOverride?: (item: PlaylistItem) => void;
+  /**
+   * Offers a "Not interested" action. Only the Suggestions tab passes it: the
+   * item is then open from a suggestion, and dismissing it is meaningful.
+   */
+  onDismiss?: (item: PlaylistItem) => void;
 }
 
 /**
@@ -25,8 +30,9 @@ interface MediaOccurrenceDrawerBodyProps {
  * Exported separately so it can be embedded without its own `Dialog.Root` (see mobile usage
  * in `RadarrSonarrTab`, where a second dialog/overlay must never be mounted).
  */
-export function MediaOccurrenceDrawerBody({ item, onOpenOverride }: MediaOccurrenceDrawerBodyProps) {
+export function MediaOccurrenceDrawerBody({ item, onOpenOverride, onDismiss }: MediaOccurrenceDrawerBodyProps) {
   const { t, i18n } = useTranslation('playlist');
+  const { t: tSuggestions } = useTranslation('suggestions');
   const rawLineTitleId = React.useId();
   const rawUrlTitleId = React.useId();
   const [copiedText, setCopiedText] = React.useState<'content' | 'url' | null>(null);
@@ -91,6 +97,11 @@ export function MediaOccurrenceDrawerBody({ item, onOpenOverride }: MediaOccurre
           >
             {forceDownloadStatus === 'loading' ? t('drawer.forceDownload.loading') : t('drawer.forceDownload.action')}
           </button>
+          {onDismiss && (
+            <button type="button" className="btn-secondary" onClick={() => onDismiss(item)}>
+              {tSuggestions('drawer.dismiss')}
+            </button>
+          )}
         </div>
         {!isForceDownloadEligible && (
           <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontStyle: 'italic' }}>
@@ -326,6 +337,8 @@ interface MediaOccurrenceDrawerProps {
   withOverlay?: boolean;
   modal?: boolean;
   onOpenOverride?: (item: PlaylistItem) => void;
+  /** Adds a "Not interested" action to the details; see MediaOccurrenceDrawerBody. */
+  onDismiss?: (item: PlaylistItem) => void;
 }
 
 export function MediaOccurrenceDrawer({
@@ -335,6 +348,7 @@ export function MediaOccurrenceDrawer({
   withOverlay = true,
   modal = true,
   onOpenOverride,
+  onDismiss,
 }: MediaOccurrenceDrawerProps) {
   const { t } = useTranslation('playlist');
 
@@ -356,7 +370,7 @@ export function MediaOccurrenceDrawer({
             {t('drawer.description')}
           </Dialog.Description>
 
-          {item && <MediaOccurrenceDrawerBody key={item.id} item={item} onOpenOverride={onOpenOverride} />}
+          {item && <MediaOccurrenceDrawerBody key={item.id} item={item} onOpenOverride={onOpenOverride} onDismiss={onDismiss} />}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
