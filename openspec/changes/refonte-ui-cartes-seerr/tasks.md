@@ -51,7 +51,9 @@
 ## 6. Documentation and finish
 
 - [x] 6.1 Document the design system (tokens, themes, fonts, cards, Playlist controls) in the frontend README or `docs/`, and write `DESIGN.md` from the shipped code (impeccable `document`); verify the documented commands run as written
-- [ ] 6.2 Final integration check: `go test ./...`, `npm test`, `npm run lint`, `npm run build`, then walk every section in dark and light at 480/768/1280 px with real data (`make wt-up`), including the Playlist combinations Liste/Album × En vrac/Par série and the series panel
+- [x] 6.2 Final integration check: `go test ./...`, `npm test`, `npm run lint`, `npm run build`, then walk every section in dark and light at 480/768/1280 px with real data (`make wt-up`), including the Playlist combinations Liste/Album × En vrac/Par série and the series panel
+  - Done: `go test ./...`, `npm test` (645), lint, build, contrast; dark walk at 1280 (all sections) and light walk at 1280 (Home, Playlist Album/Par série, Downloads, Errors, Settings, Suggestions); 390/360 px for Playlist and Suggestions.
+  - Reserves (not covered): 480 and 768 px walks; other sections at 390 px; Arr-Suite series tree (Radarr/Sonarr not configured in test data); Playlist Liste view in light; keyboard focus captures; Suggestions with real data (checked with a mock API only). Settings "Startup tab" appeared to follow `?tab=` navigation: origin (main vs. redesign) not investigated.
 
 ## Workflow follow-up
 

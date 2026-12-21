@@ -56,20 +56,36 @@ Clicking the settings entry point SHALL navigate to a dedicated Configuration pa
 - **WHEN** the user is on a mobile-width viewport and chooses "Système" from the tab dropdown
 - **THEN** the frontend SHALL activate the "Système" tab and update the page's URL to identify it, exactly as selecting the "Système" desktop tab would
 
-### Requirement: Theme Toggle
-The Configuration page's "Apparence" section SHALL provide a light/dark theme toggle. Selecting a theme SHALL immediately re-render the app using that theme's tokens and SHALL persist the choice across sessions. Absent a stored preference, the app SHALL use the light theme.
+### Requirement: Theme Selector
+The "Apparence" section SHALL provide a theme selector with "Sombre", "Clair" and "Système". The choice SHALL apply immediately, persist across sessions and be applied before the first paint. "Système" SHALL follow the operating system's color scheme live. Absent a stored preference, the dark theme SHALL be used.
 
-#### Scenario: Switching to dark theme re-renders immediately
-- **WHEN** the user selects the dark option in the Apparence section
-- **THEN** the frontend SHALL immediately apply the dark theme's tokens across the app and persist the choice
+#### Scenario: Selecting Clair re-renders immediately
+- **WHEN** the user selects "Clair" in the Apparence section
+- **THEN** the frontend SHALL immediately apply the light theme's tokens and persist the choice
 
-#### Scenario: Stored theme preference is restored on next visit
-- **WHEN** a user who previously selected the dark theme reopens the dashboard in a new browser session
-- **THEN** the frontend SHALL render in the dark theme without requiring the user to switch again
+#### Scenario: Selecting Sombre re-renders immediately
+- **WHEN** the user selects "Sombre" while the light theme is active
+- **THEN** the frontend SHALL immediately apply the dark theme's tokens and persist the choice
 
-#### Scenario: No stored preference defaults to light
+#### Scenario: Stored preference is restored on next visit
+- **WHEN** a user who previously selected "Clair" reopens the dashboard in a new browser session
+- **THEN** the frontend SHALL render in the light theme without requiring the user to switch again
+
+#### Scenario: No stored preference defaults to dark
 - **WHEN** a user opens the dashboard for the first time, with no theme preference stored
-- **THEN** the frontend SHALL render in the light theme
+- **THEN** the frontend SHALL render in the dark theme
+
+#### Scenario: Système follows the operating system
+- **WHEN** the user selects "Système" while the operating system is set to light, and the operating system later switches to dark
+- **THEN** the frontend SHALL render light first, then switch to dark without a reload
+
+#### Scenario: No flash on load
+- **WHEN** a user whose stored theme is "Clair" reloads the dashboard
+- **THEN** the first painted frame SHALL already use the light theme
+
+#### Scenario: Previously stored preferences are kept
+- **WHEN** a user who stored "light" or "dark" before the upgrade opens the dashboard
+- **THEN** the frontend SHALL apply that same theme
 
 ### Requirement: Reduce Motion Toggle
 The Configuration page's "Apparence" section SHALL provide a "reduce animations" toggle. When enabled, the frontend SHALL disable the toast notification's entrance animation and the card hover lift/transition effect, and SHALL persist the choice across sessions.
@@ -97,16 +113,20 @@ The Configuration page's "Préférences" section SHALL display and let the user 
 - **WHEN** the app is reloaded with no `tab` URL parameter, after the user set "Downloads" as the default startup tab
 - **THEN** the frontend SHALL open directly to the Downloads tab
 
-### Requirement: Default Playlist Page Size and View Preferences
-The Configuration page's "Préférences" section SHALL let the user set the default Playlist page size (10, 50, or 100 entries) and the default Playlist view (list or grouped), using the same persisted preferences the Playlist tab's own controls already read and write. Changing either value from "Préférences" SHALL immediately apply if the Playlist tab is currently mounted, and SHALL otherwise be used the next time the Playlist tab is opened.
+### Requirement: Default Playlist Preferences
+The "Préférences" section SHALL let the user set the default Playlist page size (10, 50 or 100), the default Affichage (Liste or Album) and the default Titres (En vrac or Par série), using the persisted preferences the Playlist tab already reads and writes. A change SHALL apply at once if the Playlist tab is mounted, and otherwise on its next opening.
 
 #### Scenario: Changing page size applies live when Playlist is open
-- **WHEN** the Playlist tab is currently active and the user changes the default page size to `50` in Préférences
-- **THEN** the Playlist tab's currently displayed page size SHALL update to `50`
+- **WHEN** the Playlist tab is active and the user changes the default page size to `50`
+- **THEN** the Playlist tab's displayed page size SHALL update to `50`
 
-#### Scenario: Changing default view applies without visiting Playlist
-- **WHEN** the Playlist tab is not currently mounted and the user sets the default view to "Grouped" in Préférences
-- **THEN** the frontend SHALL persist "grouped" as the default view, and the Playlist tab SHALL open in the grouped view the next time it is activated
+#### Scenario: Changing default Titres without visiting Playlist
+- **WHEN** the Playlist tab is not mounted and the user sets the default Titres to "Par série"
+- **THEN** the frontend SHALL persist "grouped" as the default Titres, and the Playlist tab SHALL open grouped by series the next time it is activated
+
+#### Scenario: Changing default Affichage
+- **WHEN** the user sets the default Affichage to "Album"
+- **THEN** the frontend SHALL persist it, and the Playlist tab SHALL open as an album the next time it is activated
 
 ### Requirement: About Section
 The Configuration page's "Système" tab SHALL display the application's name and a link to its source repository, alongside that tab's health, disk, and build-version information.

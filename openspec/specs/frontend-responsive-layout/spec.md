@@ -7,7 +7,7 @@ Defines how the dashboard's navigation, tables, cards, and sidepanel adapt below
 
 ### Requirement: Mobile Breakpoint
 
-The frontend SHALL treat any viewport with a width strictly below `768px` as "mobile" and apply the mobile layout rules defined by this capability. Viewports at or above `768px` SHALL continue to use the existing desktop layout unchanged.
+The frontend SHALL treat any viewport with a width strictly below `768px` as "mobile" and apply the mobile layout rules defined by this capability. Viewports at or above `768px` SHALL use the desktop layout, whose navigation is the left rail defined by this capability.
 
 #### Scenario: Viewport narrower than the breakpoint uses the mobile layout
 - **WHEN** the browser viewport width is `480px`
@@ -15,15 +15,15 @@ The frontend SHALL treat any viewport with a width strictly below `768px` as "mo
 
 #### Scenario: Viewport at or above the breakpoint uses the desktop layout
 - **WHEN** the browser viewport width is `1024px`
-- **THEN** the frontend SHALL render the existing segmented tab pills and the full `<table>` layout for Playlist and Logs, unchanged from current desktop behavior.
+- **THEN** the frontend SHALL render the left navigation rail and the full `<table>` layout for Playlist and Logs, and SHALL NOT render the mobile bottom tab bar.
 
 ### Requirement: Mobile Bottom Tab Navigation
 
-Below the mobile breakpoint, the frontend SHALL render the mobile-eligible section tabs — Home, Playlist, Logs, Downloads, and any other tab not explicitly marked desktop-only (currently "Erreurs" is desktop-only, per capability `downloads-errors-view`) — as a fixed bottom tab bar spanning the full viewport width, with every mobile-eligible tab visible without horizontal scrolling. "Home" SHALL be the first (leftmost) entry. Selecting a tab SHALL switch the active section exactly as the desktop segmented tabs do today, including persisting the active tab in `localStorage`. "Filtres" is no longer a tab on any viewport (its configuration now lives in the Settings drawer, per capability `frontend-filters-management`), so it requires no entry in this bar and no mobile-narrowing fallback.
+Below the mobile breakpoint, the frontend SHALL render the mobile-eligible section tabs — Home, Playlist, Suggestions, Logs (labelled "Processing"), Downloads, Arr-Suite, and any other tab not explicitly marked desktop-only (currently "Erreurs" is desktop-only, per capability `downloads-errors-view`) — as a fixed bottom tab bar spanning the full viewport width, with every mobile-eligible tab visible without horizontal scrolling. "Home" SHALL be the first (leftmost) entry. Selecting a tab SHALL switch the active section exactly as the desktop segmented tabs do today, including persisting the active tab in `localStorage`. "Filtres" is no longer a tab on any viewport (its configuration now lives in the Settings drawer, per capability `frontend-filters-management`), so it requires no entry in this bar and no mobile-narrowing fallback.
 
-#### Scenario: All four tabs are reachable without horizontal scrolling
+#### Scenario: All mobile-eligible tabs are reachable without horizontal scrolling
 - **WHEN** the viewport is narrower than the mobile breakpoint
-- **THEN** the frontend SHALL display all mobile-eligible tab entries (Home, Playlist, Logs, Downloads), with "Home" first, simultaneously in the bottom tab bar, each individually tappable, with no horizontal overflow or scroll required to reach any of them
+- **THEN** the frontend SHALL display all mobile-eligible tab entries (Home, Playlist, Suggestions, Processing, Downloads, Arr-Suite), with "Home" first, simultaneously in the bottom tab bar, each individually tappable and each label fully readable (not truncated) down to `360px` width, with no horizontal overflow or scroll required to reach any of them
 
 #### Scenario: Filtres is absent from the mobile bottom tab bar
 - **WHEN** the viewport is narrower than the mobile breakpoint
@@ -129,17 +129,6 @@ Below the mobile breakpoint, the Playlist pagination bar SHALL render the first/
 - **WHEN** the viewport is narrower than the mobile breakpoint and the user taps the next-page (`>`) control while not on the last page
 - **THEN** the frontend SHALL navigate to the next page, fetch/display its items, and update the `Page X / Y` indicator to reflect the new current page.
 
-### Requirement: Compact Playlist Selector Row on Mobile
-Below the mobile breakpoint, the Playlist page's merged selector row (the "All"/"Movies"/"TV Shows" content-type filter buttons together with the Items/Grouped view toggle switch) SHALL reduce the filter buttons' padding and inter-button spacing so the row fits within the viewport width without wrapping to a second line, at viewport widths of `360px` and above, while the toggle switch remains right-aligned within the row.
-
-#### Scenario: Selector row fits on one line on a narrow viewport
-- **WHEN** the viewport width is `360px` and the Playlist view is active
-- **THEN** the frontend SHALL render the content-type filter buttons and the view toggle switch on a single row, with no wrapping, and the toggle switch positioned at the right edge of the row.
-
-#### Scenario: Desktop row spacing is unchanged
-- **WHEN** the viewport is at or above the mobile breakpoint
-- **THEN** the frontend SHALL continue to render the content-type filter buttons with their existing (non-reduced) padding and gap.
-
 ### Requirement: Full-Bleed Tab Content on Mobile
 
 Below the mobile breakpoint, the active tab's content area SHALL render without card styling: no background fill distinct from the page background, no border, no border-radius, no box-shadow, and no side padding of its own. Its left and right edges SHALL align with the header and KPI block's edges (both share `.app-container`'s side padding) — the tab content SHALL NOT add an extra layer of side inset beyond that padding, and SHALL NOT bleed past it to the viewport edge either. A single 1px top border SHALL mark the seam between the KPI block (in either its collapsed toggle-row or expanded grid state) and the tab content area below it, using a border tone that is visibly distinct from the page background. This requirement applies uniformly to the three remaining tabs (Playlist, Logs, Downloads); it does not apply to the Settings drawer, which is a separate overlay surface rather than a `Tabs.Content` panel. It does not affect the header, the KPI cards, or any item-level card (`mobile-list-card`, `download-card`, `filter-card`), which keep their existing card styling and side gutter unchanged. The "no box-shadow" guarantee SHALL hold at all times, including while the tab content area is in a browser-applied `:hover` state left stuck by a touch tap — no hover-triggered styling SHALL reintroduce a box-shadow or a lift effect on a touch device.
@@ -163,3 +152,33 @@ Below the mobile breakpoint, the active tab's content area SHALL render without 
 #### Scenario: A tap-triggered hover state does not reintroduce a box-shadow on mobile
 - **WHEN** the viewport is narrower than the mobile breakpoint and the user taps the tab content area, leaving it in a browser-applied `:hover` state
 - **THEN** the frontend SHALL NOT display a box-shadow or a hover-lift transform on that tab content area, and this state SHALL remain visually identical to the non-hovered state until the viewport is at or above the mobile breakpoint
+
+### Requirement: Playlist Controls Fit On Mobile
+Below the mobile breakpoint, the Playlist controls (search, content-type filter, state filter, sort, "Affichage" and "Titres") SHALL be arranged on as few rows as fit, each fully visible and operable from `360px` width, with no horizontal scrolling.
+
+#### Scenario: Controls fit on a narrow viewport
+- **WHEN** the viewport width is `360px` and the Playlist view is active
+- **THEN** every control SHALL be fully visible, none truncated to an unreadable width, with no horizontal scroll
+
+#### Scenario: Desktop arrangement is unchanged by the mobile one
+- **WHEN** the viewport is at or above the mobile breakpoint
+- **THEN** the controls SHALL be rendered on their desktop rows, without the mobile row-filling arrangement
+
+### Requirement: Desktop Sidebar Navigation
+At or above the mobile breakpoint, the frontend SHALL render section navigation as a fixed left rail listing the same sections as the mobile bar plus the desktop-only ones (such as Erreurs), each with a vector icon and a label, the active section visibly highlighted, and a count badge on Erreurs when errors exist. Mobile eligibility of sections SHALL NOT change.
+
+#### Scenario: Rail lists the sections
+- **WHEN** the viewport is `1280px` wide
+- **THEN** the rail SHALL list every section, including Erreurs, and the active one SHALL be highlighted
+
+#### Scenario: Error count badge
+- **WHEN** two downloads are in error
+- **THEN** the Erreurs entry SHALL display "2"
+
+#### Scenario: Desktop-only sections stay desktop-only
+- **WHEN** the viewport is `480px` wide
+- **THEN** the bottom tab bar SHALL NOT contain an Erreurs entry, as before
+
+#### Scenario: Selecting a rail entry persists the choice
+- **WHEN** the user selects "Downloads" in the rail
+- **THEN** the frontend SHALL activate that section and persist it under the same key used by the mobile bar

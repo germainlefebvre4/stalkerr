@@ -2,24 +2,9 @@
 
 ## Purpose
 
-Defines the grouped, movie/TV-show-level alternative to the Playlist Items view: a sub-tab that collapses episode-level rows into one row per movie or per show, so users can see what was fetched recently without paging through every episode.
+Defines the grouped, movie/TV-show-level data behind the Playlist's "Par série" (Titres) mode: a listing endpoint that collapses episode-level items into one entry per movie or per show, with season range, item and state counts and latest run, so users can see what was fetched recently without paging through every episode.
 
 ## Requirements
-
-### Requirement: Grouped Media Sub-Tab
-The Playlist page SHALL offer a way to switch between the "Items" view and the "Films & Séries" (grouped) view via a single icon-only toggle switch, positioned on the same row as the existing content-type filter buttons (All/Movies/TVShows) and right-aligned within that row, independent of those filter buttons, which continue to apply within either view.
-
-#### Scenario: Switching to the grouped view
-- **WHEN** the user activates the toggle switch to its "grouped" position
-- **THEN** the system SHALL replace the per-item table with the grouped movie/TV-show table, keeping the currently active content-type, state, TMDB-enrichment, and search filters applied.
-
-#### Scenario: Switching back to the items view
-- **WHEN** the user activates the toggle switch to its "items" position while the grouped view is active
-- **THEN** the system SHALL restore the existing per-item table with the same filters still applied.
-
-#### Scenario: Toggle switch shares a row with the content-type filters
-- **WHEN** the Playlist page is displayed at any viewport width
-- **THEN** the toggle switch SHALL render on the same row as the "All"/"Movies"/"TV Shows" content-type filter buttons, right-aligned within that row.
 
 ### Requirement: Server-Side Grouped Listing Endpoint
 The system SHALL expose `GET /api/v1/items/grouped`, which returns one entry per distinct movie (grouped by TMDB movie identity) and one entry per distinct TV show (grouped by TMDB show identity, independent of season/episode), paginated via `limit`/`offset` query parameters with the same semantics as `GET /api/v1/items`. The reported pagination total SHALL count distinct groups, not underlying items.
@@ -65,6 +50,29 @@ Each movie, TV-show, or unmatched pseudo-group entry returned by `GET /api/v1/it
 #### Scenario: A group predating run attribution reports no run
 - **WHEN** a group's most recent contributing item predates run attribution being recorded
 - **THEN** the group entry SHALL report no run-attribution value, rather than a fabricated one.
+
+### Requirement: Grouped Row Reports Item Count And State Counts
+Each group entry returned by `GET /api/v1/items/grouped` SHALL include `item_count` and `state_counts` (items per pipeline state), computed from the same items as its season range, after the active filters. Existing fields, ordering and pagination SHALL NOT change.
+
+#### Scenario: Counts cover the latest run
+- **WHEN** a TV show's most recent processing run added nine episodes, of which eight are `downloaded` and one is `failed`, and earlier runs added forty more
+- **THEN** its entry SHALL report `item_count` 9 and `state_counts` with 8 `downloaded` and 1 `failed`
+
+#### Scenario: Counts respect the active filters
+- **WHEN** the `state=downloaded` filter is applied and a show's latest run has eight downloaded and one failed episode
+- **THEN** its entry SHALL report `item_count` 8 and 8 `downloaded`, and no `failed`
+
+#### Scenario: Group without run attribution falls back to its whole history
+- **WHEN** a group's most recent contributing item predates run attribution being recorded
+- **THEN** its counts SHALL be computed from all of the group's matching items
+
+#### Scenario: A movie reports a count of one
+- **WHEN** a movie group with one item in the `downloaded` state is returned
+- **THEN** its entry SHALL report `item_count` 1 and 1 `downloaded`
+
+#### Scenario: Backward compatible
+- **WHEN** a client that ignores the new fields requests the endpoint
+- **THEN** every previously documented field, the ordering and the pagination total SHALL be unchanged
 
 ### Requirement: Default Ordering by Most Recent Activity
 `GET /api/v1/items/grouped` SHALL order results by the most recent `created_at` among each group's contributing items, descending, and SHALL NOT accept a `sort` parameter to change this ordering.
