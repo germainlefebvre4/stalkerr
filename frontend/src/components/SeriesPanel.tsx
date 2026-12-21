@@ -62,13 +62,13 @@ export function SeriesPanel({ group, title, onClose, onOpenItem, returnFocusTo }
             returnFocusTo?.focus();
           }}
         >
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Dialog.Title className="control-label" style={{ margin: 0 }}>{t('seriesPanel.title')}</Dialog.Title>
-            <Dialog.Close className="btn-secondary" style={{ padding: '0.25rem 0.75rem', fontSize: '0.8rem' }}>
+          <div className="dl-drawer-head">
+            <Dialog.Title className="dl-drawer-title">{t('seriesPanel.title')}</Dialog.Title>
+            <Dialog.Close className="btn-secondary dl-drawer-close">
               {t('seriesPanel.close')}
             </Dialog.Close>
           </div>
-          <Dialog.Description style={{ display: 'none' }}>{t('seriesPanel.episodes')}</Dialog.Description>
+          <Dialog.Description className="sr-only">{t('seriesPanel.episodes')}</Dialog.Description>
 
           <div className="series-panel-hero" data-ink={inkIndex(title)}>
             <h2>{title}</h2>

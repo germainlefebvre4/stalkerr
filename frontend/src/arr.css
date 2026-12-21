@@ -551,3 +551,88 @@ button.arr-row:focus-visible {
   flex-wrap: wrap;
   gap: 0.4rem;
 }
+
+/* ---------- Series tree inside the Arr item drawer ---------- */
+
+.row-inline--fixed {
+  flex-shrink: 0;
+}
+
+.dl-section--spaced {
+  gap: 1.25rem;
+}
+
+.tree-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.tree-group {
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.tree-season {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.85rem 1.25rem;
+}
+
+.tree-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.tree-caret {
+  flex: none;
+  color: var(--text-secondary);
+  transition: transform 0.15s ease;
+}
+
+.tree-caret.is-open {
+  transform: rotate(90deg);
+}
+
+.tree-body {
+  padding: 0.75rem;
+  background: var(--bg-app);
+  border-top: 1px solid var(--border-color);
+}
+
+.tree-body--ruled {
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.tree-occurrences {
+  margin-bottom: 0.75rem;
+  padding: 0.5rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.tree-table {
+  border-top: 1px solid var(--border-color);
+}
+
+.tree-cell {
+  padding: 0;
+}
+
+.tree-note {
+  padding: 0.75rem 1.25rem;
+  background: var(--bg-app);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tree-caret {
+    transition: none;
+  }
+}

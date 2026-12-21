@@ -1,3 +1,4 @@
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { PlaylistItem } from '../types';
@@ -72,14 +73,14 @@ export function PlaylistItemsTable({
     return (
       <th
         onClick={() => onSort(column)}
-        style={{ cursor: 'pointer', userSelect: 'none', ...style }}
+        className="th-sortable" style={style}
         title={t('table.sortBy', { column: label })}
         aria-sort={isActive ? (order === 'asc' ? 'ascending' : 'descending') : undefined}
       >
         {label}
         {isActive && (
-          <span style={{ marginLeft: '0.35rem', display: 'inline-block' }} aria-hidden="true">
-            {order === 'asc' ? '▲' : '▼'}
+          <span className="th-sort-icon" aria-hidden="true">
+            {order === 'asc' ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
           </span>
         )}
       </th>
@@ -134,7 +135,7 @@ export function PlaylistItemsTable({
                       <span className="mobile-list-card-title">{item.tvg_name}</span>
                       <span className="mobile-list-card-subtitle">{itemMeta(item)}</span>
                     </div>
-                    <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+                    <div className="row-inline">
                       <span
                         className={`status-dot ${getProcessingStatusBadgeClass(processingStatus)}`}
                         role="img"
@@ -160,7 +161,7 @@ export function PlaylistItemsTable({
 
   const columnCount = 6;
   return (
-    <div className="table-flush" style={{ overflowX: 'auto', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
+    <div className="table-flush table-frame">
       <table className="custom-table">
         <thead>
           <tr>
@@ -169,19 +170,19 @@ export function PlaylistItemsTable({
             {renderSortableHeader('state', t('table.headers.pipelineState'))}
             {renderSortableHeader('created_at', t('table.headers.createdAt'))}
             {renderSortableHeader('downloaded_at', t('table.headers.downloadedAt'))}
-            <th style={{ textAlign: 'right' }}>{t('table.headers.actions')}</th>
+            <th className="cell-end">{t('table.headers.actions')}</th>
           </tr>
         </thead>
         <tbody>
           {loading ? (
             <tr>
-              <td colSpan={columnCount} style={{ padding: '4rem', textAlign: 'center', color: 'var(--text-secondary)' }}>
-                <span style={{ fontWeight: 600 }}>{t('table.loading')}</span>
+              <td colSpan={columnCount} className="table-note">
+                <span>{t('table.loading')}</span>
               </td>
             </tr>
           ) : items.length === 0 ? (
             <tr>
-              <td colSpan={columnCount} style={{ padding: '4rem', textAlign: 'center', color: 'var(--text-secondary)' }}>{t('table.empty')}</td>
+              <td colSpan={columnCount} className="table-note">{t('table.empty')}</td>
             </tr>
           ) : (
             dayGroups.map((group, groupIndex) => (
@@ -208,15 +209,15 @@ export function PlaylistItemsTable({
                       <td>
                         {tmdb ? (
                           <div>
-                            <strong style={{ color: 'var(--accent-text)' }}>{tmdb.tmdb_title}</strong>{' '}
-                            <span className="tabular" style={{ color: 'var(--text-secondary)', fontSize: '0.8rem', fontWeight: 500 }}>({tmdb.tmdb_year})</span>
+                            <strong className="cell-title">{tmdb.tmdb_title}</strong>{' '}
+                            <span className="tabular cell-muted">({tmdb.tmdb_year})</span>
                           </div>
                         ) : (
-                          <span style={{ fontStyle: 'italic', color: 'var(--text-muted)' }}>{t('table.notEnriched')}</span>
+                          <span className="cell-faint">{t('table.notEnriched')}</span>
                         )}
                       </td>
                       <td>
-                        <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+                        <div className="row-inline row-inline--wrap">
                           <span className={`badge ${getProcessingStatusBadgeClass(processingStatus)}`}>
                             {processingStatus}
                           </span>
@@ -225,16 +226,15 @@ export function PlaylistItemsTable({
                           </span>
                         </div>
                       </td>
-                      <td className="tabular" style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>{formatDate(item.created_at, i18n.language)}</td>
-                      <td className="tabular" style={{ color: 'var(--text-secondary)', fontSize: '0.8rem' }}>
+                      <td className="tabular cell-muted">{formatDate(item.created_at, i18n.language)}</td>
+                      <td className="tabular cell-muted">
                         {item.downloaded_at ? formatDate(item.downloaded_at, i18n.language) : '—'}
                       </td>
-                      <td style={{ textAlign: 'right' }}>
-                        <div style={{ display: 'flex', gap: '0.35rem', justifyContent: 'flex-end' }}>
+                      <td className="cell-end">
+                        <div className="row-inline row-inline--end">
                           <button
                             onClick={(e) => { e.stopPropagation(); onOpenOverride(item); }}
                             className="btn-primary"
-                            style={{ padding: '0.35rem 0.75rem', fontSize: '0.75rem' }}
                             title={t('table.actions.correctTitle')}
                           >
                             {item.override_by ? t('table.actions.correct') : t('table.actions.associate')}
@@ -242,7 +242,6 @@ export function PlaylistItemsTable({
                           <button
                             onClick={(e) => { e.stopPropagation(); onResetPipeline(item.id, item.content_type); }}
                             className="btn-secondary"
-                            style={{ padding: '0.35rem 0.75rem', fontSize: '0.75rem' }}
                             title={t('table.actions.resetTitle')}
                           >
                             {t('table.actions.reset')}

@@ -239,7 +239,6 @@ export function PlaylistTab({
           <button
             type="button"
             className="advanced-filters-toggle"
-            style={{ marginLeft: 'auto', width: 'auto' }}
             onClick={() => setAdvancedFiltersOpen(open => !open)}
             aria-expanded={advancedFiltersOpen}
           >
@@ -260,8 +259,8 @@ export function PlaylistTab({
         )}
 
         {advancedFiltersOpen && (
-          <div className="advanced-filters-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem' }}>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+          <div className="advanced-filters-grid">
+            <div className="form-field">
               <label className="control-label" htmlFor="playlist-group-search">{t('fields.groupCategory')}</label>
               <input
                 id="playlist-group-search"
@@ -270,17 +269,15 @@ export function PlaylistTab({
                 value={playlistSearch}
                 onChange={e => { setPlaylistSearch(e.target.value); setPlaylistPage(1); }}
                 className="custom-input"
-                style={{ width: '100%' }}
               />
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+            <div className="form-field">
               <label className="control-label" htmlFor="playlist-tmdb">{t('fields.tmdbEnrichment')}</label>
               <select
                 id="playlist-tmdb"
                 value={playlistTMDBFilter}
                 onChange={e => { setPlaylistTMDBFilter(e.target.value as 'all' | 'yes' | 'no'); setPlaylistPage(1); }}
                 className="custom-select"
-                style={{ width: '100%' }}
               >
                 <option value="all">{t('tmdbFilter.all')}</option>
                 <option value="yes">{t('tmdbFilter.yes')}</option>

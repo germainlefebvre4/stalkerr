@@ -160,7 +160,7 @@ export function PlaylistGroupedView({
   const renderEpisodes = (asRows: boolean) => {
     if (expandedLoading) {
       return asRows
-        ? <tr><td colSpan={4} className="control-hint" style={{ padding: '1rem 2rem' }}>{t('table.loading')}</td></tr>
+        ? <tr><td colSpan={4} className="control-hint table-note table-note--tight">{t('table.loading')}</td></tr>
         : <div className="mobile-list-empty">{t('table.loading')}</div>;
     }
     return expandedItems.map(item => {
@@ -170,14 +170,13 @@ export function PlaylistGroupedView({
       return asRows ? (
         <tr key={item.id} className="episode-row clickable-row" onClick={() => onRowClick?.(item)}>
           <td className="tabular">{episodeLabel(item) ?? item.tvg_name}</td>
-          <td colSpan={2} style={{ color: 'var(--text-secondary)' }}>{episodeLabel(item) ? item.tvg_name : ''}</td>
+          <td colSpan={2} className="cell-muted">{episodeLabel(item) ? item.tvg_name : ''}</td>
           <td>
-            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', justifyContent: 'flex-end' }}>
+            <div className="row-inline row-inline--end">
               {badge}
               <button
                 type="button"
                 className="btn-primary"
-                style={{ padding: '0.3rem 0.7rem', fontSize: '0.75rem' }}
                 title={t('table.actions.correctTitle')}
                 onClick={e => { e.stopPropagation(); onOpenOverride(item); }}
               >
@@ -186,7 +185,6 @@ export function PlaylistGroupedView({
               <button
                 type="button"
                 className="btn-secondary"
-                style={{ padding: '0.3rem 0.7rem', fontSize: '0.75rem' }}
                 title={t('table.actions.resetTitle')}
                 onClick={e => { e.stopPropagation(); onResetPipeline(item.id, item.content_type); }}
               >
@@ -265,21 +263,21 @@ export function PlaylistGroupedView({
 
   return (
     <div>
-      <div className="table-flush" style={{ overflowX: 'auto', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
+      <div className="table-flush table-frame">
         <table className="custom-table">
           <thead>
             <tr>
               <th>{t('grouped.table.headers.title')}</th>
               <th>{t('grouped.table.headers.episodes')}</th>
               <th>{t('grouped.table.headers.state')}</th>
-              <th style={{ textAlign: 'right' }}>{t('grouped.table.headers.latest')}</th>
+              <th className="cell-end">{t('grouped.table.headers.latest')}</th>
             </tr>
           </thead>
           <tbody>
             {placeholder ? (
               <tr>
-                <td colSpan={4} style={{ padding: '4rem', textAlign: 'center', color: 'var(--text-secondary)' }}>
-                  <span style={{ fontWeight: 600 }}>{placeholder}</span>
+                <td colSpan={4} className="table-note">
+                  <span>{placeholder}</span>
                 </td>
               </tr>
             ) : (
@@ -317,9 +315,9 @@ export function PlaylistGroupedView({
                               {group.year != null && <span className="control-hint tabular">({group.year})</span>}
                             </span>
                           </td>
-                          <td className="tabular" style={{ color: 'var(--text-secondary)' }}>{isMovie ? '—' : meta(group) || '—'}</td>
+                          <td className="tabular cell-muted">{isMovie ? '—' : meta(group) || '—'}</td>
                           <td><StatusBadge kind={badge.kind} label={badge.label} /></td>
-                          <td className="tabular" style={{ textAlign: 'right', color: 'var(--text-secondary)' }}>
+                          <td className="tabular cell-muted cell-end">
                             {formatClock(group.latest_activity, i18n.language)}
                           </td>
                         </tr>

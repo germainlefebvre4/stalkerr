@@ -863,7 +863,8 @@ html {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  width: 100%;
+  width: auto;
+  margin-left: auto;
   min-height: 44px;
   padding: 0.5rem 0.85rem;
   background-color: var(--bg-card);
@@ -905,7 +906,15 @@ html {
 }
 
 .advanced-filters-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
   margin-top: 0.75rem;
+}
+
+.advanced-filters-grid .custom-input,
+.advanced-filters-grid .custom-select {
+  width: 100%;
 }
 
 /* Toggle switch (boolean settings) */

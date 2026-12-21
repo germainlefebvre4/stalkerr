@@ -477,3 +477,73 @@ tr[aria-expanded="true"] .row-chevron { transform: rotate(90deg); }
   padding: 0.35rem 0.5rem;
   font-size: 0.8rem;
 }
+
+/* ---------- Table primitives shared by the Playlist list and grouped views ---------- */
+
+.table-frame {
+  overflow-x: auto;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.table-note {
+  padding: 4rem;
+  font-weight: 600;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.table-note--tight {
+  padding: 1rem 2rem;
+  font-weight: 500;
+  text-align: left;
+}
+
+.th-sortable {
+  cursor: pointer;
+  user-select: none;
+}
+
+.th-sort-icon {
+  display: inline-block;
+  margin-left: 0.35rem;
+  vertical-align: middle;
+}
+
+.cell-end {
+  text-align: right;
+}
+
+.cell-title {
+  color: var(--accent-text);
+}
+
+.cell-muted {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.cell-faint {
+  font-style: italic;
+  color: var(--text-muted);
+}
+
+.row-inline {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.row-inline--wrap {
+  flex-wrap: wrap;
+}
+
+.row-inline--end {
+  justify-content: flex-end;
+}
+
+.row-inline .btn-primary,
+.row-inline .btn-secondary {
+  padding: 0.3rem 0.7rem;
+  font-size: 0.75rem;
+}

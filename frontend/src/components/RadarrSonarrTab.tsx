@@ -1,3 +1,4 @@
+import { ChevronRight } from 'lucide-react';
 import React from 'react';
 import * as Tabs from '@radix-ui/react-tabs';
 import * as Dialog from '@radix-ui/react-dialog';
@@ -247,7 +248,7 @@ export function RadarrSonarrTab({
               <div className="mobile-list-card-main">
                 <span className="mobile-list-card-title">{occ.resolution || t('drawer.unknownResolution')}</span>
               </div>
-              <div style={{ display: 'flex', gap: '0.4rem', flexShrink: 0 }}>
+              <div className="row-inline row-inline--fixed">
                 <span className={`badge ${getProcessingStatusBadgeClass(getProcessingStatus(occ.state))}`}>{getProcessingStatus(occ.state)}</span>
                 <span className={`badge ${getDownloadStatusBadgeClass(getDownloadStatus(occ.state))}`}>{getDownloadStatus(occ.state) === 'not_downloaded' ? tPlaylist('pipelineStatus.notDownloaded') : getDownloadStatus(occ.state)}</span>
               </div>
@@ -257,7 +258,7 @@ export function RadarrSonarrTab({
       );
     }
     return (
-      <div className="table-flush" style={{ overflowX: 'auto', borderRadius: 'var(--radius-md)', border: '1px solid var(--border-color)' }}>
+      <div className="table-flush table-frame">
         <table className="custom-table">
           <thead>
             <tr>
@@ -448,45 +449,38 @@ export function RadarrSonarrTab({
               }
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem', borderBottom: '1px solid var(--border-color)', paddingBottom: '1rem' }}>
-              <Dialog.Title style={{ fontSize: '1.25rem', fontWeight: 800, color: 'var(--primary-slate)', margin: 0 }}>
+            <div className="dl-drawer-head">
+              <Dialog.Title className="dl-drawer-title">
                 {isMobile && drawerView === 'detail'
                   ? tPlaylist('drawer.title')
                   : (selectedMovie ? t('drawer.movieTitle') : t('drawer.seriesTitle'))}
               </Dialog.Title>
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <div className="row-inline">
                 {isMobile && drawerView === 'detail' && (
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    style={{ padding: '0.25rem 0.6rem', fontSize: '0.8rem', borderRadius: 'var(--radius-sm)' }}
-                    onClick={handleBackToOccurrences}
-                  >
+                  <button type="button" className="btn-secondary dl-drawer-close" onClick={handleBackToOccurrences}>
                     {t('drawer.backToOccurrences')}
                   </button>
                 )}
-                <Dialog.Close className="btn-secondary" style={{ padding: '0.25rem 0.6rem', fontSize: '0.8rem', borderRadius: 'var(--radius-sm)' }}>
-                  {t('drawer.close')}
-                </Dialog.Close>
+                <Dialog.Close className="btn-secondary dl-drawer-close">{t('drawer.close')}</Dialog.Close>
               </div>
             </div>
-            <Dialog.Description style={{ display: 'none' }}>{t('drawer.description')}</Dialog.Description>
+            <Dialog.Description className="sr-only">{t('drawer.description')}</Dialog.Description>
 
             {isMobile && drawerView === 'detail' && detailItem ? (
               <MediaOccurrenceDrawerBody key={detailItem.id} item={detailItem} onOpenOverride={handleDrawerOpenOverride} />
             ) : (
               <>
                 {detailLoading && (
-                  <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-secondary)' }}>{t('drawer.loading')}</div>
+                  <div className="arr-state">{t('drawer.loading')}</div>
                 )}
 
                 {detailError && (
-                  <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--status-failed-text)' }}>{t('drawer.loadFailed')}</div>
+                  <div className="arr-state arr-state--error" role="alert">{t('drawer.loadFailed')}</div>
                 )}
 
                 {!detailLoading && !detailError && selectedMovie && movieDetail && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+                  <div className="dl-section dl-section--spaced">
+                    <div className="row-inline row-inline--wrap">
                       {renderHero(selectedMovie.title, selectedMovie.year)}
                       <div className="arr-hero-chips">
                         <SuiviChip monitored={selectedMovie.monitored} />
@@ -495,14 +489,14 @@ export function RadarrSonarrTab({
                     </div>
 
                     {!movieDetail.matched ? (
-                      <div style={{ backgroundColor: 'var(--bg-app)', border: '1px dashed var(--border-color)', borderRadius: 'var(--radius-md)', padding: '1rem', textAlign: 'center', color: 'var(--text-muted)', fontStyle: 'italic', fontSize: '0.85rem' }}>
+                      <div className="arr-state occ-empty">
                         {t('drawer.noMatch')}
                       </div>
                     ) : (
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                      <div className="dl-section">
                         <h3 className="drawer-section-title">{t('drawer.occurrencesSection')}</h3>
                         {movieDetail.occurrences.length === 0 ? (
-                          <div style={{ color: 'var(--text-muted)', fontStyle: 'italic', fontSize: '0.85rem' }}>{t('drawer.noOccurrences')}</div>
+                          <div className="dl-note">{t('drawer.noOccurrences')}</div>
                         ) : renderOccurrences(movieDetail.occurrences)}
                       </div>
                     )}
@@ -510,8 +504,8 @@ export function RadarrSonarrTab({
                 )}
 
                 {!detailLoading && !detailError && selectedSeries && seriesDetail && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+                  <div className="dl-section dl-section--spaced">
+                    <div className="row-inline row-inline--wrap">
                       {renderHero(selectedSeries.title, selectedSeries.year)}
                       <div className="arr-hero-chips">
                         <SuiviChip monitored={selectedSeries.monitored} />
@@ -519,26 +513,25 @@ export function RadarrSonarrTab({
                       </div>
                     </div>
 
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                    <div className="dl-section">
                       <h3 className="drawer-section-title">{t('drawer.episodesSection')}</h3>
                       {seasonGroups.length === 0 ? (
-                        <div style={{ color: 'var(--text-muted)', fontStyle: 'italic', fontSize: '0.85rem' }}>{t('series.empty')}</div>
+                        <div className="dl-note">{t('series.empty')}</div>
                       ) : (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                        <div className="tree-list">
                           {seasonGroups.map(group => {
                             const isSeasonExpanded = expandedSeason === group.season;
                             return (
-                              <div key={group.season} style={{ border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)', overflow: 'hidden' }}>
+                              <div key={group.season} className="tree-group">
                                 <div
-                                  className={`clickable-row${isSeasonExpanded ? ' clickable-row--active' : ''}`}
-                                  style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.85rem 1.25rem' }}
+                                  className={`clickable-row tree-season${isSeasonExpanded ? ' clickable-row--active' : ''}`}
                                   onClick={() => {
                                     setExpandedSeason(isSeasonExpanded ? null : group.season);
                                     setExpandedEpisode(null);
                                   }}
                                 >
-                                  <span style={{ fontWeight: 700, color: 'var(--primary-slate)' }}>
-                                    <span style={{ marginRight: '0.5rem', display: 'inline-block', transform: isSeasonExpanded ? 'rotate(90deg)' : 'none' }}>▸</span>
+                                  <span className="tree-label">
+                                    <ChevronRight size={14} className={`tree-caret${isSeasonExpanded ? ' is-open' : ''}`} aria-hidden="true" />
                                     <span>{t('drawer.season', { season: group.season })}</span>
                                   </span>
                                   <span className={`badge ${seriesBadgeClass(group.matchedCount, group.totalCount)}`}>
@@ -547,7 +540,7 @@ export function RadarrSonarrTab({
                                 </div>
                                 {isSeasonExpanded && (
                                   isMobile ? (
-                                    <div style={{ padding: '0.75rem', backgroundColor: 'var(--bg-app)', borderTop: '1px solid var(--border-color)' }}>
+                                    <div className="tree-body">
                                       {group.episodes.map(ep => {
                                         const isEpExpanded = expandedEpisode === ep.episode;
                                         return (
@@ -558,11 +551,11 @@ export function RadarrSonarrTab({
                                             >
                                               <div className="mobile-list-card-main">
                                                 <span className="mobile-list-card-title">
-                                                  <span style={{ marginRight: '0.4rem', display: 'inline-block', transform: isEpExpanded ? 'rotate(90deg)' : 'none' }}>▸</span>
+                                                  <ChevronRight size={14} className={`tree-caret${isEpExpanded ? ' is-open' : ''}`} aria-hidden="true" />
                                                   <span>{t('drawer.episode', { season: padNumber(ep.season), episode: padNumber(ep.episode) })}</span>
                                                 </span>
                                               </div>
-                                              <div style={{ display: 'flex', gap: '0.4rem', flexShrink: 0 }}>
+                                              <div className="row-inline row-inline--fixed">
                                                 <SuiviChip monitored={ep.monitored} />
                                                 <FichierChip state={ep.file_state} monitored={ep.monitored} />
                                                 <span className={`badge ${ep.matched ? 'badge-success' : 'badge-pending'}`}>
@@ -571,9 +564,9 @@ export function RadarrSonarrTab({
                                               </div>
                                             </div>
                                             {isEpExpanded && (
-                                              <div style={{ marginBottom: '0.75rem', padding: '0.5rem', backgroundColor: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-md)' }}>
+                                              <div className="tree-occurrences">
                                                 {ep.occurrences.length === 0 ? (
-                                                  <div style={{ padding: '0.5rem', color: 'var(--text-muted)', fontStyle: 'italic', fontSize: '0.85rem' }}>
+                                                  <div className="dl-note">
                                                     {t('drawer.episodeNoOccurrences')}
                                                   </div>
                                                 ) : renderOccurrences(ep.occurrences)}
@@ -584,7 +577,7 @@ export function RadarrSonarrTab({
                                       })}
                                     </div>
                                   ) : (
-                                    <table className="custom-table" style={{ borderTop: '1px solid var(--border-color)' }}>
+                                    <table className="custom-table tree-table">
                                       <thead>
                                         <tr>
                                           <th></th>
@@ -602,8 +595,8 @@ export function RadarrSonarrTab({
                                                 className={`clickable-row${isEpExpanded ? ' clickable-row--active' : ''}`}
                                                 onClick={() => setExpandedEpisode(isEpExpanded ? null : ep.episode)}
                                               >
-                                                <td style={{ fontWeight: 600 }}>
-                                                  <span style={{ marginRight: '0.5rem', display: 'inline-block', transform: isEpExpanded ? 'rotate(90deg)' : 'none' }}>▸</span>
+                                                <td className="tree-label">
+                                                  <ChevronRight size={14} className={`tree-caret${isEpExpanded ? ' is-open' : ''}`} aria-hidden="true" />
                                                   <span>{t('drawer.episode', { season: padNumber(ep.season), episode: padNumber(ep.episode) })}</span>
                                                 </td>
                                                 <td><SuiviChip monitored={ep.monitored} /></td>
@@ -616,13 +609,13 @@ export function RadarrSonarrTab({
                                               </tr>
                                               {isEpExpanded && (
                                                 <tr>
-                                                  <td colSpan={4} style={{ padding: 0 }}>
+                                                  <td colSpan={4} className="tree-cell">
                                                     {ep.occurrences.length === 0 ? (
-                                                      <div style={{ padding: '0.75rem 1.25rem', color: 'var(--text-muted)', fontStyle: 'italic', fontSize: '0.85rem', backgroundColor: 'var(--bg-app)' }}>
+                                                      <div className="dl-note tree-note">
                                                         {t('drawer.episodeNoOccurrences')}
                                                       </div>
                                                     ) : (
-                                                      <div style={{ padding: '1rem 1.25rem', backgroundColor: 'var(--bg-app)', borderTop: '1px solid var(--border-color)', borderBottom: '1px solid var(--border-color)' }}>
+                                                      <div className="tree-body tree-body--ruled">
                                                         {renderOccurrences(ep.occurrences)}
                                                       </div>
                                                     )}

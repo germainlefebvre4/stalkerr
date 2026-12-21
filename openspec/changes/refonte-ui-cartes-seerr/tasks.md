@@ -43,8 +43,8 @@
 ## 5. Other screens and primitives
 
 - [x] 5.1 Replace the hard-coded colour literals in `ManualOverrideDialog.tsx`, `ErrorsSidepanel.tsx` and `MediaOccurrenceDrawer.tsx` with tokens; verify `grep -nE "#[0-9a-fA-F]{3,8}\b|rgba?\(" src/components/*.tsx` (excluding tests) returns nothing
-- [ ] 5.2 Restyle buttons, inputs, selects, tabs inside pages, toasts, tooltips, drawers and dialogs with the new tokens and visible focus ring; verify keyboard focus visibility in both themes and that drawer/dialog tests still pass
-- [ ] 5.3 Restyle Home (rows of cards), Downloads (cards with progress and errors), Errors, Logs, Arr-Suite and Settings with the new primitives, migrating visual inline styles to classes (dynamic values stay inline); verify each screen's tests pass and each is checked in both themes at 480 and 1280 px
+- [x] 5.2 Restyle buttons, inputs, selects, tabs inside pages, toasts, tooltips, drawers and dialogs with the new tokens and visible focus ring; verify keyboard focus visibility in both themes and that drawer/dialog tests still pass
+- [x] 5.3 Restyle Home (rows of cards), Downloads (cards with progress and errors), Errors, Logs, Arr-Suite and Settings with the new primitives, migrating visual inline styles to classes (dynamic values stay inline); verify each screen's tests pass and each is checked in both themes at 480 and 1280 px
 - [x] 5.4 Remove unused tokens and classes (`.glass-header`, `.segmented-tabs-*`, `.view-toggle-switch*`, old gradient/shadow tokens) once unreferenced; verify by grep that nothing references them and `npm run build` is clean
 - [x] 5.5 Add a guard (test or CI grep step in `frontend-ci`) failing when colour literals reappear in `src/components/**/*.tsx`; verify it fails on a deliberately inserted literal and passes otherwise
 
