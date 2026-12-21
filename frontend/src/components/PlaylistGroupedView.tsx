@@ -1,3 +1,4 @@
+import { ChevronRight } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MediaGroupItem, PlaylistItem } from '../types';
@@ -242,7 +243,7 @@ export function PlaylistGroupedView({
                         <span className="mobile-list-card-title">{titleFor(group)}</span>
                         <span className="mobile-list-card-subtitle tabular">{meta(group)}</span>
                       </div>
-                      <span className="row-chevron" aria-hidden="true" style={{ transform: isExpanded ? 'rotate(90deg)' : 'none' }} />
+                      <ChevronRight size={14} className={`row-chevron${isExpanded ? ' is-open' : ''}`} aria-hidden="true" />
                     </div>
                     {isExpanded && (
                       <div>
@@ -309,7 +310,7 @@ export function PlaylistGroupedView({
                         >
                           <td>
                             <span className="row-name">
-                              <span className="row-chevron" aria-hidden="true" />
+                              <ChevronRight size={14} className="row-chevron" aria-hidden="true" />
                               <span className={`row-swatch${isMovie ? '' : ' is-stacked'}`} data-ink={inkIndex(title)} aria-hidden="true" />
                               <span className="row-title">{title}</span>
                               {group.year != null && <span className="control-hint tabular">({group.year})</span>}

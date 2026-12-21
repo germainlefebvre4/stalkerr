@@ -106,7 +106,7 @@
     "episodeNoOccurrences": "Aucune occurrence dans la playlist pour cet épisode.",
     "loading": "Chargement des détails...",
     "loadFailed": "Échec du chargement des détails.",
-    "backToOccurrences": "← Retour aux occurrences"
+    "backToOccurrences": "Retour aux occurrences"
   },
   "title": "Arr-Suite",
   "subtitle": "Ce que Radarr et Sonarr surveillent, et ce que la playlist peut déjà fournir.",

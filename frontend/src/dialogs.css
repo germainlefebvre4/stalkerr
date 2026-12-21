@@ -359,3 +359,9 @@ label.form-label:has(input[type="checkbox"]) {
   font-weight: 700;
   color: var(--text-main);
 }
+
+/* Placeholders stay legible (>= 4.5:1) in both themes. */
+::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}

@@ -218,7 +218,7 @@
     "loading": "Chargement des épisodes...",
     "empty": "Aucun épisode trouvé",
     "openEpisode": "Ouvrir le détail de {{label}}",
-    "backToSeries": "← Retour à la série",
+    "backToSeries": "Retour à la série",
     "unnamedEpisode": "Épisode"
   },
   "list": {

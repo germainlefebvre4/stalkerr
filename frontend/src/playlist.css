@@ -124,7 +124,7 @@
   text-align: left;
   color: var(--on-ink);
   background: var(--ink);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--on-ink-border);
   border-radius: var(--radius-lg);
   transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s;
 }
@@ -158,7 +158,7 @@
   font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 600;
-  opacity: 0.92;
+  opacity: 1;
 }
 
 .title-card-body {
@@ -185,14 +185,14 @@
   font-family: var(--font-mono);
   font-size: 0.72rem;
   font-weight: 600;
-  opacity: 0.92;
+  opacity: 1;
 }
 
 .title-card.is-stacked,
 .title-card.is-stacked:hover {
   box-shadow:
-    5px 5px 0 -1px color-mix(in srgb, var(--ink) 70%, #000),
-    10px 10px 0 -2px color-mix(in srgb, var(--ink) 45%, #000);
+    5px 5px 0 -1px color-mix(in srgb, var(--ink) 70%, var(--bg-app)),
+    10px 10px 0 -2px color-mix(in srgb, var(--ink) 45%, var(--bg-app));
 }
 
 .title-card-progress {
@@ -202,7 +202,7 @@
   bottom: 0;
   height: 6px;
   overflow: hidden;
-  background: rgba(0, 0, 0, 0.35);
+  background: var(--ink-scrim);
   border-radius: 0 0 var(--radius-lg) var(--radius-lg);
 }
 
@@ -245,17 +245,14 @@ td.date-group-header .day-header { margin: 0; }
 }
 
 .row-chevron {
-  display: inline-block;
-  width: 0;
-  height: 0;
+  flex: none;
   margin-right: 0.75rem;
-  border-left: 6px solid var(--text-muted);
-  border-top: 4px solid transparent;
-  border-bottom: 4px solid transparent;
+  color: var(--text-muted);
   transition: transform 0.15s;
 }
 
-tr[aria-expanded="true"] .row-chevron { transform: rotate(90deg); }
+tr[aria-expanded="true"] .row-chevron,
+.row-chevron.is-open { transform: rotate(90deg); }
 
 .episode-row td { background: var(--accent-tint); }
 .episode-row td:first-child { padding-left: 3rem; }
@@ -275,7 +272,7 @@ tr[aria-expanded="true"] .row-chevron { transform: rotate(90deg); }
 .row-swatch[data-ink="4"] { background: var(--ink-5); }
 .row-swatch[data-ink="5"] { background: var(--ink-6); }
 .row-swatch.is-stacked {
-  box-shadow: 3px 3px 0 -1px rgba(0, 0, 0, 0.45);
+  box-shadow: 3px 3px 0 -1px var(--ink-scrim);
 }
 
 /* Series panel */
@@ -354,6 +351,9 @@ tr[aria-expanded="true"] .row-chevron { transform: rotate(90deg); }
 .episode-button .episode-time { color: var(--text-muted); font-size: 0.78rem; }
 
 .back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
   align-self: flex-start;
   font-weight: 600;
   color: var(--accent-text);

@@ -389,7 +389,7 @@ button.arr-row:focus-visible {
 
 /* Series: a darker edge hints at the stacked card of a multi-episode title. */
 .arr-poster.is-stacked {
-  border-right: 5px solid rgba(0, 0, 0, 0.35);
+  box-shadow: 4px 4px 0 -1px var(--ink-scrim);
 }
 
 .arr-row-title {

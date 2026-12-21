@@ -52,7 +52,7 @@
 
 .segmented-option[data-state="active"] .settings-tab-badge {
   color: var(--on-accent);
-  background: rgba(255, 255, 255, 0.2);
+  background: var(--on-ink-fill);
   border-color: transparent;
 }
 

@@ -320,10 +320,8 @@ html {
   color: var(--text-secondary);
   font-weight: 600;
   font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   border-bottom: 2px solid var(--border-color);
-  background-color: rgba(15, 23, 42, 0.01);
+  background-color: var(--table-head-bg);
 }
 
 .custom-table td {
@@ -852,8 +850,6 @@ html {
   font-size: 0.75rem;
   font-weight: 600;
   color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   border-bottom: 1px solid var(--border-color);
 }
 
@@ -979,8 +975,6 @@ html {
   font-size: 0.9rem;
   font-weight: 700;
   color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   border-bottom: 1px solid var(--border-color);
   padding-bottom: 0.35rem;
   margin: 0;

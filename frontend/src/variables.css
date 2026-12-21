@@ -79,6 +79,10 @@
   --ink-5: #b45309;
   --ink-6: #1d4ed8;
   --on-ink: #ffffff;
+  --on-ink-border: rgba(255, 255, 255, 0.14);
+  --on-ink-fill: rgba(255, 255, 255, 0.2);
+  --ink-scrim: rgba(0, 0, 0, 0.35);
+  --table-head-bg: rgba(148, 163, 184, 0.06);
 
   /* Typography */
   --font-family: 'Inter Variable', 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;

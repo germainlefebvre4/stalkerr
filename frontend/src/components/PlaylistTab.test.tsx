@@ -154,7 +154,7 @@ describe('PlaylistTab series panel', () => {
     const { dialog } = await openPanel();
     fireEvent.click(await within(dialog).findByRole('button', { name: 'Open details of S04E01' }));
 
-    const back = await screen.findByRole('button', { name: '← Back to series' });
+    const back = await screen.findByRole('button', { name: 'Back to series' });
     expect(screen.getByText('Track Details')).toBeInTheDocument();
     fireEvent.click(back);
 

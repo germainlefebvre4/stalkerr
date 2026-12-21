@@ -122,7 +122,7 @@ export function BandwidthScheduleSection({
               <div className="settings-item-main">
                 <h4>{formatDays(w.days_of_week)}</h4>
                 <span className="settings-item-sub tabular">
-                  {w.start_time} → {w.end_time}
+                  {w.start_time} – {w.end_time}
                   {w.end_time <= w.start_time && (
                     <span className="badge badge--dot badge-progress">{t('bandwidthSchedule.overnightBadge')}</span>
                   )}

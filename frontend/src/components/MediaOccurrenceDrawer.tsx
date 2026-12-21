@@ -11,6 +11,7 @@ import {
   getDownloadStatusBadgeClass,
 } from '../utils/pipelineState';
 import { api, ApiError } from '../services/api';
+import { ArrowLeft } from 'lucide-react';
 import { inkIndex } from '../utils/playlistCards';
 
 interface MediaOccurrenceDrawerBodyProps {
@@ -264,6 +265,7 @@ export function MediaOccurrenceDrawer({
 
           {onBack && backLabel && (
             <button type="button" className="back-link occ-back" onClick={onBack}>
+              <ArrowLeft size={14} aria-hidden="true" />
               {backLabel}
             </button>
           )}

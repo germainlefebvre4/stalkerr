@@ -547,6 +547,17 @@ To use a different frontend port, override `FRONTEND_PORT` (e.g. `make dev FRONT
 
 *Note:* Vite is preconfigured to automatically proxy all REST API requests on `/api/v1/*` directly to port `8080` to avoid CORS issues.
 
+### Design system
+
+The dashboard's visual system (tokens, components, rules) is documented in [DESIGN.md](DESIGN.md); the tokens themselves live in `frontend/src/variables.css`. Run these from `frontend/`:
+
+```bash
+npm test                          # vitest, includes the colour-literal guard (src/designTokens.guard.test.ts)
+npm run lint                      # eslint, zero warnings allowed
+npm run build                     # tsc + vite build
+node scripts/check-contrast.mjs   # WCAG AA (4.5:1) check of every token pair, dark and light
+```
+
 ### Isolated instance per git worktree
 
 To validate several features in parallel with `git worktree`, each worktree can run its own complete instance (dedicated PostgreSQL + Go API + Vite dev server), in the background, without touching the other worktrees or the standard `make dev` stack:

@@ -50,7 +50,7 @@
 
 ## 6. Documentation and finish
 
-- [ ] 6.1 Document the design system (tokens, themes, fonts, cards, Playlist controls) in the frontend README or `docs/`, and write `DESIGN.md` from the shipped code (impeccable `document`); verify the documented commands run as written
+- [x] 6.1 Document the design system (tokens, themes, fonts, cards, Playlist controls) in the frontend README or `docs/`, and write `DESIGN.md` from the shipped code (impeccable `document`); verify the documented commands run as written
 - [ ] 6.2 Final integration check: `go test ./...`, `npm test`, `npm run lint`, `npm run build`, then walk every section in dark and light at 480/768/1280 px with real data (`make wt-up`), including the Playlist combinations Liste/Album × En vrac/Par série and the series panel
 
 ## Workflow follow-up

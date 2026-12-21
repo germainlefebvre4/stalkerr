@@ -1,4 +1,4 @@
-import { ChevronRight } from 'lucide-react';
+import { ArrowLeft, ChevronRight } from 'lucide-react';
 import React from 'react';
 import * as Tabs from '@radix-ui/react-tabs';
 import * as Dialog from '@radix-ui/react-dialog';
@@ -458,6 +458,7 @@ export function RadarrSonarrTab({
               <div className="row-inline">
                 {isMobile && drawerView === 'detail' && (
                   <button type="button" className="btn-secondary dl-drawer-close" onClick={handleBackToOccurrences}>
+                    <ArrowLeft size={14} aria-hidden="true" />
                     {t('drawer.backToOccurrences')}
                   </button>
                 )}

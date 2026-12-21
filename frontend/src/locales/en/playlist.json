@@ -218,7 +218,7 @@
     "loading": "Loading episodes...",
     "empty": "No episodes found",
     "openEpisode": "Open details of {{label}}",
-    "backToSeries": "← Back to series",
+    "backToSeries": "Back to series",
     "unnamedEpisode": "Episode"
   },
   "list": {
