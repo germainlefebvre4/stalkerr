@@ -804,6 +804,10 @@ Enables the Rotten Tomatoes scores in the track details panel. Without a key onl
 | `sonarr.sync_interval` | int | `3600` | Sync interval in seconds |
 | `sonarr.quality_profile_id` | int | `1` | Sonarr quality profile ID |
 
+**Availability probe.** While the API server runs, it sends `GET <url>/ping` to each service that has a URL and an API key, at startup and then every 30 seconds, even when nobody is using the application (expect these requests in Radarr's and Sonarr's access logs). A service is considered down when the probe cannot connect, gets no answer within 5 seconds, or gets a 5xx status.
+
+The screens do not call a service considered down: the Radarr and Sonarr listings, item details and monitoring stats answer at once as they do when it is unreachable, and Suggestions reports its library as `unavailable` (a library read less than 10 minutes ago is still used). Forced download, path resync, duplicate handling, the connectivity test, the system status check and the command-line jobs call the service as usual. An outage is only known from the next probe, and a recovered service is used again from the next successful one.
+
 ### Downloads Configuration
 
 | Field | Type | Default | Description |

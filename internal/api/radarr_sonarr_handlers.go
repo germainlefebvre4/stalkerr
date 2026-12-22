@@ -210,6 +210,11 @@ func (s *Server) listRadarrMonitoredMovies(c *gin.Context) {
 
 	limit, offset := parsePaginationBounded(c, radarrSonarrDefaultPageSize, radarrSonarrMaxPageSize)
 
+	if s.availability.radarr.blocks(cfg.Radarr.URL, cfg.Radarr.APIKey, "movie list") {
+		respondError(c, http.StatusBadGateway, "radarr_unreachable", "failed to reach Radarr")
+		return
+	}
+
 	ctx, cancel := context.WithTimeout(c.Request.Context(), arrListTimeout)
 	defer cancel()
 
@@ -354,6 +359,11 @@ func (s *Server) listSonarrMonitoredSeries(c *gin.Context) {
 
 	limit, offset := parsePaginationBounded(c, radarrSonarrDefaultPageSize, radarrSonarrMaxPageSize)
 	filter := matchStatusFilter(c)
+
+	if s.availability.sonarr.blocks(cfg.Sonarr.URL, cfg.Sonarr.APIKey, "series list") {
+		respondError(c, http.StatusBadGateway, "sonarr_unreachable", "failed to reach Sonarr")
+		return
+	}
 
 	ctx, cancel := context.WithTimeout(c.Request.Context(), arrListTimeout)
 	defer cancel()
@@ -547,6 +557,8 @@ func (s *Server) listRadarrSonarrStats(c *gin.Context) {
 
 	if cfg.Radarr.URL == "" || cfg.Radarr.APIKey == "" {
 		resp.RadarrError = "radarr_not_configured"
+	} else if s.availability.radarr.blocks(cfg.Radarr.URL, cfg.Radarr.APIKey, "monitoring stats") {
+		resp.RadarrError = "radarr_unreachable"
 	} else {
 		radarrClient := radarr.New(radarr.Config{
 			BaseURL:     cfg.Radarr.URL,
@@ -586,6 +598,8 @@ func (s *Server) listRadarrSonarrStats(c *gin.Context) {
 
 	if cfg.Sonarr.URL == "" || cfg.Sonarr.APIKey == "" {
 		resp.SonarrError = "sonarr_not_configured"
+	} else if s.availability.sonarr.blocks(cfg.Sonarr.URL, cfg.Sonarr.APIKey, "monitoring stats") {
+		resp.SonarrError = "sonarr_unreachable"
 	} else {
 		sonarrClient := sonarr.New(sonarr.Config{
 			BaseURL:     cfg.Sonarr.URL,
@@ -657,6 +671,11 @@ func (s *Server) getRadarrMovieMatches(c *gin.Context) {
 		return
 	}
 
+	if s.availability.radarr.blocks(cfg.Radarr.URL, cfg.Radarr.APIKey, "movie detail") {
+		respondError(c, http.StatusBadGateway, "radarr_unreachable", "failed to reach Radarr")
+		return
+	}
+
 	ctx, cancel := context.WithTimeout(c.Request.Context(), arrListTimeout)
 	defer cancel()
 
@@ -711,6 +730,11 @@ func (s *Server) getSonarrSeriesEpisodes(c *gin.Context) {
 	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
 		respondError(c, http.StatusBadRequest, "invalid_request", "invalid sonarr series id")
+		return
+	}
+
+	if s.availability.sonarr.blocks(cfg.Sonarr.URL, cfg.Sonarr.APIKey, "series episodes") {
+		respondError(c, http.StatusBadGateway, "sonarr_unreachable", "failed to reach Sonarr")
 		return
 	}
 

@@ -179,6 +179,31 @@ func CheckStatus(resp *http.Response, want ...int) error {
 	}
 }
 
+// Ping sends one GET /ping, the unauthenticated health endpoint of Radarr and
+// Sonarr. It is never retried and never goes through the circuit breaker, so it
+// neither depends on nor changes the breaker's state. Only a transport failure
+// or a 5xx is an error: any other answer (an authenticating proxy, an unexpected
+// 404) means something is there, and real calls will report its actual error.
+func (c *Client) Ping(ctx context.Context) error {
+	req, err := c.NewRequest(ctx, "GET", "/ping", nil)
+	if err != nil {
+		return err
+	}
+
+	resp, err := c.HTTP.Do(req)
+	if err != nil {
+		return classifyDoError(err)
+	}
+	defer resp.Body.Close()
+	// Drain the small body so the connection is reused by the next probe.
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4<<10))
+
+	if resp.StatusCode >= http.StatusInternalServerError {
+		return fmt.Errorf("health check answered status %d", resp.StatusCode)
+	}
+	return nil
+}
+
 // Get performs a GET request against endpoint and decodes a 200 JSON
 // response body into T.
 func Get[T any](ctx context.Context, c *Client, endpoint string) (T, error) {

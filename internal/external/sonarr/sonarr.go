@@ -133,6 +133,11 @@ func New(cfg Config) *Client {
 	}
 }
 
+// Ping reports whether Sonarr's health endpoint answers. See httpclient.Client.Ping.
+func (c *Client) Ping(ctx context.Context) error {
+	return c.http.Ping(ctx)
+}
+
 // GetMissingSeries retrieves all monitored series with missing episodes
 func (c *Client) GetMissingSeries(ctx context.Context) ([]Series, error) {
 	endpoint := "/api/v3/series"

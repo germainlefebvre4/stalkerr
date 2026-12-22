@@ -68,6 +68,11 @@ func New(cfg Config) *Client {
 	}
 }
 
+// Ping reports whether Radarr's health endpoint answers. See httpclient.Client.Ping.
+func (c *Client) Ping(ctx context.Context) error {
+	return c.http.Ping(ctx)
+}
+
 // GetMissingMovies retrieves all monitored movies that are not downloaded by paginating
 // the wanted/missing endpoint with server-side filtering.
 // GetMissingMovies retrieves missing movies by paginating the wanted/missing

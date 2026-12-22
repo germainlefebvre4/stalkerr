@@ -33,6 +33,9 @@ type Server struct {
 	ratings         *ratings.Service
 	// library snapshots the Radarr and Sonarr libraries for the suggestions.
 	library *arrLibCache
+	// availability tells screens which of Radarr and Sonarr are known to be
+	// down. Its probes only run between Run and Shutdown.
+	availability *arrAvailability
 }
 
 // newServiceBreaker builds a circuit breaker for a Radarr/Sonarr client with
@@ -90,6 +93,7 @@ func NewServer() *Server {
 		),
 		metricsRegistry: metricsRegistry,
 		library:         newArrLibCache(),
+		availability:    newArrAvailability(),
 	}
 
 	// Ratings read the TMDB client through the server so a nil client (TMDB
@@ -123,11 +127,14 @@ func (s *Server) Run(port int) error {
 		IdleTimeout:  60 * time.Second,
 	}
 
+	s.availability.start()
+
 	return s.httpServer.ListenAndServe()
 }
 
 // Shutdown gracefully shuts down the server
 func (s *Server) Shutdown(ctx context.Context) error {
+	s.availability.stop()
 	if s.httpServer != nil {
 		return s.httpServer.Shutdown(ctx)
 	}
