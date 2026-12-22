@@ -91,6 +91,23 @@ function SuggestionsPanel() {
     .filter(service => service.types.includes(type) && library?.[service.key] === 'unavailable')
     .map(service => service.name);
 
+  // One line per section: what it lists and, while some titles are unscored, how many are.
+  const coverageNote = showCoverageHint && coverage && (() => {
+    const counts = { scored: formatNumber(coverage.scored), eligible: formatNumber(coverage.eligible) };
+    return (
+      <p className="suggestions-coverage" role="status" title={t('coverage.hint', counts)}>
+        {t('coverage.short', counts)}
+      </p>
+    );
+  })();
+  const sectionHead = (subtitle: string) => (
+    <div className="suggestions-section-head">
+      <p className="suggestions-section-subtitle">{subtitle}</p>
+      {coverageNote}
+    </div>
+  );
+  const sectionShown = onRanked ? list.length > 0 : zone.length > 0;
+
   // The list is a ranking in "Best" mode only: Discoveries is drawn afresh each week.
   const rankOffset = (page - 1) * pageSize;
   const Card = display === 'album' ? SuggestionAlbumCard : SuggestionCard;
@@ -254,16 +271,6 @@ function SuggestionsPanel() {
             )}
           </FilterBar>
 
-          {onRanked && mode === 'discoveries' && (
-            <p className="suggestions-notice" role="note">{t('mode.rotationNotice')}</p>
-          )}
-
-          {showCoverageHint && coverage && (
-            <p className="suggestions-notice" role="status">
-              {t('coverage.hint', { scored: formatNumber(coverage.scored), eligible: formatNumber(coverage.eligible) })}
-            </p>
-          )}
-
           {unavailableServices.length > 0 && (
             <p className="suggestions-notice suggestions-notice--warning" role="status">
               {t('library.unavailable', {
@@ -299,6 +306,8 @@ function SuggestionsPanel() {
             </div>
           )}
 
+          {!sectionShown && coverageNote}
+
           {emptyForType && (
             <div className="arr-state">
               <p className="suggestions-state-title">{t('states.emptyTitle')}</p>
@@ -327,7 +336,7 @@ function SuggestionsPanel() {
           <Tabs.Content value="recent" className="suggestions-section suggestions-zone">
             {zone.length > 0 && (
               <>
-                <p className="suggestions-section-subtitle">{t('recent.subtitle')}</p>
+                {sectionHead(t('recent.subtitle'))}
                 <div className={gridClass}>{zone.map(entry => renderCard(entry))}</div>
               </>
             )}
@@ -336,7 +345,7 @@ function SuggestionsPanel() {
           <Tabs.Content value="ranked" className="suggestions-section suggestions-list" aria-busy={loading}>
             {list.length > 0 && (
               <>
-                <p className="suggestions-section-subtitle">{mode === 'discoveries' ? t('list.discoveriesSubtitle') : t('list.subtitle')}</p>
+                {sectionHead(mode === 'discoveries' ? t('list.discoveriesSubtitle') : t('list.subtitle'))}
                 <div className={gridClass}>
                   {list.map((entry, index) => renderCard(entry, mode === 'best' ? rankOffset + index + 1 : undefined))}
                 </div>

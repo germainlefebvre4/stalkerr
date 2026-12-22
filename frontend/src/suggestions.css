@@ -235,9 +235,38 @@
 }
 
 .suggestions-section-subtitle {
-  margin: 0.1rem 0 0.65rem;
   font-size: 0.85rem;
   color: var(--text-secondary);
+}
+
+.suggestions-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin: 0.1rem 0 0.65rem;
+}
+
+/* A status, not a banner: it must not push the titles down. */
+.suggestions-coverage {
+  margin-bottom: 0.65rem;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.suggestions-section-head .suggestions-coverage {
+  margin-bottom: 0;
+}
+
+.suggestions-coverage::before {
+  content: "";
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.4rem;
+  background: var(--status-progress-text);
+  border-radius: 50%;
 }
 
 /* The list: one rounded frame, rows divided by hairlines. */

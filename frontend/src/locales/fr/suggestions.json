@@ -29,7 +29,7 @@
     "heading": "Les mieux notés",
     "discoveriesHeading": "Les découvertes de la semaine",
     "subtitle": "Classés par note pondérée.",
-    "discoveriesSubtitle": "Tirées parmi les mieux notés, dans un nouvel ordre chaque semaine."
+    "discoveriesSubtitle": "La sélection change chaque semaine : les mieux notés, dans un nouvel ordre."
   },
   "card": {
     "movie": "Film",
@@ -43,7 +43,8 @@
     "rank": "Rang {{rank}}"
   },
   "coverage": {
-    "hint": "{{scored}} titres sur {{eligible}} sont notés. Le classement est partiel tant que les notes restantes ne sont pas calculées pendant le traitement."
+    "hint": "{{scored}} titres sur {{eligible}} sont notés. Le classement est partiel tant que les notes restantes ne sont pas calculées pendant le traitement.",
+    "short": "{{scored}} titres sur {{eligible}} notés, classement encore partiel"
   },
   "states": {
     "loading": "Chargement des suggestions...",
@@ -67,8 +68,7 @@
   "mode": {
     "label": "Ordre",
     "best": "Les meilleurs",
-    "discoveries": "Découvertes",
-    "rotationNotice": "La sélection Découvertes change chaque semaine. Elle est tirée parmi les titres les mieux notés, dans un ordre différent chaque semaine."
+    "discoveries": "Découvertes"
   },
   "filters": {
     "label": "Filtres",

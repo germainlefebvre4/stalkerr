@@ -222,7 +222,7 @@ describe('SuggestionsTab score coverage hint', () => {
     );
     renderTab();
 
-    expect(await screen.findByText(/12,000 of 16,000 titles are scored/)).toBeInTheDocument();
+    expect(await screen.findByText(/12,000 of 16,000 titles scored/)).toBeInTheDocument();
   });
 
   it('is not shown once every eligible title is scored', async () => {
@@ -230,18 +230,18 @@ describe('SuggestionsTab score coverage hint', () => {
     renderTab();
 
     await screen.findByText('Classic Movie');
-    expect(screen.queryByText(/titles are scored/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/titles scored/)).not.toBeInTheDocument();
   });
 
   it('disappears when a reload reports full coverage', async () => {
     mockResponses(suggestionsPage([]), suggestionsPage([entryWithId(2, 'Classic Movie')], { scored: 4, eligible: 5 }));
     renderTab();
-    await screen.findByText(/4 of 5 titles are scored/);
+    await screen.findByText(/4 of 5 titles scored/);
 
     mockResponses(suggestionsPage([]), suggestionsPage([entryWithId(2, 'Classic Movie')], { scored: 5, eligible: 5 }));
     fireEvent.click(screen.getByRole('button', { name: /Refresh/ }));
 
-    await waitFor(() => expect(screen.queryByText(/titles are scored/)).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText(/titles scored/)).not.toBeInTheDocument());
   });
 });
 
@@ -472,7 +472,7 @@ describe('SuggestionsTab ordering mode', () => {
     await screen.findByText('Rotating Movie');
     expect(listRequests()).toEqual([{ type: 'all', recent: false, limit: 20, offset: 0, mode: 'discoveries' }]);
     expect(zoneRequests()).toEqual([]);
-    expect(screen.getByText(/The Discoveries selection changes every week/)).toBeInTheDocument();
+    expect(screen.getByText(/The selection changes every week/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Discoveries' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('tabpanel', { name: /^Discoveries/ })).toBeInTheDocument();
     expect(localStorage.getItem(SUGGESTIONS_MODE_STORAGE_KEY)).toBe('discoveries');
