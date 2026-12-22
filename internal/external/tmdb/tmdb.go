@@ -348,7 +348,7 @@ func (c *Client) SystemStatus(ctx context.Context) error {
 
 	resp, err := c.httpClient.Do(req)
 	if err != nil {
-		return err
+		return withoutQuery(err)
 	}
 	defer resp.Body.Close()
 
@@ -358,6 +358,17 @@ func (c *Client) SystemStatus(ctx context.Context) error {
 	}
 
 	return nil
+}
+
+// withoutQuery drops the query, which holds the API key, from the URL a
+// transport error quotes, so that the error can be logged.
+func withoutQuery(err error) error {
+	var urlErr *url.Error
+	if !errors.As(err, &urlErr) {
+		return err
+	}
+	bare, _, _ := strings.Cut(urlErr.URL, "?")
+	return &url.Error{Op: urlErr.Op, URL: bare, Err: urlErr.Err}
 }
 
 // makeRequest performs an HTTP request to the TMDB API with caching, rate limiting,
@@ -410,7 +421,7 @@ func (c *Client) makeRequest(endpoint string, params url.Values, result interfac
 
 			resp, err := c.httpClient.Do(req)
 			if err != nil {
-				return err
+				return withoutQuery(err)
 			}
 			defer resp.Body.Close()
 

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 )
@@ -494,5 +495,22 @@ func TestRateLimitExhaustedWrapsSentinel(t *testing.T) {
 	}
 	if attempts != 3 {
 		t.Errorf("expected 3 attempts, got %d", attempts)
+	}
+}
+
+func TestTransportErrorsKeepTheAPIKeyOut(t *testing.T) {
+	server := httptest.NewServer(http.NotFoundHandler())
+	server.Close() // nothing listens: every request fails in transport
+
+	client := newTestClient(server.URL, 0)
+
+	_, searchErr := client.SearchMovies("Test", nil)
+	for name, err := range map[string]error{"search": searchErr, "status": client.SystemStatus(context.Background())} {
+		if err == nil {
+			t.Fatalf("%s: expected an error", name)
+		}
+		if strings.Contains(err.Error(), "test-key") || strings.Contains(err.Error(), "api_key") {
+			t.Errorf("%s: the error quotes the API key: %v", name, err)
+		}
 	}
 }
