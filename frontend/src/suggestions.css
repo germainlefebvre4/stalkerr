@@ -7,6 +7,28 @@
   gap: 0.5rem;
 }
 
+.suggestions-display {
+  display: flex;
+}
+
+.suggestions-display .segmented-option {
+  min-height: 2.25rem;
+  padding-inline: 0.85rem;
+}
+
+/* Phones: the switch takes its own full row, as on the Playlist. */
+@media (max-width: 767.98px) {
+  .suggestions-display,
+  .suggestions-display .control-group,
+  .suggestions-display .segmented,
+  .suggestions-display .segmented-option {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .suggestions-display { flex-basis: 100%; }
+}
+
 .suggestions-dismissed-toggle {
   display: inline-flex;
   align-items: center;
@@ -328,6 +350,65 @@
   cursor: not-allowed;
 }
 
+/* Album view: the Playlist's title cards. The wrapper lifts, so that the
+   "Not interested" button moves with its poster. */
+.suggestion-album-card {
+  position: relative;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.suggestion-album-card:hover {
+  transform: translateY(-4px);
+}
+
+.suggestion-album-card .title-card:hover {
+  transform: none;
+}
+
+.suggestion-album-card:hover .title-card:not(.is-stacked) {
+  box-shadow: var(--shadow-lg);
+}
+
+.suggestion-album-score {
+  padding: 0.15rem 0.55rem;
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1.5;
+  color: var(--on-ink);
+  background: var(--poster-scrim);
+  border-radius: 9999px;
+}
+
+.suggestion-album-dismiss {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--on-ink);
+  background: var(--poster-scrim);
+  border: 1px solid var(--on-ink-border);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.suggestion-album-dismiss:hover:not(:disabled) {
+  border-color: var(--on-ink);
+}
+
+.suggestion-album-dismiss:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.suggestion-album-dismiss:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 /* Dismissed titles: same rows, a Restore button instead of the score. */
 .suggestions-dismissed-item {
   grid-template-columns: 3.25rem minmax(0, 1fr) auto;
@@ -360,8 +441,22 @@
   }
 }
 
+@media (pointer: coarse) {
+  .suggestions-display .segmented { padding: 1px; }
+  .suggestions-display .segmented-option { min-height: 2.5rem; }
+  .suggestion-album-dismiss { width: 2.75rem; height: 2.75rem; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .suggestion-card-dismiss {
+  .suggestion-card-dismiss,
+  .suggestion-album-card {
     transition: none;
   }
+
+  .suggestion-album-card:hover {
+    transform: none;
+  }
 }
+
+:root[data-reduce-motion="true"] .suggestion-album-card { transition: none; }
+:root[data-reduce-motion="true"] .suggestion-album-card:hover { transform: none; }

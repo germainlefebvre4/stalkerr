@@ -8,6 +8,11 @@
     "movie": "Movies",
     "tv": "TV shows"
   },
+  "display": {
+    "label": "Display",
+    "list": "List",
+    "album": "Album"
+  },
   "recent": {
     "heading": "Recently processed",
     "subtitle": "Best-rated titles that arrived in the last 7 days"
@@ -22,6 +27,7 @@
     "movie": "Movie",
     "tv": "TV show",
     "score": "{{score}}%",
+    "scoreLabel": "TMDB score {{score}}%",
     "votes_one": "{{formattedCount}} vote",
     "votes_other": "{{formattedCount}} votes",
     "dismiss": "Not interested",

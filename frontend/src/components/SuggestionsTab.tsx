@@ -9,7 +9,9 @@ import { FilterBar, type ActiveFilter } from './FilterBar';
 import { DismissedSuggestionsView } from './DismissedSuggestionsView';
 import { MediaOccurrenceDrawer } from './MediaOccurrenceDrawer';
 import { Pagination } from './Pagination';
+import { SuggestionAlbumCard } from './SuggestionAlbumCard';
 import { SuggestionCard } from './SuggestionCard';
+import { ViewSwitch } from './ViewSwitch';
 
 const TYPE_OPTIONS: SuggestionType[] = ['all', 'movie', 'tv'];
 const MODE_OPTIONS: SuggestionMode[] = ['best', 'discoveries'];
@@ -28,7 +30,7 @@ const LIBRARY_SERVICES: { key: 'radarr' | 'sonarr'; name: string; types: Suggest
 function SuggestionsPanel() {
   const { t, i18n } = useTranslation('suggestions');
   const {
-    type, setType, mode, setMode, genre, setGenre, decade, setDecade, clearFilters,
+    type, setType, mode, setMode, display, setDisplay, genre, setGenre, decade, setDecade, clearFilters,
     page, setPage, pageSize, zone, list, total, coverage, library, facets, dismissedCount,
     dismiss, dismissing, dismissError, clearDismissError, loading, error, reload,
   } = useSuggestions(true);
@@ -86,8 +88,10 @@ function SuggestionsPanel() {
 
   // The list is a ranking in "Best" mode only: Discoveries is drawn afresh each week.
   const rankOffset = (page - 1) * pageSize;
+  const Card = display === 'album' ? SuggestionAlbumCard : SuggestionCard;
+  const gridClass = display === 'album' ? 'album-grid' : 'suggestions-grid';
   const renderCard = (entry: SuggestionEntry, rank?: number) => (
-    <SuggestionCard
+    <Card
       key={suggestionKey(entry)}
       entry={entry}
       rank={rank}
@@ -121,6 +125,15 @@ function SuggestionsPanel() {
             </button>
           ) : (
             <>
+              <div className="suggestions-display">
+                <ViewSwitch
+                  id="suggestions-display-label"
+                  label={t('display.label')}
+                  value={display}
+                  options={(['list', 'album'] as const).map(value => ({ value, label: t(`display.${value}`) }))}
+                  onChange={setDisplay}
+                />
+              </div>
               <button type="button" onClick={() => setShowDismissed(true)} className="btn-secondary suggestions-dismissed-toggle" aria-label={t('dismissed.openCount', { count: dismissedCount })}>
                 <EyeOff size={15} aria-hidden="true" />
                 {t('dismissed.open')}
@@ -256,7 +269,7 @@ function SuggestionsPanel() {
                 {t('recent.heading')} <span className="suggestions-count tabular" aria-hidden="true">{zone.length}</span>
               </h3>
               <p className="suggestions-section-subtitle">{t('recent.subtitle')}</p>
-              <div className="suggestions-grid">{zone.map(entry => renderCard(entry))}</div>
+              <div className={gridClass}>{zone.map(entry => renderCard(entry))}</div>
             </section>
           )}
 
@@ -267,7 +280,7 @@ function SuggestionsPanel() {
                 <span className="suggestions-count tabular" aria-hidden="true">{total}</span>
               </h3>
               <p className="suggestions-section-subtitle">{mode === 'discoveries' ? t('list.discoveriesSubtitle') : t('list.subtitle')}</p>
-              <div className="suggestions-grid">
+              <div className={gridClass}>
                 {list.map((entry, index) => renderCard(entry, mode === 'best' ? rankOffset + index + 1 : undefined))}
               </div>
               <Pagination total={total} page={page} setPage={setPage} limit={pageSize} />

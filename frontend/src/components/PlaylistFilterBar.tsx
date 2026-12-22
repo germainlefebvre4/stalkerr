@@ -5,6 +5,7 @@ import { useIsMobile } from '../hooks/useMediaQuery';
 import type { PlaylistDisplay } from '../hooks/usePlaylistDisplay';
 import { ChipGroup, type ChipOption } from './ChipGroup';
 import { FilterBar, type ActiveFilter } from './FilterBar';
+import { ViewSwitch } from './ViewSwitch';
 
 type ContentFilter = 'all' | 'movies' | 'tvshows';
 type TMDBFilter = 'all' | 'yes' | 'no';
@@ -32,37 +33,6 @@ interface PlaylistFilterBarProps {
   onViewChange: (view: PlaylistView) => void;
   display: PlaylistDisplay;
   onDisplayChange: (display: PlaylistDisplay) => void;
-}
-
-interface SwitchProps<T extends string> {
-  id: string;
-  label: string;
-  value: T;
-  options: { value: T; label: string }[];
-  onChange: (value: T) => void;
-}
-
-function ViewSwitch<T extends string>({ id, label, value, options, onChange }: SwitchProps<T>) {
-  return (
-    <div className="control-group">
-      <span className="sr-only" id={id}>{label}</span>
-      <div className="segmented" role="radiogroup" aria-labelledby={id}>
-        {options.map(option => (
-          <button
-            key={option.value}
-            type="button"
-            role="radio"
-            aria-checked={value === option.value}
-            className="segmented-option"
-            data-state={value === option.value ? 'active' : 'inactive'}
-            onClick={() => onChange(option.value)}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
 }
 
 // The Playlist's filters: title search and the two view switches, which stay on

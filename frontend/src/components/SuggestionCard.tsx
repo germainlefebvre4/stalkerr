@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { SuggestionEntry } from '../types';
 import { PosterSlab } from './PosterSlab';
 
-interface SuggestionCardProps {
+export interface SuggestionCardProps {
   entry: SuggestionEntry;
   onOpen: (entry: SuggestionEntry) => void;
   /** Dismisses the title ("Not interested"). */

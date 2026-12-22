@@ -8,11 +8,15 @@ import {
   SuggestionsLibrary,
   SuggestionType,
 } from '../types';
+import type { PlaylistDisplay } from './usePlaylistDisplay';
 
 /** localStorage key under which the selected media type is remembered. */
 export const SUGGESTIONS_TYPE_STORAGE_KEY = 'stalkeer_suggestions_type';
 /** localStorage key under which the ordering mode ("Best" / "Discoveries") is remembered. */
 export const SUGGESTIONS_MODE_STORAGE_KEY = 'stalkeer_suggestions_mode';
+
+/** localStorage key under which the presentation (list or album) is remembered. */
+export const SUGGESTIONS_DISPLAY_STORAGE_KEY = 'stalkeer_suggestions_display';
 
 export const SUGGESTIONS_ZONE_LIMIT = 12;
 export const SUGGESTIONS_PAGE_SIZE = 20;
@@ -30,6 +34,10 @@ function readStoredMode(): SuggestionMode {
   return VALID_MODES.includes(stored as SuggestionMode) ? (stored as SuggestionMode) : 'best';
 }
 
+function readStoredDisplay(): PlaylistDisplay {
+  return localStorage.getItem(SUGGESTIONS_DISPLAY_STORAGE_KEY) === 'album' ? 'album' : 'list';
+}
+
 /** Identity of a title, the same one the server uses for a dismissal. */
 export function suggestionKey(entry: Pick<SuggestionEntry, 'media_type' | 'tmdb_id'>): string {
   return `${entry.media_type}:${entry.tmdb_id}`;
@@ -38,6 +46,9 @@ export function suggestionKey(entry: Pick<SuggestionEntry, 'media_type' | 'tmdb_
 /**
  * State of the Suggestions tab: the "Recently processed" zone and the ranked,
  * paginated list, loaded in parallel for the selected media type.
+ *
+ * The display (list or album) is remembered too; it only changes the presentation,
+ * so it neither reloads nor moves the page.
  *
  * The type and the ordering mode are read from localStorage in the state
  * initializers, so the very first request already uses the remembered values.
@@ -54,6 +65,7 @@ export function suggestionKey(entry: Pick<SuggestionEntry, 'media_type' | 'tmdb_
 export function useSuggestions(isActive: boolean) {
   const [type, setTypeState] = useState<SuggestionType>(readStoredType);
   const [mode, setModeState] = useState<SuggestionMode>(readStoredMode);
+  const [display, setDisplayState] = useState<PlaylistDisplay>(readStoredDisplay);
   const [genre, setGenreState] = useState('');
   const [decade, setDecadeState] = useState<number | null>(null);
   const [page, setPage] = useState(1);
@@ -89,6 +101,11 @@ export function useSuggestions(isActive: boolean) {
     localStorage.setItem(SUGGESTIONS_MODE_STORAGE_KEY, next);
     setModeState(next);
     setPage(1);
+  }, []);
+
+  const setDisplay = useCallback((next: PlaylistDisplay) => {
+    localStorage.setItem(SUGGESTIONS_DISPLAY_STORAGE_KEY, next);
+    setDisplayState(next);
   }, []);
 
   const setGenre = useCallback((next: string) => {
@@ -227,6 +244,8 @@ export function useSuggestions(isActive: boolean) {
     setType,
     mode,
     setMode,
+    display,
+    setDisplay,
     genre,
     setGenre,
     decade,

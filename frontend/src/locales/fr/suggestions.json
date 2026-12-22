@@ -8,6 +8,11 @@
     "movie": "Films",
     "tv": "Séries"
   },
+  "display": {
+    "label": "Affichage",
+    "list": "Liste",
+    "album": "Album"
+  },
   "recent": {
     "heading": "Récemment traités",
     "subtitle": "Titres les mieux notés arrivés ces 7 derniers jours"
@@ -22,6 +27,7 @@
     "movie": "Film",
     "tv": "Série",
     "score": "{{score}} %",
+    "scoreLabel": "Note TMDB {{score}} %",
     "votes_one": "{{formattedCount}} vote",
     "votes_other": "{{formattedCount}} votes",
     "dismiss": "Pas intéressé",

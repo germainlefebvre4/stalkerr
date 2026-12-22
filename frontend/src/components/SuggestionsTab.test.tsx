@@ -5,7 +5,7 @@ import * as Tabs from '@radix-ui/react-tabs';
 import i18n from '../i18n';
 import { SuggestionsTab } from './SuggestionsTab';
 import { api } from '../services/api';
-import { SUGGESTIONS_TYPE_STORAGE_KEY, SUGGESTIONS_MODE_STORAGE_KEY } from '../hooks/useSuggestions';
+import { SUGGESTIONS_DISPLAY_STORAGE_KEY, SUGGESTIONS_TYPE_STORAGE_KEY, SUGGESTIONS_MODE_STORAGE_KEY } from '../hooks/useSuggestions';
 import { DismissedSuggestion, SuggestionEntry, SuggestionsFacets } from '../types';
 import { movieEntry, seriesEntry, suggestionsPage } from '../test/suggestionFixtures';
 
@@ -731,5 +731,38 @@ describe('SuggestionsTab dismissed titles view', () => {
     } finally {
       await i18n.changeLanguage('en');
     }
+  });
+});
+
+describe('SuggestionsTab display', () => {
+  it('starts as a list, and switches both sections to posters without reloading', async () => {
+    mockResponses(suggestionsPage([movieEntry()]), suggestionsPage([seriesEntry()]));
+    renderTab();
+    await screen.findByText('Heat');
+    expect(screen.getByRole('radio', { name: 'List' })).toBeChecked();
+    const calls = vi.mocked(api.getSuggestions).mock.calls.length;
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Album' }));
+
+    const zone = screen.getByRole('region', { name: 'Recently processed' });
+    const list = screen.getByRole('region', { name: 'Best rated' });
+    expect(within(zone).getByRole('button', { name: 'Heat (1995), Movie, TMDB score 79%' })).toBeInTheDocument();
+    expect(within(list).getByRole('button', { name: 'MobLand (2025), TV show, TMDB score 86%, Rank 1' })).toHaveClass('is-stacked');
+    expect(localStorage.getItem(SUGGESTIONS_DISPLAY_STORAGE_KEY)).toBe('album');
+    expect(api.getSuggestions).toHaveBeenCalledTimes(calls);
+  });
+
+  it('remembers the album display, where a poster opens the title and can be dismissed', async () => {
+    localStorage.setItem(SUGGESTIONS_DISPLAY_STORAGE_KEY, 'album');
+    mockResponses(suggestionsPage([]), suggestionsPage([movieEntry()]));
+    renderTab();
+
+    const card = await screen.findByRole('button', { name: 'Heat (1995), Movie, TMDB score 79%, Rank 1' });
+    fireEvent.click(screen.getByRole('button', { name: 'Not interested: Heat' }));
+    await waitFor(() => expect(api.dismissSuggestion).toHaveBeenCalledWith('movie', 949));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    fireEvent.click(card);
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
   });
 });
