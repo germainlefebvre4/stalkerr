@@ -221,6 +221,12 @@ label.form-label:has(input[type="checkbox"]) {
   overflow-wrap: anywhere;
 }
 
+.override-context .override-current {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
 .override-context .override-context-heading {
   grid-column: 1 / -1;
   margin-top: 0.35rem;

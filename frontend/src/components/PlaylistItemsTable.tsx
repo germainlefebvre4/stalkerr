@@ -9,7 +9,7 @@ import {
   getProcessingStatusBadgeClass,
   getDownloadStatusBadgeClass,
 } from '../utils/pipelineState';
-import { itemMeta, itemPoster, itemTitle, inkIndex } from '../utils/playlistCards';
+import { itemMeta, itemPoster, itemTitle } from '../utils/playlistCards';
 import type { PlaylistDisplay } from '../hooks/usePlaylistDisplay';
 import { useIsMobile } from '../hooks/useMediaQuery';
 import { DayHeader } from './DayHeader';
@@ -219,7 +219,6 @@ export function PlaylistItemsTable({
                     <tr key={item.id} className={onRowClick ? 'clickable-row' : undefined} onClick={() => onRowClick?.(item)}>
                       <td>
                         <span className="row-name">
-                          <span className="row-swatch" data-ink={inkIndex(itemTitle(item))} aria-hidden="true" />
                           {priorityColumns ? (
                             <span className="row-text">
                               <span className="row-title">{item.tvg_name}</span>

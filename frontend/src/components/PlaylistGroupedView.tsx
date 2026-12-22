@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { MediaGroupItem, PlaylistItem } from '../types';
 import { api } from '../services/api';
 import { formatClock, getDateGroupLabel, groupEntriesByDay } from '../utils/date';
-import { aggregateBadge, episodeLabel, groupKey, inkIndex, seasonRangeLabel, seriesBadgeLabel, stateBadge } from '../utils/playlistCards';
+import { aggregateBadge, episodeLabel, groupKey, seasonRangeLabel, seriesBadgeLabel, stateBadge } from '../utils/playlistCards';
 import type { PlaylistDisplay } from '../hooks/usePlaylistDisplay';
 import { useIsMobile } from '../hooks/useMediaQuery';
 import { Pagination } from './Pagination';
@@ -306,7 +306,6 @@ export function PlaylistGroupedView({
                           <td>
                             <span className="row-name">
                               <ChevronRight size={14} className="row-chevron" aria-hidden="true" />
-                              <span className={`row-swatch${isMovie ? '' : ' is-stacked'}`} data-ink={inkIndex(title)} aria-hidden="true" />
                               <span className="row-title">{title}</span>
                               {group.year != null && <span className="control-hint tabular">({group.year})</span>}
                             </span>

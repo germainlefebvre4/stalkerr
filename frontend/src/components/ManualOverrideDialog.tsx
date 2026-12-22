@@ -5,6 +5,7 @@ import { api } from '../services/api';
 import { PlaylistItem, TMDBSearchResult } from '../types';
 import { useApiErrorMessage } from '../hooks/useApiErrorMessage';
 import { formatDate } from '../utils/date';
+import { usePosterUrl } from '../hooks/usePosterUrl';
 
 interface ManualOverrideDialogProps {
   isOpen: boolean;
@@ -60,6 +61,8 @@ export function ManualOverrideDialog({
   const [batchProgress, setBatchProgress] = useState<{ current: number; total: number } | null>(null);
   const [batchFailures, setBatchFailures] = useState<Array<{ title: string; error: string }>>([]);
   const resultsRef = useRef<HTMLDivElement>(null);
+  const currentMedia = overrideItemData ? (overrideItemData.tvshow ?? overrideItemData.movie) : undefined;
+  const [currentPosterUrl, onCurrentPosterError] = usePosterUrl(currentMedia?.poster_path);
 
   useEffect(() => {
     if (!overrideItemData) return;
@@ -244,7 +247,6 @@ export function ManualOverrideDialog({
     }
   };
 
-  const currentMedia = overrideItemData ? (overrideItemData.tvshow ?? overrideItemData.movie) : undefined;
   const visibleResults = selectedResult
     ? overrideSearchResults.filter(res => res.id === selectedResult.id)
     : overrideSearchResults;
@@ -273,7 +275,12 @@ export function ManualOverrideDialog({
                   <>
                     <dt className="override-context-heading">{t('manualOverride.currentMatchTitle')}</dt>
                     <dt>{t('manualOverride.currentTitleLabel')}</dt>
-                    <dd>{currentMedia.tmdb_title}{currentMedia.tmdb_year ? ` (${currentMedia.tmdb_year})` : ''}</dd>
+                    <dd className="override-current">
+                      {currentPosterUrl && (
+                        <img className="tmdb-poster" src={currentPosterUrl} alt="" referrerPolicy="no-referrer" onError={onCurrentPosterError} />
+                      )}
+                      <span>{currentMedia.tmdb_title}{currentMedia.tmdb_year ? ` (${currentMedia.tmdb_year})` : ''}</span>
+                    </dd>
                     {overrideItemData.tvshow && overrideItemData.tvshow.season != null && overrideItemData.tvshow.episode != null && (
                       <>
                         <dt>{t('manualOverride.currentSeasonEpisodeLabel')}</dt>

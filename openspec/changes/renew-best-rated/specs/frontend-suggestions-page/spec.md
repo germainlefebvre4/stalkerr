@@ -30,7 +30,7 @@ Each suggestion card SHALL offer a "Not interested" action, and so SHALL the ite
 - **THEN** its sidepanel SHALL NOT offer "Not interested"
 
 ### Requirement: Dismissed Titles View
-The page SHALL offer a way to open the list of dismissed titles, showing for each its title and year when known, its media type and the date of the dismissal, most recent first and paginated. Each entry SHALL have a "Restore" action that removes the dismissal and takes the entry out of the view. The control that opens the view SHALL show the number of dismissed titles, and SHALL remain reachable when the suggestions list is empty.
+The page SHALL offer a way to open the list of dismissed titles, showing for each its title and year when known, its media type and the date of the dismissal, most recent first and paginated. Each entry SHALL show the title's TMDB poster when it has one, and otherwise a slab in the title's ink. Each entry SHALL have a "Restore" action that removes the dismissal and takes the entry out of the view. The control that opens the view SHALL show the number of dismissed titles, and SHALL remain reachable when the suggestions list is empty.
 
 #### Scenario: Opening the view
 - **WHEN** the user opens the dismissed titles view

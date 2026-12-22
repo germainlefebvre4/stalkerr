@@ -679,6 +679,21 @@ describe('SuggestionsTab dismissed titles view', () => {
     await screen.findByRole('button', { name: 'Back to suggestions' });
   });
 
+  it('shows the poster of a dismissed title, and the ink slab without one', async () => {
+    mockResponses(suggestionsPage([]), suggestionsPage([]));
+    vi.mocked(api.getDismissedSuggestions).mockResolvedValue(
+      dismissedPage([dismissedEntry(1, { poster_path: '/gone.jpg' }), dismissedEntry(2)])
+    );
+    renderTab();
+    fireEvent.click(await screen.findByRole('button', { name: /^Dismissed titles/ }));
+
+    const view = await screen.findByRole('region', { name: 'Dismissed titles' });
+    const slab = (title: string) => within(view).getByText(title).closest('li')!.querySelector('.suggestion-card-slab')!;
+    expect(slab('Gone 1').querySelector('img')).toHaveAttribute('src', 'https://image.tmdb.org/t/p/w342/gone.jpg');
+    expect(slab('Gone 2').querySelector('img')).toBeNull();
+    expect(slab('Gone 2').querySelector('svg')).not.toBeNull();
+  });
+
   it('lists a title that is no longer stored by its id, and still offers to restore it', async () => {
     mockResponses(suggestionsPage([]), suggestionsPage([]));
     vi.mocked(api.getDismissedSuggestions).mockResolvedValue(

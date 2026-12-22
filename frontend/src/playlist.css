@@ -290,24 +290,6 @@ tr[aria-expanded="true"] .row-chevron,
 .episode-row td { background: var(--accent-tint); }
 .episode-row td:first-child { padding-left: 3rem; }
 
-.row-swatch {
-  display: inline-block;
-  width: 1.5rem;
-  height: 2.1rem;
-  flex-shrink: 0;
-  background: var(--ink-1);
-  border-radius: 4px;
-}
-
-.row-swatch[data-ink="1"] { background: var(--ink-2); }
-.row-swatch[data-ink="2"] { background: var(--ink-3); }
-.row-swatch[data-ink="3"] { background: var(--ink-4); }
-.row-swatch[data-ink="4"] { background: var(--ink-5); }
-.row-swatch[data-ink="5"] { background: var(--ink-6); }
-.row-swatch.is-stacked {
-  box-shadow: 3px 3px 0 -1px var(--ink-scrim);
-}
-
 /* Title panel: one movie or series */
 .title-panel {
   position: fixed;

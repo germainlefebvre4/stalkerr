@@ -39,4 +39,17 @@ describe('ManualOverrideDialog', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: /First match/ }));
     expect(screen.queryByRole('checkbox')).toBeNull();
   });
+
+  it('shows the poster of the current match, and none when it has no artwork', () => {
+    const matched = (poster_path?: string) =>
+      ({ ...item, tvshow: { id: 1, tmdb_id: 10, tmdb_title: 'Current Show', tmdb_year: 2001, poster_path } }) as PlaylistItem;
+    const poster = () => screen.getByText('Current Show (2001)').closest('dd')!.querySelector('img');
+
+    const { rerender } = render(<ManualOverrideDialog isOpen onOpenChange={vi.fn()} overrideItemData={matched('/current.jpg')} onSuccess={vi.fn()} />);
+    expect(poster()).toHaveAttribute('src', 'https://image.tmdb.org/t/p/w342/current.jpg');
+    expect(poster()).toHaveAttribute('referrerpolicy', 'no-referrer');
+
+    rerender(<ManualOverrideDialog isOpen onOpenChange={vi.fn()} overrideItemData={matched()} onSuccess={vi.fn()} />);
+    expect(poster()).toBeNull();
+  });
 });

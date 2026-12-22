@@ -68,14 +68,15 @@ type DismissalResponse struct {
 	DismissedAt time.Time `json:"dismissed_at"`
 }
 
-// DismissedSuggestion is one entry of GET /api/v1/suggestions/dismissals. Title
-// and Year are omitted when the title is no longer stored.
+// DismissedSuggestion is one entry of GET /api/v1/suggestions/dismissals. Title,
+// Year and PosterPath are omitted when the title is no longer stored.
 type DismissedSuggestion struct {
 	MediaType   string    `json:"media_type"`
 	TMDBID      int       `json:"tmdb_id"`
 	DismissedAt time.Time `json:"dismissed_at"`
 	Title       string    `json:"title,omitempty"`
 	Year        int       `json:"year,omitempty"`
+	PosterPath  *string   `json:"poster_path,omitempty"`
 }
 
 // SuggestionsResponse is the paginated response of GET /api/v1/suggestions.

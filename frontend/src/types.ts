@@ -598,6 +598,7 @@ export interface DismissedSuggestion {
   dismissed_at: string;
   title?: string;
   year?: number;
+  poster_path?: string;
 }
 
 /** Response of GET /api/v1/suggestions/dismissals. */
