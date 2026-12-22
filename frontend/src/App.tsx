@@ -423,24 +423,6 @@ export default function App() {
       </>
       )}
 
-      {!isSettingsOpen && isMobile && (
-        <nav className="mobile-tab-bar">
-          {MOBILE_NAV_ITEMS.map(({ value, labelKey, icon: Icon }) => (
-            <button
-              key={value}
-              type="button"
-              className="mobile-tab-bar-btn"
-              data-state={activeTab === value ? 'active' : 'inactive'}
-              aria-current={activeTab === value ? 'page' : undefined}
-              onClick={() => setActiveTab(value)}
-            >
-              <Icon size={20} aria-hidden="true" className="mobile-tab-bar-icon" />
-              <span className="mobile-tab-bar-label">{t(labelKey)}</span>
-            </button>
-          ))}
-        </nav>
-      )}
-
       <CreateFilterDialog
         isOpen={isCreateFilterOpen}
         onOpenChange={setIsCreateFilterOpen}
@@ -470,6 +452,24 @@ export default function App() {
       />
 
     </div>
+    {/* Beside the page container, not in it: on mobile only the container scrolls. */}
+    {!isSettingsOpen && isMobile && (
+      <nav className="mobile-tab-bar">
+        {MOBILE_NAV_ITEMS.map(({ value, labelKey, icon: Icon }) => (
+          <button
+            key={value}
+            type="button"
+            className="mobile-tab-bar-btn"
+            data-state={activeTab === value ? 'active' : 'inactive'}
+            aria-current={activeTab === value ? 'page' : undefined}
+            onClick={() => setActiveTab(value)}
+          >
+            <Icon size={20} aria-hidden="true" className="mobile-tab-bar-icon" />
+            <span className="mobile-tab-bar-label">{t(labelKey)}</span>
+          </button>
+        ))}
+      </nav>
+    )}
     </Tabs.Root>
   );
 }

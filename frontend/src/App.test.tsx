@@ -269,6 +269,15 @@ describe('App shell', () => {
     expect(bar.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
   });
 
+  it('keeps the mobile bar outside the scrolling page container', async () => {
+    setMatchMedia(true);
+    const container = await renderApp();
+
+    const bar = container.querySelector('.mobile-tab-bar')!;
+    expect(bar.closest('.app-container')).toBeNull();
+    expect(bar.parentElement).toHaveClass('app-shell');
+  });
+
   it('writes the active tab to storage when a rail entry is chosen', async () => {
     setMatchMedia(false);
     await renderApp();
