@@ -30,11 +30,19 @@
   color: var(--text-secondary);
 }
 
+/* The view switch is wide: the title yields further so that the switch does not
+   drop under it for the few pixels where the rail has just appeared. */
+.arr-suite .arr-header > div:first-child {
+  flex-basis: 11rem;
+}
+
 /* ---------- Résumé ---------- */
 
+/* Two 23rem panels and their gap make 47rem, the lists' breakpoint: side by
+   side only once, past the point where the rail takes its width. */
 .arr-summary {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
   gap: 1rem;
 }
 
