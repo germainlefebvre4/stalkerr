@@ -28,6 +28,16 @@
   "confirm": {
     "deleteFilter": "Êtes-vous sûr de vouloir supprimer définitivement ce filtre de tri ?"
   },
+  "filterPanel": {
+    "open": "Filtres",
+    "openCount_one": "Filtres, {{count}} actif",
+    "openCount_other": "Filtres, {{count}} actifs",
+    "close": "Fermer",
+    "reset": "Réinitialiser",
+    "apply": "Voir les résultats",
+    "active": "Filtres actifs",
+    "remove": "Retirer le filtre : {{label}}"
+  },
   "media": {
     "unnamed": "Média"
   },

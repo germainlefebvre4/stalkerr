@@ -11,6 +11,12 @@
   margin-bottom: 1.25rem;
 }
 
+/* The title block yields to a single action before that action wraps under it. */
+.arr-header > div:first-child {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
 .arr-title {
   font-size: 1.35rem;
   font-weight: 800;
@@ -24,11 +30,19 @@
   color: var(--text-secondary);
 }
 
+/* The view switch is wide: the title yields further so that the switch does not
+   drop under it for the few pixels where the rail has just appeared. */
+.arr-suite .arr-header > div:first-child {
+  flex-basis: 11rem;
+}
+
 /* ---------- Résumé ---------- */
 
+/* Two 23rem panels and their gap make 47rem, the lists' breakpoint: side by
+   side only once, past the point where the rail takes its width. */
 .arr-summary {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 21rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr));
   gap: 1rem;
 }
 
@@ -253,11 +267,31 @@
   white-space: nowrap;
 }
 
-.arr-filter-groups {
-  display: flex;
+.arr-filter-top--wrap {
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.6rem 1.25rem;
+}
+
+.arr-filter-top--wrap > .arr-search {
+  flex-basis: 14rem;
+}
+
+.arr-filter-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.25rem;
+}
+
+/* One row per group, the captions sharing the first column. */
+.arr-filter-groups {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+.arr-filter-groups > * {
+  grid-column: 1 / -1;
 }
 
 .filter-group {
@@ -266,8 +300,41 @@
   gap: 0.5rem;
 }
 
-.filter-group--actions {
-  margin-left: auto;
+.arr-filter-groups > .filter-group {
+  display: grid;
+  grid-template-columns: subgrid;
+}
+
+.arr-filter-groups > .filter-group > :is(select, input) {
+  justify-self: start;
+}
+
+.arr-filter-groups > .control-hint {
+  grid-column: 2;
+}
+
+.filter-select,
+.filter-input {
+  width: auto;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.85rem;
+}
+
+.filter-select {
+  min-width: 12rem;
+  padding-right: 1.75rem;
+}
+
+.filter-input {
+  width: min(20rem, 100%);
+}
+
+.arr-filter-groups > .filter-actions {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
 }
 
 .filter-caption {
@@ -307,16 +374,197 @@
   border-color: var(--accent-button);
 }
 
-.arr-reset {
+.arr-reset,
+.arr-filter-main > .arr-refresh {
   padding: 0.35rem 0.8rem;
   font-size: 0.82rem;
+}
+
+/* ---------- Filters on phones ---------- */
+
+.arr-filter-trigger,
+.arr-refresh--icon {
+  flex: none;
+  min-height: 2.75rem;
+}
+
+.arr-filter-trigger {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding-inline: 0.75rem;
+}
+
+/* No search on the row: refresh goes to its far end. */
+.arr-filter-trigger + .arr-refresh--icon:last-child {
+  margin-left: auto;
+}
+
+.arr-refresh--icon {
+  justify-content: center;
+  width: 2.75rem;
+  padding: 0;
+}
+
+/* On the corner, so that the count takes no width from the search field. */
+.arr-filter-count {
+  position: absolute;
+  top: -0.4rem;
+  right: -0.3rem;
+  min-width: 1.25rem;
+  padding: 0 0.3rem;
+  font-size: 0.7rem;
+  line-height: 1.25rem;
+  text-align: center;
+  color: var(--on-accent);
+  background: var(--accent-button);
+  border-radius: 9999px;
+}
+
+.arr-filter-active {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.filter-chip--remove {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.25rem;
+  color: var(--text-main);
+  background: var(--accent-tint);
+  border-color: var(--border-color-strong);
+}
+
+/* A 44px target around a smaller chip. */
+.filter-chip--remove::after {
+  content: '';
+  position: absolute;
+  inset: -0.25rem 0;
+}
+
+.filter-sheet {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 101;
+  display: flex;
+  flex-direction: column;
+  max-height: 85dvh;
+  background: var(--bg-card);
+  border-top: 1px solid var(--border-color);
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  box-shadow: var(--shadow-lg);
+  outline: none;
+  animation: sheetIn 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.filter-sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.filter-sheet-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.filter-sheet-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--text-secondary);
+  border-radius: var(--radius-sm);
+}
+
+.filter-sheet-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-height: 0;
+  padding: 1rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.filter-sheet-body .filter-group {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.filter-sheet-body .filter-group .filter-caption {
+  align-self: flex-start;
+  padding-top: 0;
+}
+
+.filter-sheet-body .filter-chips {
+  gap: 0.5rem;
+}
+
+.filter-sheet-body .filter-chip {
+  min-height: 2.75rem;
+}
+
+.filter-sheet-body :is(select, .custom-input) {
+  width: 100%;
+  min-height: 2.75rem;
+  font-size: 1rem;
+}
+
+.filter-sheet-footer {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border-color);
+}
+
+.filter-sheet-footer .btn-primary {
+  flex: 1;
+  justify-content: center;
+}
+
+@media (max-width: 767.98px) {
+  .arr-filter-top {
+    gap: 0.4rem;
+  }
+
+  .arr-search {
+    padding-inline: 0.65rem;
+  }
+}
+
+/* iOS zooms the page on focusing a field set under 16px */
+@media (pointer: coarse) {
+  .arr-search input,
+  .arr-filter-groups :is(select, .custom-input) {
+    font-size: 1rem;
+  }
+
+  .arr-filter-groups .filter-chip {
+    min-height: 2.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .filter-sheet {
+    animation: none;
+  }
 }
 
 /* ---------- List ---------- */
 
 /* Chips keep their sentence case (the shared .badge capitalises). */
-.arr-list .badge,
-.arr-hero-chips .badge {
+.arr-list .badge {
   text-transform: none;
 }
 
@@ -376,9 +624,19 @@ button.arr-row:focus-visible {
 
 /* Poster: a full-height slab in the title's ink, as in the Playlist cards. */
 .arr-poster {
+  position: relative;
   align-self: stretch;
   min-height: 4.5rem;
   background: var(--ink-1);
+}
+
+/* Out of flow, so the artwork never sets the row height. */
+.arr-poster img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .arr-poster[data-ink="1"] { background: var(--ink-2); }
@@ -430,6 +688,12 @@ button.arr-row:focus-visible {
   color: var(--text-secondary);
 }
 
+/* A long match label (French) pushes its count under it rather than out of the column. */
+.arr-cell--playlist:not(.arr-cell--progress) {
+  flex-wrap: wrap;
+  row-gap: 0.25rem;
+}
+
 .arr-cell--progress {
   flex-direction: column;
   align-items: stretch;
@@ -475,8 +739,10 @@ button.arr-row:focus-visible {
 }
 
 /* Narrow list (measured on the list, not the viewport, since the rail eats width):
-   the poster spans two lines, the chips wrap under the title, offset past it. */
-@container (max-width: 43.75rem) {
+   the poster spans two lines, the chips wrap under the title, offset past it.
+   Wider than the other lists' 47rem: the three fixed state columns would
+   otherwise leave the title too little room and cut it off. */
+@container (max-width: 53rem) {
   .arr-row {
     grid-template-columns: 3.25rem minmax(0, 1fr) 1rem;
     column-gap: 0.9rem;
@@ -519,38 +785,14 @@ button.arr-row:focus-visible {
   }
 }
 
+/* Phone width: the chips wrap twice, so the poster widens to stay near 2:3. */
+@container (max-width: 26rem) {
+  .arr-row {
+    grid-template-columns: 4.5rem minmax(0, 1fr) 1rem;
+  }
+}
+
 /* ---------- Detail drawer ---------- */
-
-.arr-hero {
-  display: flex;
-  flex: 1 1 100%;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 0.4rem;
-  min-height: 7rem;
-  padding: 1rem;
-  color: var(--on-ink);
-  background: var(--ink-1);
-  border-radius: var(--radius-lg);
-}
-
-.arr-hero[data-ink="1"] { background: var(--ink-2); }
-.arr-hero[data-ink="2"] { background: var(--ink-3); }
-.arr-hero[data-ink="3"] { background: var(--ink-4); }
-.arr-hero[data-ink="4"] { background: var(--ink-5); }
-.arr-hero[data-ink="5"] { background: var(--ink-6); }
-
-.arr-hero h3 {
-  font-size: 1.5rem;
-  font-weight: 800;
-  line-height: 1.1;
-}
-
-.arr-hero-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
 
 /* ---------- Series tree inside the Arr item drawer ---------- */
 
@@ -610,12 +852,51 @@ button.arr-row:focus-visible {
   border-bottom: 1px solid var(--border-color);
 }
 
-.tree-occurrences {
-  margin-bottom: 0.75rem;
-  padding: 0.5rem;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
+/* Phones: a season holds episode rows, and an open episode holds its files as
+   indented rows on the accent tint, as the Playlist list does. */
+.arr-episodes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--border-color);
+}
+
+.arr-episodes > li + li { border-top: 1px solid var(--border-color); }
+
+.arr-episode-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.6rem 1rem 0.6rem 1.5rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-main);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.arr-episode-row:focus-visible { outline-offset: -2px; }
+
+.arr-episode.is-open > .mobile-episodes { border-top: 1px solid var(--border-color); }
+
+.arr-episode .mobile-episode-row {
+  flex-wrap: wrap;
+  padding-left: 2.75rem;
+}
+
+.arr-episode .mobile-episodes-note { padding-left: 2.75rem; }
+
+.arr-episode-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
 }
 
 .tree-table {

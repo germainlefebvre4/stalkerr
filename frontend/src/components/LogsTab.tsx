@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import * as Tabs from '@radix-ui/react-tabs';
-import { ChevronRight, RefreshCw } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ProcessingLog } from '../types';
 import { formatDate, formatRunDuration } from '../utils/date';
 import { getLogStatusBadgeClass, logStatusLabel } from '../utils/logState';
 import { ChipGroup, type ChipOption } from './ChipGroup';
+import { FilterBar } from './FilterBar';
+import { redactUrls } from '../utils/urls';
 
 interface LogsTabProps {
   logs: ProcessingLog[];
@@ -17,7 +19,7 @@ interface LogsTabProps {
 type StatusFilter = '' | ProcessingLog['status'];
 
 // History of processing runs, one row each: status first (text + dot, never
-// colour alone), then what ran and when, then its outcome (counts, or the error
+// colour alone), then when it ran and for how long, then its outcome (counts, or the error
 // for a failed run), then how many items it touched. The status filter works on
 // the runs already loaded.
 export function LogsTab({ logs, logsLoading, onFetchLogs, onRowClick }: LogsTabProps) {
@@ -31,6 +33,7 @@ export function LogsTab({ logs, logsLoading, onFetchLogs, onRowClick }: LogsTabP
     { value: 'in_progress', label: t('status.inProgress') },
   ];
 
+  const selected = options.find(option => option.value !== '' && option.value === statusFilter);
   const visible = statusFilter ? logs.filter(log => log.status === statusFilter) : logs;
 
   return (
@@ -42,17 +45,14 @@ export function LogsTab({ logs, logsLoading, onFetchLogs, onRowClick }: LogsTabP
         </div>
       </header>
 
-      <div className="arr-filter-bar">
-        <div className="arr-filter-groups">
-          <ChipGroup caption={t('filter.status')} id="logs-filter-status" options={options} value={statusFilter} onChange={value => setStatusFilter(value as StatusFilter)} />
-          <div className="filter-group--actions">
-            <button type="button" onClick={onFetchLogs} className="btn-secondary arr-refresh">
-              <RefreshCw size={15} aria-hidden="true" />
-              {t('refresh')}
-            </button>
-          </div>
-        </div>
-      </div>
+      <FilterBar
+        refresh={{ label: t('refresh'), onClick: onFetchLogs }}
+        active={selected ? [{ key: selected.value, label: selected.label, onRemove: () => setStatusFilter('') }] : []}
+        isDefault={statusFilter === ''}
+        onReset={() => setStatusFilter('')}
+      >
+        <ChipGroup caption={t('filter.status')} id="logs-filter-status" options={options} value={statusFilter} onChange={value => setStatusFilter(value as StatusFilter)} />
+      </FilterBar>
 
       {logsLoading && logs.length === 0 ? (
         <div className="arr-state">{t('loading')}</div>
@@ -80,15 +80,12 @@ export function LogsTab({ logs, logsLoading, onFetchLogs, onRowClick }: LogsTabP
                       <span className={`badge badge--dot ${getLogStatusBadgeClass(log.status)}`}>{logStatusLabel(log.status, t)}</span>
                     </span>
                     <span className="log-run">
-                      <b className="mono">{log.action}</b>
-                      <span className="log-when">
-                        {formatDate(log.started_at, i18n.language)}
-                        {log.status !== 'in_progress' && duration && <> · <span className="tabular">{duration}</span></>}
-                      </span>
+                      <b className="tabular">{formatDate(log.started_at, i18n.language)}</b>
+                      {log.status !== 'in_progress' && duration && <span className="log-duration tabular">{duration}</span>}
                     </span>
                     <span className="log-outcome">
                       {log.error_message ? (
-                        <span className="log-error" title={log.error_message}>{log.error_message}</span>
+                        <span className="log-error" title={redactUrls(log.error_message)}>{redactUrls(log.error_message)}</span>
                       ) : hasCounts ? (
                         <span className="log-counts">
                           <span><b className="tabular">{log.movies_count?.toLocaleString()}</b> {t('counts.movies')}</span>

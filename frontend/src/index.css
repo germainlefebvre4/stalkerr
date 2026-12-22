@@ -216,10 +216,6 @@ html {
   }
 }
 
-.tab-panel {
-  padding: 2rem;
-}
-
 /* Lets a long, space-free technical value (a URL, a mount path) wrap within
    its card instead of forcing the page to scroll horizontally, without
    affecting normal word breaking elsewhere. Scoped to the value element
@@ -541,7 +537,8 @@ html {
   top: 0;
   right: 750px;
   bottom: 0;
-  width: 100%;
+  /* Takes what the first drawer leaves, so it never starts off screen. */
+  width: calc(100% - 750px);
   max-width: 750px;
   padding: 2rem;
   z-index: 101;
@@ -554,24 +551,91 @@ html {
   overflow-y: auto;
 }
 
-/* Copiable code block and technical section */
-.technical-block-container {
-  position: relative;
+/* Too little room left beside the first drawer to read in: cover it instead. */
+@media (max-width: 1199.98px) {
+  .drawer-content--secondary {
+    right: 0;
+    width: 100%;
+  }
+}
+
+/* Raw M3U data: provenance for troubleshooting, closed until asked for. A
+   full-width row of the origin well, so it reads as something to open. */
+.occ-raw {
+  margin: 0 -0.75rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.occ-raw > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.5rem;
+  padding: 0 0.75rem;
+  list-style: none;
+  cursor: pointer;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.occ-raw > summary::-webkit-details-marker {
+  display: none;
+}
+
+.occ-raw > summary:hover {
+  color: var(--text-main);
+  background: var(--bg-active);
+}
+
+.occ-raw > summary:focus-visible {
+  outline: 2px solid var(--primary-accent);
+  outline-offset: -2px;
+  border-radius: var(--radius-sm);
+}
+
+.occ-raw[open] > summary > svg {
+  transform: rotate(90deg);
+}
+
+.occ-raw-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.25rem 0.75rem 0.75rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.occ-raw-line {
+  margin: 0;
+}
+
+.occ-raw-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
   margin-top: 0.5rem;
+}
+
+.occ-raw-head h4 {
+  margin: 0;
+  font-size: inherit;
+  font-weight: 600;
 }
 
 .technical-block {
   margin: 0;
-  background-color: var(--bg-app);
+  background-color: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-sm);
-  padding: 1rem;
-  padding-right: 4.5rem;
+  padding: 0.5rem 0.65rem;
   font-family: var(--font-mono);
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   line-height: 1.5;
-  overflow-x: auto;
-  overflow-y: auto;
+  color: var(--text-secondary);
+  overflow: auto;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
@@ -583,6 +647,12 @@ html {
 .technical-block:focus-visible {
   outline: 2px solid var(--primary-accent);
   outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .occ-raw > summary {
+    min-height: 2.75rem;
+  }
 }
 
 
@@ -692,7 +762,8 @@ html {
   background-color: var(--accent-tint);
 }
 
-/* Page container */
+/* Page container. It alone sets the page gutter: page roots add no padding,
+   margin or border of their own, so every title starts at the same point. */
 .app-container {
   min-width: 0;
   width: 100%;
@@ -857,18 +928,6 @@ html {
   transform: rotate(180deg);
 }
 
-.advanced-filters-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 1rem;
-  margin-top: 0.75rem;
-}
-
-.advanced-filters-grid .custom-input,
-.advanced-filters-grid .custom-select {
-  width: 100%;
-}
-
 /* Toggle switch (boolean settings) */
 .view-toggle-switch {
   display: inline-flex;
@@ -954,9 +1013,9 @@ html {
   border: 1px solid var(--status-pending-border);
 }
 
-/* Full-width table on desktop, flush with the surrounding card's padding */
+/* Full-width table on desktop, flush with the drawer's padding */
 @media (min-width: 768px) {
-  .table-flush {
+  .drawer-content .table-flush {
     margin-left: -2rem;
     margin-right: -2rem;
   }
@@ -982,20 +1041,13 @@ html {
   }
 
   .app-container {
-    padding: 0 0.75rem calc(var(--mobile-tab-bar-height) + env(safe-area-inset-bottom));
+    /* The bar is its buttons plus its own padding and border; the rest is the
+       breathing room under the last row. */
+    padding: 0 0.75rem calc(var(--mobile-tab-bar-height) + 1.5rem + env(safe-area-inset-bottom));
   }
 
   .dry-run-columns {
     grid-template-columns: 1fr;
-  }
-
-  .tab-panel {
-    background: none;
-    border: none;
-    border-radius: 0;
-    box-shadow: none;
-    padding: 0.85rem 0;
-    border-top: 1px solid var(--border-color-strong);
   }
 
   .btn-primary,

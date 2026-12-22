@@ -19,15 +19,31 @@ describe('StatusBadge', () => {
 });
 
 describe('TitleCard', () => {
-  const model = { key: '1', title: 'Stranger Things', meta: 'S04E09', timestamp: '2026-12-20T09:24:00', state: 'failed' };
+  const model = { key: '1', title: 'Stranger Things', meta: 'S04E09', state: 'failed' };
 
-  it('shows title, meta, time and a failed badge with text', () => {
+  it('shows title, meta and a failed badge with text, without a time', () => {
     const { container } = wrap(<TitleCard model={model} onOpen={() => {}} />);
     expect(screen.getByText('Stranger Things')).toBeInTheDocument();
     expect(screen.getByText('S04E09')).toBeInTheDocument();
     expect(screen.getByText('Failed')).toBeInTheDocument();
-    expect(container.textContent).toMatch(/09:24/);
+    expect(container.textContent).not.toMatch(/\d{2}:\d{2}/);
     expect(container.querySelector('img')).toBeNull();
+  });
+
+  it('shows the poster and falls back to the ink card when it cannot load', () => {
+    const { container } = wrap(<TitleCard model={{ ...model, posterPath: '/p.jpg' }} onOpen={() => {}} />);
+    const img = container.querySelector('img')!;
+    expect(img).toHaveAttribute('src', 'https://image.tmdb.org/t/p/w342/p.jpg');
+    expect(screen.getByRole('button')).toHaveClass('has-poster');
+    fireEvent.error(img);
+    expect(container.querySelector('img')).toBeNull();
+    expect(screen.getByRole('button')).not.toHaveClass('has-poster');
+  });
+
+  it('carries no badge for a title that was only processed', () => {
+    const { container } = wrap(<TitleCard model={{ ...model, state: 'processed' }} onOpen={() => {}} />);
+    expect(container.querySelector('.status-badge')).toBeNull();
+    expect(screen.getByRole('button')).toHaveAccessibleName('Stranger Things S04E09');
   });
 
   it('gives every card of one title the same ink', () => {
@@ -68,6 +84,11 @@ describe('SeriesCard', () => {
     expect((bar.firstElementChild as HTMLElement).style.width).toBe('89%');
   });
 
+  it('shows the series poster', () => {
+    const { container } = wrap(<SeriesCard group={{ ...group, poster_path: '/s.jpg' }} title="The Show" onOpen={() => {}} />);
+    expect(container.querySelector('img')).toHaveAttribute('src', 'https://image.tmdb.org/t/p/w342/s.jpg');
+  });
+
   it('surfaces a single failed episode in the aggregated badge', () => {
     wrap(<SeriesCard group={group} title="The Show" onOpen={() => {}} />);
     expect(screen.getByText('1 error')).toBeInTheDocument();
@@ -77,6 +98,17 @@ describe('SeriesCard', () => {
     wrap(<SeriesCard group={{ ...group, state_counts: { downloaded: 9 } }} title="The Show" onOpen={() => {}} />);
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
     expect(screen.getByText('Complete')).toBeInTheDocument();
+  });
+
+  it('counts the downloaded episodes of a partially downloaded series', () => {
+    wrap(<SeriesCard group={{ ...group, state_counts: { downloaded: 3, processed: 6 } }} title="The Show" onOpen={() => {}} />);
+    expect(screen.getByText('3/9 downloaded')).toBeInTheDocument();
+  });
+
+  it('carries no badge when no episode has been acted on', () => {
+    const { container } = wrap(<SeriesCard group={{ ...group, state_counts: { processed: 9 } }} title="The Show" onOpen={() => {}} />);
+    expect(container.querySelector('.status-badge')).toBeNull();
+    expect(screen.getByRole('button')).toHaveAccessibleName('The Show, series, 9 episodes');
   });
 
   it('shows a season range across several seasons', () => {

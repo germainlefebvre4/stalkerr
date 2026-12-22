@@ -122,6 +122,27 @@ describe('ErrorsTable', () => {
     expect(screen.getByRole('button', { name: /Ext Movie/ }).querySelector('.err-year')?.textContent).toBe('');
   });
 
+  it('shows the movie or series poster in the row slab, and the ink without one', () => {
+    renderTable([
+      {
+        ...baseDownload,
+        content: { type: 'movies', title: 'With Poster', movie: { id: 1, tmdb_id: 2, tmdb_title: 'With Poster', tmdb_year: 2000, poster_path: '/m.jpg' } },
+      },
+      {
+        ...baseDownload,
+        id: 2,
+        content: { type: 'tvshows', title: 'Series Poster', tvshow: { id: 3, tmdb_id: 4, tmdb_title: 'Series Poster', tmdb_year: 2001, poster_path: '/s.jpg' } },
+      },
+      { ...baseDownload, id: 3, content: { type: 'movies', title: 'No Poster' } },
+    ]);
+    const slab = (name: RegExp) => screen.getByRole('button', { name }).querySelector('.arr-poster')!;
+
+    expect(slab(/With Poster/).querySelector('img')).toHaveAttribute('src', 'https://image.tmdb.org/t/p/w342/m.jpg');
+    expect(slab(/Series Poster/).querySelector('img')).toHaveAttribute('src', 'https://image.tmdb.org/t/p/w342/s.jpg');
+    expect(slab(/No Poster/).querySelector('img')).toBeNull();
+    expect(slab(/No Poster/)).toHaveAttribute('data-ink');
+  });
+
   it('contains no emoji', () => {
     renderTable([{ ...baseDownload, content: { type: 'movies', title: 'Plain' }, duplicate_siblings: [{ download_info_id: 2, download_path: '/x.mkv' }] }]);
     expect(document.body.textContent).not.toMatch(/\p{Extended_Pictographic}/u);

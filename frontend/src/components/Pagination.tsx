@@ -10,14 +10,25 @@ interface PaginationProps {
   limit: number;
   setLimit?: (limit: number) => void;
   limitOptions?: number[];
+  /** Size actually served for an option, when a grid rounds it up to full rows. */
+  pageSizeFor?: (option: number) => number;
 }
 
-export function Pagination({ total, page, setPage, limit, setLimit, limitOptions }: PaginationProps) {
+export function Pagination({
+  total,
+  page,
+  setPage,
+  limit,
+  setLimit,
+  limitOptions,
+  pageSizeFor = option => option,
+}: PaginationProps) {
   const { t } = useTranslation('playlist');
   const isMobile = useIsMobile();
   const [gotoPageInput, setGotoPageInput] = React.useState('');
 
-  const totalPages = Math.ceil(total / limit);
+  const pageSize = pageSizeFor(limit);
+  const totalPages = Math.ceil(total / pageSize);
 
   const handleGotoPage = () => {
     const parsed = parseInt(gotoPageInput, 10);
@@ -37,8 +48,8 @@ export function Pagination({ total, page, setPage, limit, setLimit, limitOptions
       <div className="pagination-info">
         <span className="pagination-summary tabular">
           {t('pagination.showing', {
-            from: (page - 1) * limit + 1,
-            to: Math.min(page * limit, total),
+            from: (page - 1) * pageSize + 1,
+            to: Math.min(page * pageSize, total),
             total,
           })}
         </span>
@@ -52,7 +63,7 @@ export function Pagination({ total, page, setPage, limit, setLimit, limitOptions
               className="custom-select pagination-select"
             >
               {limitOptions.map(option => (
-                <option key={option} value={option}>{option}</option>
+                <option key={option} value={option}>{pageSizeFor(option)}</option>
               ))}
             </select>
             <span>{t('pagination.perPage')}</span>

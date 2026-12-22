@@ -2,9 +2,9 @@ import React from 'react';
 import { Clapperboard, EyeOff, Tv } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { SuggestionEntry } from '../types';
-import { inkIndex } from '../utils/playlistCards';
+import { PosterSlab } from './PosterSlab';
 
-interface SuggestionCardProps {
+export interface SuggestionCardProps {
   entry: SuggestionEntry;
   onOpen: (entry: SuggestionEntry) => void;
   /** Dismisses the title ("Not interested"). */
@@ -16,14 +16,14 @@ interface SuggestionCardProps {
 }
 
 /**
- * One suggested title, as a row: a slab in the title's ink (the rank when the
- * list is ranked, the media type otherwise), the title with its type and genres,
+ * One suggested title, as a row: the TMDB poster (a slab in the title's ink,
+ * with the media type, when there is none), the rank when the list is ranked,
+ * the title with its type and genres,
  * and the score. The row is a container: its activatable area (a keyboard-
  * activatable element, not a link) opens the existing item details, and a
  * separate "Not interested" button, a sibling of that area, dismisses the title
  * without opening anything. A role="button" element must not contain another
- * button, hence the two siblings. It deliberately shows no poster and offers no
- * download control.
+ * button, hence the two siblings. It offers no download control.
  */
 export function SuggestionCard({ entry, onOpen, onDismiss, dismissing = false, rank }: SuggestionCardProps) {
   const { t, i18n } = useTranslation('suggestions');
@@ -50,9 +50,9 @@ export function SuggestionCard({ entry, onOpen, onDismiss, dismissing = false, r
         onClick={() => onOpen(entry)}
         onKeyDown={handleKeyDown}
       >
-        <span className="arr-poster suggestion-card-slab" data-ink={inkIndex(title)} aria-hidden="true">
-          {rank !== undefined ? <span className="tabular">{rank}</span> : <TypeIcon size={20} />}
-        </span>
+        <PosterSlab title={title} posterPath={media?.poster_path} className="suggestion-card-slab">
+          {rank !== undefined ? <span className="suggestion-card-rank tabular">{rank}</span> : <TypeIcon size={20} />}
+        </PosterSlab>
         <div className="suggestion-card-main">
           <div className="suggestion-card-title-row">
             <span className="suggestion-card-title">{title}</span>

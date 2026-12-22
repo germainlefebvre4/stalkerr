@@ -34,6 +34,7 @@ interface Overrides {
   playlistDisplay?: 'list' | 'album';
   playlistSort?: string;
   playlistOrder?: string;
+  groups?: MediaGroupItem[];
 }
 
 function Harness({ overrides = {}, spies }: { overrides?: Overrides; spies: { setPlaylistSortOrder: (c: string, o: 'asc' | 'desc') => void; setPlaylistView: (v: 'items' | 'grouped') => void; setPlaylistDisplay: (d: 'list' | 'album') => void } }) {
@@ -52,7 +53,7 @@ function Harness({ overrides = {}, spies }: { overrides?: Overrides; spies: { se
           playlistLoading={false} onOpenOverride={vi.fn()} onResetPipeline={vi.fn()}
           playlistView={view} setPlaylistView={v => { spies.setPlaylistView(v); setView(v); }}
           playlistDisplay={display} setPlaylistDisplay={d => { spies.setPlaylistDisplay(d); setDisplay(d); }}
-          groups={[series]} groupsLoading={false} groupsTotal={1} groupsPage={1} setGroupsPage={vi.fn()} groupsLimit={10}
+          groups={overrides.groups ?? [series]} groupsLoading={false} groupsTotal={1} groupsPage={1} setGroupsPage={vi.fn()} groupsLimit={10}
         />
       </Tabs.Root>
     </I18nextProvider>
@@ -126,9 +127,24 @@ describe('PlaylistTab controls', () => {
     fireEvent.click(screen.getByRole('button', { name: /More filters/ }));
     expect(screen.getByLabelText('Group / Category')).toBeInTheDocument();
   });
+
+  it('on phones keeps the view switches on the page and every filter in the sheet', () => {
+    vi.mocked(useIsMobile).mockReturnValue(true);
+    setup();
+    expect(screen.getByRole('radiogroup', { name: 'Display' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Sort')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    const sheet = screen.getByRole('dialog', { name: 'Filters' });
+    for (const name of ['Type', 'State', 'TMDB Enrichment']) {
+      expect(within(sheet).getByRole('group', { name })).toBeInTheDocument();
+    }
+    expect(within(sheet).getByLabelText('Group / Category')).toBeInTheDocument();
+    expect(within(sheet).getByLabelText('Sort')).toBeInTheDocument();
+    expect(within(sheet).queryByRole('button', { name: /More filters/ })).not.toBeInTheDocument();
+  });
 });
 
-describe('PlaylistTab series panel', () => {
+describe('PlaylistTab title panel', () => {
   beforeEach(() => {
     vi.mocked(useIsMobile).mockReturnValue(false);
     vi.mocked(api.getGroupItems).mockResolvedValue({ data: [episode(1, 1), episode(2, 2, 'failed')], total: 2, limit: 100, offset: 0, total_pages: 1 });
@@ -145,21 +161,36 @@ describe('PlaylistTab series panel', () => {
   it('opens a panel listing the latest-run episodes with their states', async () => {
     const { dialog } = await openPanel();
     expect(within(dialog).getByText('1 of 2 downloaded')).toBeInTheDocument();
-    await waitFor(() => expect(within(dialog).getAllByRole('button', { name: /Open details of S04E0/ })).toHaveLength(2));
+    await waitFor(() => expect(within(dialog).getAllByRole('button', { name: /S04E0/ })).toHaveLength(2));
     expect(within(dialog).getByText('Failed')).toBeInTheDocument();
     expect(api.getGroupItems).toHaveBeenCalledWith(expect.objectContaining({ latest_processing_log_id: 7 }), 1, 100);
   });
 
-  it('opens an episode, then comes back to the series', async () => {
+  it('opens an episode inside the panel, one at a time', async () => {
     const { dialog } = await openPanel();
-    fireEvent.click(await within(dialog).findByRole('button', { name: 'Open details of S04E01' }));
+    const first = await within(dialog).findByRole('button', { name: /S04E01/ });
+    const second = within(dialog).getByRole('button', { name: /S04E02/ });
+    expect(first).toHaveAttribute('aria-expanded', 'false');
 
-    const back = await screen.findByRole('button', { name: 'Back to series' });
-    expect(screen.getByText('Track Details')).toBeInTheDocument();
-    fireEvent.click(back);
+    fireEvent.click(first);
+    expect(first).toHaveAttribute('aria-expanded', 'true');
+    expect(within(dialog).getAllByText('Pipeline State')).toHaveLength(1);
 
-    expect(await screen.findByText('Series details')).toBeInTheDocument();
-    expect(screen.queryByText('Track Details')).not.toBeInTheDocument();
+    fireEvent.click(second);
+    expect(first).toHaveAttribute('aria-expanded', 'false');
+    expect(second).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+  });
+
+  it('shows a movie in the same panel, with its lone file already open', async () => {
+    vi.mocked(api.getGroupItems).mockResolvedValue({ data: [episode(1, 1)], total: 1, limit: 100, offset: 0, total_pages: 1 });
+    setup({ playlistView: 'grouped', groups: [{ type: 'movie', movie_id: 3, title: 'A Movie', latest_activity: '2026-12-20T09:24:00', item_count: 1 }] });
+    fireEvent.click(screen.getByRole('button', { name: /A Movie/ }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('Movie details')).toBeInTheDocument();
+    expect(await within(dialog).findByText('File of the latest run')).toBeInTheDocument();
+    expect(within(dialog).getByText('Pipeline State')).toBeInTheDocument();
+    expect(within(dialog).queryByRole('list')).not.toBeInTheDocument();
   });
 
   it('closes on Escape and gives focus back to the card', async () => {

@@ -1,4 +1,6 @@
 {
+  "heading": "Playlist",
+  "subtitle": "Films et séries issus de vos sources M3U.",
   "contentFilter": {
     "all": "Tous",
     "movies": "Films",
@@ -9,6 +11,10 @@
     "groupCategory": "Groupe / Catégorie",
     "tmdbEnrichment": "Enrichissement TMDB",
     "pipelineState": "État Pipeline"
+  },
+  "activeFilters": {
+    "tmdb": "TMDB : {{value}}",
+    "group": "Groupe : {{value}}"
   },
   "advancedFilters": {
     "toggle": "Filtres avancés",
@@ -25,12 +31,12 @@
   },
   "stateFilter": {
     "all": "Tous les Statuts",
-    "processed": "Traité (Processed)",
-    "pending": "En Attente (Pending)",
-    "downloading": "En Cours (Downloading)",
-    "organizing": "En cours d'organisation (Organizing)",
-    "downloaded": "Téléchargé (Downloaded)",
-    "failed": "Échoué (Failed)",
+    "processed": "Traité",
+    "pending": "En Attente",
+    "downloading": "En Cours",
+    "organizing": "En cours d'organisation",
+    "downloaded": "Téléchargé",
+    "failed": "Échoué",
     "cancelled": "Annulé"
   },
   "pipelineStatus": {
@@ -93,16 +99,13 @@
     "title": "Détails de la Piste",
     "close": "Fermer",
     "description": "Détails techniques et métadonnées d'enrichissement de la piste de playlist.",
+    "fileSection": "Fichier",
     "tmdbSection": "Enrichissement Métadonnées (TMDB)",
-    "genres": "Genres",
-    "duration": "Durée",
     "durationMinutes": "{{count}} minutes",
-    "position": "Position",
     "seasonEpisode": "Saison {{season}}, Épisode {{episode}}",
     "tmdbId": "TMDB ID",
     "noTmdbAssociation": "Aucune association TMDB officielle. Cet item est classifié comme : {{type}}.",
     "posterAlt": "Affiche de {{title}}",
-    "synopsis": "Synopsis",
     "viewOnTmdb": "Voir sur TMDB",
     "viewOnImdb": "Voir sur IMDb",
     "viewOnTvdb": "Voir sur TheTVDB",
@@ -110,8 +113,8 @@
     "processingStatus": "Traitement",
     "downloadStatus": "Téléchargement",
     "contentType": "Type de contenu",
-    "importDate": "Date d'import",
-    "downloadDate": "Date de téléchargement",
+    "importedOn": "Importé le {{date}}",
+    "downloadedOn": "Récupéré le {{date}}",
     "overriddenBy": "Forcé par",
     "overriddenAt": "Forcé le",
     "m3uSection": "Provenance Playlist M3U",
@@ -122,6 +125,7 @@
     "unknownLegacyImport": "Inconnue (Ancien import)",
     "copied": "Copié",
     "copy": "Copier",
+    "rawDataSection": "Données M3U brutes",
     "rawLineSection": "Contenu Brut de la Ligne",
     "copiedBang": "Copié",
     "copyIcon": "Copier",
@@ -134,7 +138,6 @@
       "action": "Forcer le téléchargement",
       "loading": "Envoi en cours…",
       "unavailableNotMatched": "Indisponible : cet item n'est associé à aucun film ou série.",
-      "unavailableAlreadyHandled": "Indisponible : cet item est déjà téléchargé ou en cours de téléchargement.",
       "queued": "Téléchargement mis en file d'attente",
       "errorPrefix": "Échec :",
       "genericError": "Une erreur inattendue est survenue."
@@ -190,7 +193,6 @@
       "organizing": "Rangement",
       "failed": "Erreur",
       "pending": "En attente",
-      "processed": "À récupérer",
       "cancelled": "Annulé"
     },
     "seriesBadge": {
@@ -198,31 +200,45 @@
       "failed_other": "{{count}} erreurs",
       "downloading": "{{count}} en cours",
       "organizing": "{{count}} en rangement",
-      "pending": "En attente",
-      "processed": "{{count}} à récupérer",
-      "cancelled": "Annulée",
-      "downloaded": "Récupérée"
+      "pending": "{{count}} en attente",
+      "cancelled_one": "{{count}} annulé",
+      "cancelled_other": "{{count}} annulés",
+      "downloaded": "Récupérée",
+      "downloadedPartial": "{{count}}/{{total}} récupérés"
     },
     "episodes_one": "{{count}} ép.",
     "episodes_other": "{{count}} ép.",
     "seriesAria": "{{title}}, série, {{count}} épisodes, {{state}}",
+    "seriesAriaNoState": "{{title}}, série, {{count}} épisodes",
     "itemAria": "{{title}} {{meta}}, {{state}}",
+    "itemAriaNoState": "{{title}} {{meta}}",
     "progress": "{{done}} sur {{total}} récupérés",
     "dayCount_one": "{{count}} titre",
     "dayCount_other": "{{count}} titres",
     "loading": "Chargement des titres...",
     "empty": "Aucun titre trouvé"
   },
-  "seriesPanel": {
-    "title": "Détails de la série",
+  "titlePanel": {
+    "heading": {
+      "series": "Détails de la série",
+      "movie": "Détails du film",
+      "unmatched": "Détails"
+    },
+    "description": {
+      "series": "La série, puis les épisodes de son dernier traitement",
+      "movie": "Le film, puis les fichiers de son dernier traitement",
+      "unmatched": "Éléments du dernier traitement sans association TMDB"
+    },
     "close": "Fermer",
-    "episodes": "Épisodes du dernier traitement",
+    "section": {
+      "episodes": "Épisodes du dernier traitement",
+      "file": "Fichier du dernier traitement",
+      "files": "Fichiers du dernier traitement",
+      "items": "Éléments du dernier traitement"
+    },
     "downloadedCount": "{{done}} sur {{total}} récupérés",
-    "loading": "Chargement des épisodes...",
-    "empty": "Aucun épisode trouvé",
-    "openEpisode": "Ouvrir le détail de {{label}}",
-    "backToSeries": "Retour à la série",
-    "unnamedEpisode": "Épisode"
+    "loading": "Chargement...",
+    "empty": "Rien à afficher pour le dernier traitement"
   },
   "list": {
     "expand": "Afficher les épisodes de {{title}}",

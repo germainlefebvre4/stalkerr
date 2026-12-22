@@ -149,7 +149,7 @@ It refuses the grey SaaS dashboard and the mission-control console. Flat fills o
 - One indigo accent; every other hue is a status or a title ink.
 - Poster-slab rows (`.arr-poster[data-ink]`) shared by Playlist, Radarr/Sonarr, Downloads and Errors.
 - Status is always a word plus a dot or a shape, never colour alone.
-- Container-query reflow at 43.75rem for lists and 40rem/56rem for Home.
+- Container-query reflow at 47rem for lists (53rem for Radarr/Sonarr) and 47rem/56rem for Home.
 - Tokens live in `frontend/src/variables.css`; both themes share names, so components never branch on theme.
 
 ## Colors
@@ -177,7 +177,7 @@ Each state has a background, text and border token (`--status-{success,progress,
 `--badge-{ok,pending,error,missing,active}-{bg,text}`: green #22c55e (ink text #052e16 in dark, #15803d with white text in light), yellow #facc15 with #1c1917, red #dc2626 and grey #4b5563 and indigo #4f46e5 with white. Used by the Playlist `.status-badge[data-kind]` and the rail's error count.
 
 ### Card inks
-Six fills identical in both themes, always carrying white `--on-ink` text: indigo #4338ca, purple #7e22ce, teal #0f766e, pink #be185d, amber #b45309, blue #1d4ed8 (`--ink-1` to `--ink-6`). Selected by `data-ink` 0 to 5 from a hash of the title; the same ink follows a title from its poster slab to its drawer hero.
+Six fills identical in both themes, always carrying white `--on-ink` text: indigo #4338ca, purple #7e22ce, teal #0f766e, pink #be185d, amber #b45309, blue #1d4ed8 (`--ink-1` to `--ink-6`). Selected by `data-ink` 0 to 5 from a hash of the title; the same ink follows a title from its poster slab to its drawer hero (the title hero shows it only when there is no poster).
 
 ### Named Rules
 **The One Voice Rule.** Indigo is the only brand hue. Green, yellow, red and grey mean status and nothing else; the six inks mean title identity and nothing else.
@@ -206,7 +206,7 @@ One family at modest sizes with weight doing the hierarchy; the only large type 
 Desktop is a 232px navigation rail (`--rail-width`) plus a fluid main column; below 768px the rail is replaced by a 64px bottom tab bar (`--mobile-tab-bar-height`) and a mobile header. Pages are stacks of panels and lists with 1rem gaps.
 
 - **Rows** are grids: a 3.25rem poster slab, a flexible title, then fixed cells (Arr: 8rem, 8.5rem, 14.5rem; Downloads: 9.5rem, 15rem) and a 1rem chevron, 4.5rem minimum height, 1rem column gap.
-- **Container-query reflow**: lists, Home, Errors and Logs set `container-type: inline-size`. At or below 43.75rem the poster spans two lines, the header row disappears and the chips wrap under the title. Home goes 1 column, 2 columns from 40rem, a 12-column grid (7/5 then 4/4/4) from 56rem.
+- **Container-query reflow**: lists, Home, Errors and Logs set `container-type: inline-size`. At or below 47rem (53rem for the Radarr/Sonarr lists, whose fixed state columns need the room) the poster spans two lines, the header row disappears and the chips wrap under the title. Home goes 1 column, 2 columns from 47rem, a 12-column grid (7/5 then 4/4/4) from 56rem.
 - **Spacing rhythm** is rem-based and recurs at 0.25, 0.4, 0.5, 0.75, 1, 1.25 and 2rem; panels pad 1.15rem to 1.25rem, dialogs 2rem.
 - **Drawers** are fixed to the right edge, `min(440px, 100%)` wide.
 - Hover effects are gated by `(hover: hover) and (pointer: fine)`.
@@ -237,19 +237,21 @@ Compact, flat and indigo. **Primary** is `--accent-button` with white text, 6px 
 Soft tinted pills: `.badge` with `.badge-{success,progress,failed,pending,neutral}`, 1px border in the status border token, 0.75rem 600 text. `.badge--dot` adds a 0.45rem leading dot in `currentColor`, reinforcing the text; `.badge--hollow` is a dashed transparent chip for an absence (no playlist match). Inside lists and hero chips they keep sentence case. `.status-dot` (10px) is the compact mobile form and is always paired with text or a label elsewhere.
 
 ### Filter chips and segmented controls
-**Filter chip** (`.filter-chip`): outlined pill, 0.35rem 0.8rem, `aria-pressed="true"` fills with the indigo button. **Segmented** (`.segmented`, `.segmented-option`): a 3px well in `--tabs-well-bg` with a 10px radius; the active option fills indigo, `data-state="active"`. Used for theme, Playlist display and titles, and Settings tabs (with a count pill, and a dot for restart-needed).
+**Filter chip** (`.filter-chip`): outlined pill, 0.35rem 0.8rem, `aria-pressed="true"` fills with the indigo button. **Segmented** (`.segmented`, `.segmented-option`): a 3px well in `--tabs-well-bg` with a 10px radius; the active option fills indigo, `data-state="active"`. Used for theme, Playlist display and titles, Suggestions display, and Settings tabs (with a count pill, and a dot for restart-needed).
+**Section tabs** (`.suggestions-tabs`, `.suggestions-tab`): where two lists share a page, bare labels with a plain count on a hairline, a 2px `--accent-text` underline on the current one; equal halves on phones. There, the Suggestions header actions become bare 2.75rem icon buttons on the title's line, the view switch a single button showing the view it leads to.
 
 ### Poster-slab rows
-The signature list. A full-height 3.25rem slab in the title's ink (`.arr-poster[data-ink]`), the title in 600 with a muted secondary line, then chips and a chevron. The whole row is a button with accent-tint hover and a 2px inset focus ring. Header rows are 0.75rem 600 secondary text. Series add a darker right edge (`.is-stacked`).
+The signature list. A full-height 3.25rem slab in the title's ink (`.arr-poster[data-ink]`), the title in 600 with a muted secondary line, then chips and a chevron. In Downloads, Suggestions (dismissed titles included), Errors and Arr-Suite the slab carries the TMDB poster (`PosterSlab`), the ink showing when there is none or it fails; in narrow lists its column widens to stay near 2:3 (5rem in Downloads and Errors, 4.5rem in Suggestions, 4.5rem in Arr-Suite at phone width only, its rows being shorter). In Arr-Suite, matched or not, a movie shows its stored poster, else the TMDB one Radarr reports; a series shows its stored poster, else one looked up by TVDB ID after the list, which needs a TMDB key. A ranked suggestion keeps its rank on a `--poster-scrim` strip at the foot of the poster. The whole row is a button with accent-tint hover and a 2px inset focus ring. Header rows are 0.75rem 600 secondary text. Series add a darker right edge (`.is-stacked`). The Playlist table view has neither slab nor artwork: it is the compact view, the Album view shows the posters.
 
 ### Panels
 Home panels (`.home-panel`): card surface, 1px border, 14px radius, 1.15rem 1.25rem padding, one stretched link covering the panel; hover tints and accent-borders it; focus shows a 2px ring on the panel. Settings are panels of rows.
 
 ### Title cards
-Playlist Album view: a 2:3 sticker in the title's ink, mono time and meta, an 800 title clamped to five lines, a solid `.status-badge`, and a progress sliver along the bottom. Selected state is a 3px focus outline.
+Playlist Album view: the TMDB poster in a 2:3 card, over the title's ink, which shows alone when there is no poster. Over a poster, the title block sits on a solid `--poster-scrim` and the title is clamped to two lines (five without a poster). Mono meta, an 800 title, a solid `.status-badge` and a progress sliver along the bottom; no processing time. A title that was only processed carries no badge; a series with some episodes downloaded reads "3/10 downloaded". Selected state is a 3px focus outline.
+Suggestions Album view (`.suggestion-album-card`): the same card, series stacked, with the TMDB score on a `--poster-scrim` pill at the top left and a sibling "Not interested" button at the top right.
 
 ### Drawers and dialogs
-Hero drawers (`.dl-drawer-*`, `.series-panel`) slide from the right with `--shadow-drawer`, open on a hero block in the title's ink, then titled sections (`.dl-section`). Dialogs share primitives in `dialogs.css`: `.dialog-title`, `.dialog-description`, `.form-field`, `.form-label`, `.field-hint`, `.form-row`, `.dialog-actions` (right-aligned, wrapping), and `.dialog-error`/`-success`/`-warning-banner` built from the status trios. Content is 500px max, 14px radius, 2rem padding over the scrim.
+Hero drawers (`.dl-drawer-*`, `.title-panel`) slide from the right with `--shadow-drawer`, open on a hero block in the title's ink, then titled sections (`.dl-section`). In Download details the file and all that is known about it share one tinted well (`.dl-file`), split by rules: name, checks, specs, paths. The title hero (`TitleHero`, shared by every drawer that presents a title: title panel, Track Details, Download details, Error diagnostic, Arr-Suite movie and series) holds the whole presentation of the work: the TMDB poster (`.title-panel-poster`, 2:3, 12rem, 7rem below a 34rem hero), the title and summary, then genres, synopsis, ratings and external links. Behind it, the same poster blurred under `--hero-scrim` replaces the ink, so the backdrop always matches the artwork; without a poster the ink block remains. States told in the summary line are solid `.status-badge` chips, never the tinted `.badge`, which is unreadable over a poster. A title the playlist does not hold (Arr-Suite) is presented all the same, from TMDB. They all read work first, then state and actions, then the file; `.title-panel` lists occurrences there, and an occurrence discloses its details in place (`.episode-item`) instead of opening a second drawer. Dialogs share primitives in `dialogs.css`: `.dialog-title`, `.dialog-description`, `.form-field`, `.form-label`, `.field-hint`, `.form-row`, `.dialog-actions` (right-aligned, wrapping), and `.dialog-error`/`-success`/`-warning-banner` built from the status trios. Content is 500px max, 14px radius, 2rem padding over the scrim.
 
 ### Inputs
 `.custom-input`, `.custom-select`: card surface, 1px border, 6px radius, 0.65rem 1rem, 0.875rem. Focus turns the border indigo and adds a 3px accent-tint halo.
@@ -264,7 +266,7 @@ Rail: card surface, right border, items 2.5rem tall with 10px radius; the curren
 - **Do** keep text on every token pair at or above 4.5:1 in dark and light; run `node scripts/check-contrast.mjs` from `frontend/`.
 - **Do** state status in words: a chip with text, plus a dot (`.badge--dot`) or dashed shape; colour reinforces, never carries, the meaning.
 - **Do** reuse the shared primitives (`.badge`, `.filter-chip`, `.segmented`, `.arr-poster`, `.dialog-*`, `.form-field`) before writing a new class.
-- **Do** reflow with `@container` on the list or page, using 43.75rem for lists, instead of viewport media queries.
+- **Do** reflow with `@container` on the list or page, using 47rem for lists (53rem for Radarr/Sonarr), instead of viewport media queries. The value must stay above 742px, the widest a list gets on phones (767.98px minus gutters and border), so that a list reflows only once as the window grows past the point where the rail takes its width.
 - **Do** honour reduced motion: gate hover lifts on `[data-reduce-motion="true"]` and `prefers-reduced-motion`.
 - **Do** use `--focus-ring` with a 2px outline for keyboard focus on every interactive element.
 - **Do** use Lucide SVG icons for glyphs and keep mono with tabular figures for times, counts and sizes.
@@ -272,10 +274,10 @@ Rail: card surface, right border, items 2.5rem tall with 10px radius; the curren
 ### Don't:
 - **Don't** use emoji or text glyphs as icons.
 - **Don't** add side-stripe borders (a thick coloured `border-left` or `border-right`) as an accent on rows, cards or alerts.
-- **Don't** use gradient text, gradient fills or glass and backdrop blur; `--accent-gradient` and `--glass-*` are solid aliases kept for names only.
+- **Don't** use gradient text, gradient fills or glass and backdrop blur (the one blur is the title hero's poster backdrop); `--accent-gradient` and `--glass-*` are solid aliases kept for names only.
 - **Don't** nest a card inside a card; panels contain rows, not panels.
 - **Don't** put a colour literal (hex, `rgb()`, `hsl()`) in a component; the guard test fails the suite.
-- **Don't** convey status by colour alone, and don't fetch external fonts, posters or scripts.
+- **Don't** convey status by colour alone, and don't fetch external fonts or scripts; the only external images are TMDB posters (Playlist cards, Downloads, Suggestions, Errors and Arr-Suite rows, drawer, manual association).
 - **Don't** introduce a second accent hue or a seventh ink.
 
-**Stacked series cue.** A multi-episode title is drawn as stacked layers: offset, tinted layers mixed from the card ink and `--bg-app` (`.title-card.is-stacked`), or a single `--ink-scrim` offset layer (`.row-swatch.is-stacked`, `.arr-poster.is-stacked`). It is a depiction of a stack, not decoration; keep it to series.
+**Stacked series cue.** A multi-episode title is drawn as stacked layers: offset, tinted layers mixed from the card ink and `--bg-app` (`.title-card.is-stacked`), or a single `--ink-scrim` offset layer (`.arr-poster.is-stacked`). It is a depiction of a stack, not decoration; keep it to series.

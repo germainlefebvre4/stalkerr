@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { DownloadEnriched } from '../types';
 import { formatDate } from '../utils/date';
 import { errorTitle, errorTypeLabel, getErrorReasons } from '../utils/errorReasons';
-import { inkIndex } from '../utils/playlistCards';
+import { PosterSlab } from './PosterSlab';
 
 interface ErrorsTableProps {
   downloads: DownloadEnriched[];
@@ -38,7 +38,7 @@ export function ErrorsTable({ downloads, loading, onRowClick }: ErrorsTableProps
           return (
             <li key={item.id}>
               <button type="button" className="err-row" onClick={() => onRowClick(item)}>
-                <span className="arr-poster" data-ink={inkIndex(title)} aria-hidden="true" />
+                <PosterSlab title={title} posterPath={item.content?.movie?.poster_path ?? item.content?.tvshow?.poster_path} />
                 <span className="dl-title">
                   <span className="dl-title-main">
                     <b>{title}</b>

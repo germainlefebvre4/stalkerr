@@ -119,6 +119,25 @@ describe('PlaylistGroupedView', () => {
   });
 });
 
+describe('PlaylistGroupedView rows on a phone', () => {
+  beforeEach(() => {
+    vi.mocked(useIsMobile).mockReturnValue(true);
+    vi.mocked(api.getGroupItems).mockResolvedValue({ data: [item], total: 1, limit: 25, offset: 0, total_pages: 1 });
+  });
+
+  it('lists episodes as buttons inside the open title block, not as sibling cards', async () => {
+    const { onRowClick } = renderView();
+    await expandGroup();
+
+    const episode = screen.getByRole('button', { name: /Test Movie Item/ });
+    expect(episode.closest('.mobile-list-group.is-open')).toHaveTextContent('Test Movie');
+    expect(document.querySelectorAll('.mobile-list-card')).toHaveLength(1);
+
+    fireEvent.click(episode);
+    expect(onRowClick).toHaveBeenCalledWith(item);
+  });
+});
+
 describe('PlaylistGroupedView rows (Liste)', () => {
   beforeEach(() => {
     vi.mocked(useIsMobile).mockReturnValue(false);
@@ -157,16 +176,16 @@ describe('PlaylistGroupedView album', () => {
     item_count: 1, state_counts: { downloaded: 1 },
   };
 
-  function renderAlbum(onOpenSeries = vi.fn(), onRowClick = vi.fn()) {
+  function renderAlbum(onOpenTitle = vi.fn()) {
     render(
       <I18nextProvider i18n={i18n}>
         <PlaylistGroupedView
           groups={[show, movie]} groupsLoading={false} groupsTotal={2} groupsPage={1} setGroupsPage={vi.fn()} groupsLimit={10}
-          display="album" onOpenOverride={vi.fn()} onResetPipeline={vi.fn()} onRowClick={onRowClick} onOpenSeries={onOpenSeries}
+          display="album" onOpenOverride={vi.fn()} onResetPipeline={vi.fn()} onRowClick={vi.fn()} onOpenTitle={onOpenTitle}
         />
       </I18nextProvider>
     );
-    return { onOpenSeries, onRowClick };
+    return { onOpenTitle };
   }
 
   it('draws a series as one stacked card and a movie as a plain card under one day header', () => {
@@ -179,14 +198,13 @@ describe('PlaylistGroupedView album', () => {
     expect(document.querySelectorAll('.title-card')).toHaveLength(2);
   });
 
-  it('opens the series panel from a series card and the details from a movie card', async () => {
-    vi.mocked(api.getGroupItems).mockResolvedValue({ data: [item], total: 1, limit: 1, offset: 0, total_pages: 1 });
-    const { onOpenSeries, onRowClick } = renderAlbum();
+  it('opens the title panel from a series card and from a movie card', async () => {
+    const { onOpenTitle } = renderAlbum();
 
     fireEvent.click(screen.getByRole('button', { name: /The Show, series/ }));
-    expect(onOpenSeries).toHaveBeenCalledWith(show, 'The Show', expect.anything());
+    expect(onOpenTitle).toHaveBeenCalledWith(show, 'The Show', expect.anything());
 
     fireEvent.click(screen.getByRole('button', { name: /A Movie/ }));
-    await vi.waitFor(() => expect(onRowClick).toHaveBeenCalledWith(item));
+    expect(onOpenTitle).toHaveBeenLastCalledWith(expect.objectContaining({ type: 'movie' }), 'A Movie', expect.anything());
   });
 });

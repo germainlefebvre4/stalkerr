@@ -85,12 +85,9 @@
     "title": "Download details",
     "close": "Close",
     "description": "Full status, file, technical, and validation details for this download.",
-    "statusSection": "Status & Progress",
     "fileSection": "File",
     "technicalSection": "Technical Specifications",
-    "validationSection": "Validation",
-    "errorSection": "Error",
-    "actionsSection": "Actions"
+    "validationSection": "Validation"
   },
   "filterGroup": {
     "status": "Status",
@@ -108,9 +105,6 @@
   "facts": {
     "format": "Format",
     "resolution": "Resolution",
-    "size": "Size",
-    "duration": "Duration",
-    "completed": "Completed",
-    "genres": "Genres"
+    "size": "Size"
   }
 }

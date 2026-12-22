@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="./media/logo/stalkerr-black.svg" alt="Stalkerr Logo" style="width:250px;"/>
+  <img src="./media/logo/stalkerr.svg" alt="Stalkerr Logo" style="width:250px;"/>
 
 # Stalkerr
 
@@ -22,11 +22,11 @@ Parse M3U playlists and download missing media items from Radarr and Sonarr via 
 - ⬇️ Download missing items via direct links
 - 🚀 REST API for querying and managing media items
 - 📊 Processing logs and statistics
-- 🖥️ **Web Dashboard (IHM)** - Modern light-themed dashboard built with React 19 and Radix UI to explore playlists, monitor download progress, view processing logs, and execute folder-level media moves. Fully responsive on mobile.
+- 🖥️ **Web Dashboard (IHM)** - Poster-based dashboard built with React 19 and Radix UI, with dark (default), light and system themes, to explore playlists, browse suggestions, monitor download progress, view processing logs, and execute folder-level media moves. Fully responsive on mobile.
 - 🔗 **Radarr/Sonarr path reconciliation** - Automatic reconciliation of download destinations against Radarr/Sonarr root folders and monitored items
 - 🏷️ Automatic quality/language tagging of downloaded filenames
 - ⚠️ Dedicated downloads error tab with cancel, resync-path, and rename actions
-- 🗂️ Grouped playlist view with per-group filters and expandable latest-run details
+- 🗂️ Playlist organised by processing day, as a list or a poster album, with every episode or one entry per series
 
 ## Architecture
 
@@ -651,9 +651,10 @@ POST /api/v1/tvshows/:id/reset  # Reset a TV show's stream state
 ```bash
 GET /api/v1/radarr/movies                  # List Radarr-monitored movies
 GET /api/v1/radarr/movies/:id/matches       # Get playlist matches for a Radarr movie
-GET /api/v1/sonarr/series                   # List Sonarr-monitored series
+GET /api/v1/sonarr/series                   # List Sonarr-monitored series (with tvdb_id)
 GET /api/v1/sonarr/series/:id/episodes      # Get episodes for a Sonarr series
 GET /api/v1/radarr-sonarr/stats             # Radarr/Sonarr reconciliation stats
+GET /api/v1/posters/series/:tvdbId          # Redirect to a series' TMDB poster (404 if none)
 ```
 
 ### Filters
@@ -695,6 +696,7 @@ GET /api/v1/tmdb/search   # Proxy a TMDB search query
 
 ```bash
 GET /api/v1/items/:id/ratings   # TMDB score + Rotten Tomatoes Tomatometer/Popcornmeter of the item's movie or series
+GET /api/v1/ratings/:media_type/:tmdb_id   # Same, for a movie or tv title with no playlist item
 ```
 
 ## Configuration
@@ -803,6 +805,10 @@ Enables the Rotten Tomatoes scores in the track details panel. Without a key onl
 | `sonarr.api_key` | string | - | Sonarr API key |
 | `sonarr.sync_interval` | int | `3600` | Sync interval in seconds |
 | `sonarr.quality_profile_id` | int | `1` | Sonarr quality profile ID |
+
+**Availability probe.** While the API server runs, it sends `GET <url>/ping` to each service that has a URL and an API key, at startup and then every 30 seconds, even when nobody is using the application (expect these requests in Radarr's and Sonarr's access logs). A service is considered down when the probe cannot connect, gets no answer within 5 seconds, or gets a 5xx status.
+
+The screens do not call a service considered down: the Radarr and Sonarr listings, item details and monitoring stats answer at once as they do when it is unreachable, and Suggestions reports its library as `unavailable` (a library read less than 10 minutes ago is still used). Forced download, path resync, duplicate handling, the connectivity test, the system status check and the command-line jobs call the service as usual. An outage is only known from the next probe, and a recovered service is used again from the next successful one.
 
 ### Downloads Configuration
 

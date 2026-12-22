@@ -78,8 +78,11 @@ type arrLibResult struct {
 // load returns the state of a service, reading its library only when the
 // snapshot is missing, expired, or was taken with other credentials. A service
 // without URL or key is not configured and is never contacted. After a failed
-// read the previous snapshot is not reused: the state is "unavailable".
-func (l *arrServiceLibrary) load(now time.Time, url, key string, fetch func(context.Context) (arrLibIDs, error)) arrLibState {
+// read the previous snapshot is not reused: the state is "unavailable". When a
+// read is needed but down reports true, it is not attempted: the state is also
+// "unavailable" but is not remembered, so the first request after the service
+// recovers reads it.
+func (l *arrServiceLibrary) load(now time.Time, url, key string, down func() bool, fetch func(context.Context) (arrLibIDs, error)) arrLibState {
 	if url == "" || key == "" {
 		return arrLibState{status: arrLibNotConfigured}
 	}
@@ -96,6 +99,10 @@ func (l *arrServiceLibrary) load(now time.Time, url, key string, fetch func(cont
 		if age := now.Sub(l.fetchedAt); age >= 0 && age < ttl {
 			return l.state
 		}
+	}
+
+	if down() {
+		return arrLibState{status: arrLibUnavailable}
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), arrLibFetchTimeout)
@@ -124,7 +131,10 @@ func (s *Server) arrLibLookup() arrLibResult {
 	wg.Add(2)
 	go func() {
 		defer wg.Done()
-		res.radarr = s.library.radarr.load(now, cfg.Radarr.URL, cfg.Radarr.APIKey, func(ctx context.Context) (arrLibIDs, error) {
+		down := func() bool {
+			return s.availability.radarr.blocks(cfg.Radarr.URL, cfg.Radarr.APIKey, "suggestions library")
+		}
+		res.radarr = s.library.radarr.load(now, cfg.Radarr.URL, cfg.Radarr.APIKey, down, func(ctx context.Context) (arrLibIDs, error) {
 			client := radarr.New(radarr.Config{
 				BaseURL:     cfg.Radarr.URL,
 				APIKey:      cfg.Radarr.APIKey,
@@ -147,7 +157,10 @@ func (s *Server) arrLibLookup() arrLibResult {
 	}()
 	go func() {
 		defer wg.Done()
-		res.sonarr = s.library.sonarr.load(now, cfg.Sonarr.URL, cfg.Sonarr.APIKey, func(ctx context.Context) (arrLibIDs, error) {
+		down := func() bool {
+			return s.availability.sonarr.blocks(cfg.Sonarr.URL, cfg.Sonarr.APIKey, "suggestions library")
+		}
+		res.sonarr = s.library.sonarr.load(now, cfg.Sonarr.URL, cfg.Sonarr.APIKey, down, func(ctx context.Context) (arrLibIDs, error) {
 			client := sonarr.New(sonarr.Config{
 				BaseURL:     cfg.Sonarr.URL,
 				APIKey:      cfg.Sonarr.APIKey,

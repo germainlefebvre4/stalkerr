@@ -44,4 +44,9 @@ type ContentInfo struct {
 	Episode    *int    `json:"episode,omitempty"`
 	Genres     *string `json:"genres,omitempty"`
 	Duration   *int    `json:"duration,omitempty"`
+	// ItemID is the playlist item behind the download; the detail panel asks
+	// for its ratings. Movie or TVShow presents the work it was matched to.
+	ItemID uint            `json:"item_id"`
+	Movie  *MovieResponse  `json:"movie,omitempty"`
+	TVShow *TVShowResponse `json:"tvshow,omitempty"`
 }

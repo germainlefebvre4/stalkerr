@@ -23,9 +23,13 @@ describe('inkIndex', () => {
 describe('stateBadge', () => {
   it.each([
     ['downloaded', 'ok'], ['downloading', 'active'], ['organizing', 'active'],
-    ['failed', 'error'], ['pending', 'pending'], ['processed', 'missing'],
+    ['failed', 'error'], ['pending', 'pending'], ['cancelled', 'missing'],
   ])('%s is a %s badge', (state, kind) => {
-    expect(stateBadge(state).kind).toBe(kind);
+    expect(stateBadge(state)?.kind).toBe(kind);
+  });
+
+  it('gives a processed title no badge', () => {
+    expect(stateBadge('processed')).toBeNull();
   });
 });
 
@@ -40,16 +44,17 @@ describe('aggregateBadge', () => {
     expect(badge).toMatchObject({ kind: 'error', state: 'failed', count: 1, complete: false });
   });
 
-  it('ranks failed > downloading > pending > processed > downloaded', () => {
-    expect(aggregateBadge({ downloading: 2, pending: 3, downloaded: 4 }).state).toBe('downloading');
-    expect(aggregateBadge({ pending: 1, processed: 5, downloaded: 4 }).state).toBe('pending');
-    expect(aggregateBadge({ processed: 1, downloaded: 4 }).state).toBe('processed');
+  it('ranks failed > downloading > pending > downloaded', () => {
+    expect(aggregateBadge({ downloading: 2, pending: 3, downloaded: 4 })?.state).toBe('downloading');
+    expect(aggregateBadge({ pending: 1, processed: 5, downloaded: 4 })?.state).toBe('pending');
+    expect(aggregateBadge({ processed: 1, downloaded: 4 })).toMatchObject({ state: 'downloaded', count: 4, complete: false });
     expect(severityRank('failed')).toBeLessThan(severityRank('downloaded'));
   });
 
   it('ignores zero entries and tolerates missing counts', () => {
-    expect(aggregateBadge({ failed: 0, downloaded: 2 }).state).toBe('downloaded');
-    expect(aggregateBadge(undefined).kind).toBe('missing');
+    expect(aggregateBadge({ failed: 0, downloaded: 2 })?.state).toBe('downloaded');
+    expect(aggregateBadge(undefined)).toBeNull();
+    expect(aggregateBadge({ processed: 3 })).toBeNull();
   });
 });
 

@@ -7,7 +7,7 @@ Defines the main frontend dashboard UI — the playlist table with filtering, so
 The frontend SHALL render a comprehensive M3U playlist item table allowing:
 - Searching by media name (`tvg_name`).
 - Filtering/searching by group title (`group_title`).
-- Filtering by content type (`all`, `movies`, `tvshows`) via a segmented tab control, using the same tab mechanism (roving tabindex, arrow-key navigation, `data-state="active"` styling) as the Radarr/Sonarr suite's sub-tabs.
+- Filtering by content type (`all`, `movies`, `tvshows`) via single-choice filter chips, the selected chip being exposed as pressed (`aria-pressed`).
 - Filtering by processing state (`all`, `processed`, `pending`, `downloading`, `organizing`, `downloaded`, `failed`).
 - Filtering by TMDB enrichment state (`all`, `yes`, `no`).
 - Paginated navigation.
@@ -20,7 +20,7 @@ The frontend SHALL render an interactive pagination bar with page numbers, smart
 The frontend SHALL reflect the current page, page size, all active filters (media name search, group search, content type, TMDB enrichment, pipeline state), and the active sort column/direction in the browser URL's query string, and SHALL restore this exact state from the URL on page load or refresh.
 
 #### Scenario: Filter items by Content Type, State, TMDB Enrichment and Search Title
-- **WHEN** the user selects the "Movies" content tab, "Failed" status filter, "Non (Non Enrichi)" TMDB filter, types "Matrix" in the media name search, and types "ACTION" in the group search
+- **WHEN** the user selects the "Movies" content chip, "Failed" status filter, "Non (Non Enrichi)" TMDB filter, types "Matrix" in the media name search, and types "ACTION" in the group search
 - **THEN** the frontend SHALL fetch and display only playlist items of content type `movies`, in a `failed` state, not enriched by TMDB, whose media name contains "Matrix", and whose group contains "ACTION".
 
 #### Scenario: Default to 10 entries per page with no stored preference
@@ -55,36 +55,36 @@ The frontend SHALL reflect the current page, page size, all active filters (medi
 - **WHEN** the user filters by pipeline state "downloaded" and clicks the "Téléchargé le" column header twice (to sort descending)
 - **THEN** the frontend SHALL request items with `state=downloaded` sorted by `downloaded_at` descending, so the most recently downloaded items appear first.
 
-#### Scenario: Navigate the content-type filter with arrow keys
-- **WHEN** the "Movies" content-type tab is focused and the user presses the right arrow key
-- **THEN** the frontend SHALL move focus to the "TV Shows" content-type tab, following the same roving-tabindex keyboard navigation as the Radarr/Sonarr sub-tabs
+#### Scenario: Selected content-type chip is indicated
+- **WHEN** the user selects the "TV Shows" content-type chip
+- **THEN** the frontend SHALL mark that chip as pressed, and no other content-type chip SHALL remain pressed
 
-#### Scenario: Active content-type tab is visually indicated
-- **WHEN** the "TV Shows" content-type tab is selected
-- **THEN** the frontend SHALL mark it as the active tab via the same `data-state="active"` styling mechanism used by the Radarr/Sonarr sub-tabs, and the previously selected tab SHALL no longer show the active styling
+### Requirement: Playlist Filters Layout
+The Playlist page SHALL use the filter bar shared by the list pages. The title search and the "Affichage" and "Titres" switches SHALL stay on the page at every width, and every filter SHALL apply as soon as it is changed.
 
-### Requirement: Mobile Collapsible Advanced Filters
-On mobile viewports, the frontend SHALL render the Playlist advanced filter grid (media name search, group search, TMDB enrichment, pipeline state) inside a disclosure section that is collapsed by default, so the table/card list below it is visible without additional scrolling. The content-type filter (`all`, `movies`, `tvshows`) SHALL remain outside this disclosure and always visible on mobile. The disclosure's header SHALL display a count of advanced filters currently set to a non-default value (i.e. not `all` and not empty). The disclosure's collapsed/expanded state SHALL NOT be persisted across page loads or reflected in the URL or `localStorage`; it SHALL always start collapsed when the Playlist tab is mounted on a mobile viewport, regardless of whether an advanced filter is already active from a restored URL. On non-mobile viewports, the advanced filter grid SHALL continue to render inline and always visible, with no disclosure control.
+At or above the mobile breakpoint, the content type and the processing state SHALL each be a labelled row of chips, followed by the sort list and a "More filters" disclosure. The disclosure SHALL reveal the TMDB enrichment chips and the group/category field. It SHALL start collapsed every time the Playlist tab is mounted, and its state SHALL NOT be persisted. Its header SHALL count only the filters it hides (TMDB enrichment and group) that are set to a non-default value.
 
-#### Scenario: Advanced filters are collapsed on mobile by default
-- **WHEN** the user opens the Playlist tab on a mobile viewport with no active advanced filters
-- **THEN** the frontend SHALL render the content-type filter always visible, render the advanced filter grid collapsed inside a disclosure showing no active-filter count, and render the table/card list immediately below without requiring the user to scroll past the advanced filter grid
+Below the mobile breakpoint, the content type, processing state, TMDB enrichment, group/category and sort controls SHALL all be in a bottom sheet opened by a "Filters" button, with no nested disclosure. The button SHALL show the number of active filters (content type, processing state, TMDB enrichment, group), and each active filter SHALL also appear on the page as a chip that removes it. The sheet's "Reset" SHALL restore those four filters and SHALL NOT alter the title search or the sort.
 
-#### Scenario: Expanding the disclosure reveals the advanced filter grid
-- **WHEN** the user taps the collapsed advanced-filters disclosure header on a mobile viewport
-- **THEN** the frontend SHALL expand the disclosure to show the media name search, group search, TMDB enrichment, and pipeline state controls, without changing the content-type filter's visibility or position
+#### Scenario: Secondary filters are collapsed on a wide screen
+- **WHEN** the user opens the Playlist tab at or above the mobile breakpoint
+- **THEN** the frontend SHALL show the content type, state and sort controls, and SHALL NOT show the TMDB enrichment or group controls until "More filters" is activated
 
-#### Scenario: Active filter count is visible while collapsed
-- **WHEN** the pipeline state filter is set to `failed` and the TMDB enrichment filter is set to `yes`, and the advanced-filters disclosure is collapsed
-- **THEN** the frontend SHALL display a count of `2` active advanced filters on the disclosure header
+#### Scenario: Hidden filters are counted
+- **WHEN** the TMDB enrichment filter is `yes`, a group is entered, the state is `failed` and "More filters" is collapsed
+- **THEN** the "More filters" header SHALL show a count of `2`
 
-#### Scenario: Disclosure state resets on remount regardless of restored filters
-- **WHEN** the user navigates to the Playlist tab on a mobile viewport with a pipeline state filter of `failed` restored from the URL query string
-- **THEN** the frontend SHALL still render the advanced-filters disclosure collapsed by default, while the restored `failed` filter SHALL remain applied to the fetched playlist items and reflected in the disclosure's active-filter count
+#### Scenario: Filters are in a sheet on mobile
+- **WHEN** the user opens the Playlist tab on a mobile viewport with no active filters
+- **THEN** the frontend SHALL show the title search, the "Filters" button without a count and both switches, followed immediately by the titles, and SHALL NOT show the filter controls until the button is activated
 
-#### Scenario: Desktop rendering is unaffected
-- **WHEN** the user opens the Playlist tab on a non-mobile viewport
-- **THEN** the frontend SHALL render the advanced filter grid inline and fully visible, with no disclosure control and no collapse/expand behavior
+#### Scenario: Restored filters are visible on mobile
+- **WHEN** the user opens the Playlist tab on a mobile viewport with a state filter of `failed` restored from the URL query string
+- **THEN** the "Filters" button SHALL show a count of `1` and a removable chip SHALL name the state filter, with the sheet closed
+
+#### Scenario: Removing a filter from its chip
+- **WHEN** the user activates the chip of an active filter
+- **THEN** that filter SHALL return to its default, the list SHALL reload from page 1, and focus SHALL move to the "Filters" button
 
 ### Requirement: Real-time Monitoring Dashboard
 The frontend SHALL present dedicated tabs to display active downloads (incorporating file-size progress bars) and execution logs, using polling to automatically keep content fresh. The interface MUST employ visual shimmers on loading and progress indicators, and active pulsing indicators for the API health state. The frontend SHALL persist the active tab state in the browser's `localStorage`, reflect it in the URL query string under the `tab` parameter, and restore it upon page refresh (preferring the `tab` URL parameter when present, falling back to `localStorage` otherwise).

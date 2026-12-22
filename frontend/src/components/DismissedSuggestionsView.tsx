@@ -2,8 +2,8 @@ import { Clapperboard, Tv } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useDismissedSuggestions, dismissedKey } from '../hooks/useDismissedSuggestions';
 import { formatDate } from '../utils/date';
-import { inkIndex } from '../utils/playlistCards';
 import { Pagination } from './Pagination';
+import { PosterSlab } from './PosterSlab';
 
 interface DismissedSuggestionsViewProps {
   /** Runs after a title was restored, so the suggestions and the dismissed count refresh. */
@@ -54,9 +54,9 @@ export function DismissedSuggestionsView({ onRestored }: DismissedSuggestionsVie
               const title = entry.title || t('dismissed.unknownTitle', { id: entry.tmdb_id });
               return (
                 <li key={key} className="suggestions-dismissed-item" data-media-type={entry.media_type}>
-                  <span className="arr-poster suggestion-card-slab" data-ink={inkIndex(title)} aria-hidden="true">
+                  <PosterSlab title={title} posterPath={entry.poster_path} className="suggestion-card-slab">
                     {entry.media_type === 'movie' ? <Clapperboard size={20} /> : <Tv size={20} />}
-                  </span>
+                  </PosterSlab>
                   <div className="suggestions-dismissed-main">
                     <div className="suggestion-card-title-row">
                       <span className="suggestion-card-title">{title}</span>

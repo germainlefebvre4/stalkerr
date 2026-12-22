@@ -6,15 +6,17 @@ import { useTranslation } from 'react-i18next';
 import { RadarrMovieListItem, SonarrSeriesListItem, RadarrMovieMatchesResponse, SonarrSeriesEpisodesResponse, SonarrSeriesEpisodeItem, OccurrenceResponse, PlaylistItem, RadarrSonarrStats, MatchStatusFilter, SuiviFilter, FileFilter, FileState } from '../types';
 import { useIsMobile } from '../hooks/useMediaQuery';
 import { useRadarrSonarrView } from '../hooks/useRadarrSonarrView';
+import { seriesPosterLookupUrl } from '../hooks/usePosterUrl';
 import { getProcessingStatus, getDownloadStatus, getProcessingStatusBadgeClass, getDownloadStatusBadgeClass } from '../utils/pipelineState';
 import { padNumber, seriesBadgeClass } from '../utils/arrStatus';
-import { inkIndex } from '../utils/playlistCards';
+import { seasonRangeLabel } from '../utils/playlistCards';
 import { Pagination } from './Pagination';
 import { MediaOccurrenceDrawer, MediaOccurrenceDrawerBody } from './MediaOccurrenceDrawer';
+import { TitleHero } from './TitleHero';
 import { ArrFilterBar } from './ArrFilterBar';
 import { ArrSummaryPanel } from './ArrSummaryPanel';
 import { ArrListHeader, MovieRow, SeriesRow } from './ArrRows';
-import { FichierChip, SuiviChip } from './ArrChips';
+import { FichierChip, HeroArrBadges, SuiviChip } from './ArrChips';
 import { api, ApiError } from '../services/api';
 import radarrIcon from '../assets/icons/radarr.svg';
 import sonarrIcon from '../assets/icons/sonarr.svg';
@@ -83,15 +85,6 @@ function isMissingPreset(status: SuiviFilter, file: FileFilter, presetFile: File
 // The default view is: any match status, Surveillé only, no Fichier selection.
 function isDefaultFilters(matchStatus: MatchStatusFilter, status: SuiviFilter, file: FileFilter): boolean {
   return matchStatus === '' && status.size === 1 && status.has('monitored') && file.size === 0;
-}
-
-function renderHero(title: string, year: number) {
-  return (
-    <div className="arr-hero" data-ink={inkIndex(title)}>
-      <h3>{title}</h3>
-      <span className="tabular">{year}</span>
-    </div>
-  );
 }
 
 export function RadarrSonarrTab({
@@ -219,6 +212,9 @@ export function RadarrSonarrTab({
       });
   }, [seriesDetail]);
 
+  // The seasons of the monitored episodes, sorted like their groups.
+  const heroSeasons = seasonRangeLabel(seasonGroups[0]?.season, seasonGroups[seasonGroups.length - 1]?.season);
+
   const handleOccurrenceClick = (occurrenceId: number) => {
     api.getItem(occurrenceId)
       .then(resolved => {
@@ -239,6 +235,27 @@ export function RadarrSonarrTab({
     });
   };
 
+  const occurrenceBadges = (occ: OccurrenceResponse) => (
+    <>
+      <span className={`badge ${getProcessingStatusBadgeClass(getProcessingStatus(occ.state))}`}>{getProcessingStatus(occ.state)}</span>
+      <span className={`badge ${getDownloadStatusBadgeClass(getDownloadStatus(occ.state))}`}>{getDownloadStatus(occ.state) === 'not_downloaded' ? tPlaylist('pipelineStatus.notDownloaded') : getDownloadStatus(occ.state)}</span>
+    </>
+  );
+
+  // Phone only: the files of one episode are rows under it, not cards like it.
+  const renderEpisodeOccurrences = (occurrences: OccurrenceResponse[]) => (
+    <ul className="mobile-episode-list">
+      {occurrences.map(occ => (
+        <li key={occ.id}>
+          <button type="button" className="mobile-episode-row" onClick={() => handleOccurrenceClick(occ.id)}>
+            <span className="mobile-episode-label">{occ.resolution || t('drawer.unknownResolution')}</span>
+            <span className="arr-episode-chips">{occurrenceBadges(occ)}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+
   const renderOccurrences = (occurrences: OccurrenceResponse[]) => {
     if (isMobile) {
       return (
@@ -249,8 +266,7 @@ export function RadarrSonarrTab({
                 <span className="mobile-list-card-title">{occ.resolution || t('drawer.unknownResolution')}</span>
               </div>
               <div className="row-inline row-inline--fixed">
-                <span className={`badge ${getProcessingStatusBadgeClass(getProcessingStatus(occ.state))}`}>{getProcessingStatus(occ.state)}</span>
-                <span className={`badge ${getDownloadStatusBadgeClass(getDownloadStatus(occ.state))}`}>{getDownloadStatus(occ.state) === 'not_downloaded' ? tPlaylist('pipelineStatus.notDownloaded') : getDownloadStatus(occ.state)}</span>
+                {occurrenceBadges(occ)}
               </div>
             </div>
           ))}
@@ -481,13 +497,14 @@ export function RadarrSonarrTab({
 
                 {!detailLoading && !detailError && selectedMovie && movieDetail && (
                   <div className="dl-section dl-section--spaced">
-                    <div className="row-inline row-inline--wrap">
-                      {renderHero(selectedMovie.title, selectedMovie.year)}
-                      <div className="arr-hero-chips">
-                        <SuiviChip monitored={selectedMovie.monitored} />
-                        <FichierChip state={selectedMovie.file_state} monitored={selectedMovie.monitored} />
-                      </div>
-                    </div>
+                    <TitleHero
+                      title={selectedMovie.title}
+                      posterPath={movieDetail.movie?.poster_path || selectedMovie.poster_path}
+                      item={movieDetail.movie && { id: movieDetail.occurrences[0]?.id, content_type: 'movies', movie: movieDetail.movie }}
+                    >
+                      {selectedMovie.year ? <span className="tabular">{selectedMovie.year}</span> : null}
+                      <HeroArrBadges monitored={selectedMovie.monitored} state={selectedMovie.file_state} />
+                    </TitleHero>
 
                     {!movieDetail.matched ? (
                       <div className="arr-state occ-empty">
@@ -506,13 +523,25 @@ export function RadarrSonarrTab({
 
                 {!detailLoading && !detailError && selectedSeries && seriesDetail && (
                   <div className="dl-section dl-section--spaced">
-                    <div className="row-inline row-inline--wrap">
-                      {renderHero(selectedSeries.title, selectedSeries.year)}
-                      <div className="arr-hero-chips">
-                        <SuiviChip monitored={selectedSeries.monitored} />
-                        <FichierChip state={selectedSeries.file_state} monitored={selectedSeries.monitored} counts={{ files: selectedSeries.episode_file_count, aired: selectedSeries.episode_count }} />
-                      </div>
-                    </div>
+                    <TitleHero
+                      title={selectedSeries.title}
+                      posterPath={seriesDetail.tvshow?.poster_path || selectedSeries.poster_path}
+                      posterFallbackUrl={seriesPosterLookupUrl(selectedSeries.tvdb_id)}
+                      item={seriesDetail.tvshow && {
+                        id: seriesDetail.episodes.flatMap(ep => ep.occurrences)[0]?.id,
+                        content_type: 'tvshows',
+                        tvshow: seriesDetail.tvshow,
+                      }}
+                    >
+                      {selectedSeries.year ? <span className="tabular">{selectedSeries.year}</span> : null}
+                      {heroSeasons && <span className="tabular">{heroSeasons}</span>}
+                      {selectedSeries.episode_count > 0 && (
+                        <span className="tabular">
+                          {tPlaylist('titlePanel.downloadedCount', { done: selectedSeries.episode_file_count, total: selectedSeries.episode_count })}
+                        </span>
+                      )}
+                      <HeroArrBadges monitored={selectedSeries.monitored} state={selectedSeries.file_state} />
+                    </TitleHero>
 
                     <div className="dl-section">
                       <h3 className="drawer-section-title">{t('drawer.episodesSection')}</h3>
@@ -541,42 +570,42 @@ export function RadarrSonarrTab({
                                 </div>
                                 {isSeasonExpanded && (
                                   isMobile ? (
-                                    <div className="tree-body">
+                                    <ul className="arr-episodes">
                                       {group.episodes.map(ep => {
                                         const isEpExpanded = expandedEpisode === ep.episode;
                                         return (
-                                          <React.Fragment key={ep.episode}>
-                                            <div
-                                              className={`mobile-list-card${isEpExpanded ? ' clickable-row--active' : ''}`}
+                                          <li key={ep.episode} className={`arr-episode${isEpExpanded ? ' is-open' : ''}`}>
+                                            <button
+                                              type="button"
+                                              className="arr-episode-row"
+                                              aria-expanded={isEpExpanded}
                                               onClick={() => setExpandedEpisode(isEpExpanded ? null : ep.episode)}
                                             >
-                                              <div className="mobile-list-card-main">
-                                                <span className="mobile-list-card-title">
-                                                  <ChevronRight size={14} className={`tree-caret${isEpExpanded ? ' is-open' : ''}`} aria-hidden="true" />
-                                                  <span>{t('drawer.episode', { season: padNumber(ep.season), episode: padNumber(ep.episode) })}</span>
-                                                </span>
-                                              </div>
-                                              <div className="row-inline row-inline--fixed">
+                                              <span className="tree-label">
+                                                <ChevronRight size={14} className={`tree-caret${isEpExpanded ? ' is-open' : ''}`} aria-hidden="true" />
+                                                <span className="tabular">{t('drawer.episode', { season: padNumber(ep.season), episode: padNumber(ep.episode) })}</span>
+                                              </span>
+                                              <span className="arr-episode-chips">
                                                 <SuiviChip monitored={ep.monitored} />
                                                 <FichierChip state={ep.file_state} monitored={ep.monitored} />
                                                 <span className={`badge ${ep.matched ? 'badge-success' : 'badge-pending'}`}>
                                                   {ep.matched ? t('drawer.episodeMatched') : t('drawer.episodeUnmatched')}
                                                 </span>
-                                              </div>
-                                            </div>
+                                              </span>
+                                            </button>
                                             {isEpExpanded && (
-                                              <div className="tree-occurrences">
+                                              <div className="mobile-episodes">
                                                 {ep.occurrences.length === 0 ? (
-                                                  <div className="dl-note">
+                                                  <div className="mobile-episodes-note">
                                                     {t('drawer.episodeNoOccurrences')}
                                                   </div>
-                                                ) : renderOccurrences(ep.occurrences)}
+                                                ) : renderEpisodeOccurrences(ep.occurrences)}
                                               </div>
                                             )}
-                                          </React.Fragment>
+                                          </li>
                                         );
                                       })}
-                                    </div>
+                                    </ul>
                                   ) : (
                                     <table className="custom-table tree-table">
                                       <thead>

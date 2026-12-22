@@ -41,13 +41,9 @@
     "description": "Diagnostic détaillé, fichier, contenu associé, statut et source de ce téléchargement en erreur.",
     "diagnosticSection": "Diagnostic",
     "fileSection": "Fichier",
-    "contentSection": "Contenu associé",
-    "statusSection": "Statut et dates",
     "sourceSection": "Source"
   },
   "folder": "{{name}}/",
-  "genres": "Genres",
-  "season": "Saison {{season}} · Épisode {{episode}}",
   "completedAt": "Complété le {{date}}",
   "updatedAt": "Mis à jour le {{date}}",
   "status": {
@@ -98,8 +94,6 @@
     "other": "Lien"
   },
   "facts": {
-    "title": "Titre",
-    "episode": "Épisode",
     "completedAt": "Complété le",
     "updatedAt": "Mis à jour le"
   }

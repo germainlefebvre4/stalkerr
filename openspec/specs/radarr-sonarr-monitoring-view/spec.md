@@ -78,6 +78,33 @@ The Radarr sub-tab SHALL provide a match-status filter control (All / Matched / 
 - **WHEN** the user selects "All" in the Films filter control
 - **THEN** the table SHALL return to showing every monitored movie regardless of match status
 
+### Requirement: Rows show the title's poster
+Each Films and Séries row SHALL show the entry's TMDB poster when it has one. A Séries entry without `poster_path` but with `tvdb_id` SHALL ask the series poster lookup for it, without delaying the list. Otherwise, or if the image fails to load, the row SHALL show a slab in the title's ink.
+
+#### Scenario: Row with a poster
+- **WHEN** a listed entry has a `poster_path`
+- **THEN** its row SHALL show that poster
+
+#### Scenario: Row without a poster
+- **WHEN** a listed movie has no `poster_path`, or a listed series has neither `poster_path` nor `tvdb_id`
+- **THEN** its row SHALL show the slab in the title's ink
+
+#### Scenario: Series poster arrives after the list
+- **WHEN** a listed series has no `poster_path` and has a `tvdb_id`
+- **THEN** the list SHALL be shown at once, and the row SHALL show the ink slab until its poster has loaded
+
+#### Scenario: Series with no poster anywhere
+- **WHEN** the series poster lookup answers with an error
+- **THEN** the row SHALL keep the ink slab, with no broken image and no error message
+
+#### Scenario: Poster asked again after a reload
+- **WHEN** a row's poster failed to load and the list is loaded again
+- **THEN** the row SHALL ask for its poster again
+
+#### Scenario: Rows outside the viewport
+- **WHEN** a row is far from the visible part of the list
+- **THEN** its poster SHALL NOT be requested until it approaches the viewport
+
 ### Requirement: Occurrence count column in the Films table
 The Films table SHALL include a column showing each movie's total playlist occurrence count, counting every matching playlist entry including duplicates at different resolutions or qualities.
 
@@ -240,8 +267,13 @@ Selecting a playlist occurrence row (a movie's occurrence, or one of a series ep
 - **THEN** the full media detail drawer SHALL open for that occurrence, including its "Associate" action and its force-download action if eligible
 
 #### Scenario: Detail drawer stacks beside the occurrences sidepanel on desktop
-- **WHEN** the media detail drawer is opened from the occurrences sidepanel on a desktop-width viewport
+- **WHEN** the media detail drawer is opened from the occurrences sidepanel on a viewport at least 1200px wide
 - **THEN** the detail drawer SHALL appear as an additional panel positioned immediately to the left of the occurrences sidepanel, with both panels visible and the occurrences sidepanel unchanged
+- **AND** the detail drawer SHALL fit entirely inside the viewport, narrowing to the width the occurrences sidepanel leaves
+
+#### Scenario: Detail drawer covers the occurrences sidepanel on a narrow desktop
+- **WHEN** the media detail drawer is opened from the occurrences sidepanel on a viewport wider than the mobile breakpoint and narrower than 1200px
+- **THEN** the detail drawer SHALL cover the occurrences sidepanel from the right edge, and closing it SHALL reveal the occurrences sidepanel again
 
 #### Scenario: Detail view replaces the sidepanel on mobile
 - **WHEN** the media detail drawer is opened from the occurrences sidepanel on a mobile-width viewport
@@ -371,7 +403,7 @@ Wherever a movie, series, or episode shows its Fichier state, the badge SHALL re
 - **THEN** its Fichier badge SHALL read Téléchargé and be green, whether or not it is monitored
 
 ### Requirement: Sidepanel header shows the selected item's Suivi and Fichier
-The sidepanel opened for a selected movie or series SHALL display that item's Suivi (Surveillé or Non surveillé) and Fichier badge next to its title/year header, using the same badge conventions as the table.
+The sidepanel opened for a selected movie or series SHALL display that item's Suivi (Surveillé or Non surveillé) and Fichier badge in the line under the title of its header, with the table's wording and colour meanings, as solid status badges readable over a poster.
 
 #### Scenario: Sidepanel header for a movie
 - **WHEN** the user selects a movie row and its sidepanel opens
@@ -379,7 +411,14 @@ The sidepanel opened for a selected movie or series SHALL display that item's Su
 
 #### Scenario: Sidepanel header for a series
 - **WHEN** the user selects a series row and its sidepanel opens
-- **THEN** the header SHALL display that series' Suivi and Fichier badges, with the ratio when Partiel, alongside its title and year
+- **THEN** the header SHALL display, alongside its title and year, the monitored season range, the number of episodes downloaded out of those aired, and that series' Suivi and Fichier badges (without repeating the ratio)
+
+### Requirement: Sidepanel header presents the title whether or not the playlist holds it
+The header of the movie or series sidepanel SHALL show the same presentation as the Playlist title panel: genres, synopsis, ratings, external links and TMDB id. A title with no playlist match SHALL be described from TMDB in the configured language, and SHALL keep its title, year and badges when TMDB is disabled or does not answer in time.
+
+#### Scenario: Movie absent from the playlist
+- **WHEN** the user opens the sidepanel of a movie with no playlist match and TMDB is available
+- **THEN** the header SHALL show its genres, synopsis, ratings, external links and TMDB id
 
 ### Requirement: Episode rows display their own Suivi and Fichier
 Each monitored-episode row in the Séries sidepanel's per-episode breakdown SHALL display its own Suivi and Fichier (Téléchargé or Absent) from Sonarr's per-episode state, in addition to its existing matched/unmatched playlist badge.
@@ -478,3 +517,18 @@ Both the Films and the Séries sections SHALL offer a "Réinitialiser" control i
 #### Scenario: Reset persists in the URL
 - **WHEN** the user clicks "Réinitialiser" and then refreshes the page
 - **THEN** the default filters SHALL remain applied after the page reloads
+
+### Requirement: Detail panels show the title's poster
+The Arr-Suite movie and series detail panels SHALL show the same title artwork as the row they were opened from, including for a title with no playlist match, and an ink block when there is none.
+
+#### Scenario: Unmatched movie with a poster
+- **WHEN** the user opens an unmatched movie whose row shows a poster
+- **THEN** the panel SHALL show that poster
+
+#### Scenario: Unmatched series with a poster
+- **WHEN** the user opens a series with no matched episode whose row shows a poster
+- **THEN** the panel SHALL show that poster
+
+#### Scenario: Title without a poster
+- **WHEN** no poster can be obtained for the opened title
+- **THEN** the panel SHALL show the ink block

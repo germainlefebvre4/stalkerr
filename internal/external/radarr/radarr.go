@@ -5,6 +5,9 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
+	"path"
+	"strings"
 	"time"
 
 	apperrors "github.com/glefebvre/stalkeer/internal/apperrors"
@@ -40,12 +43,38 @@ type Movie struct {
 	Year             int       `json:"year"`
 	TvdbID           int       `json:"tvdbId"`
 	TMDBID           int       `json:"tmdbId"`
+	IMDBID           string    `json:"imdbId"`
 	Path             string    `json:"path"`
 	Monitored        bool      `json:"monitored"`
 	HasFile          bool      `json:"hasFile"`
 	SizeOnDisk       int64     `json:"sizeOnDisk"`
 	Added            time.Time `json:"added"`
 	QualityProfileID int       `json:"qualityProfileId"`
+	Images           []Image   `json:"images"`
+}
+
+// Image is one artwork of a movie, with the address Radarr took it from.
+type Image struct {
+	CoverType string `json:"coverType"`
+	RemoteURL string `json:"remoteUrl"`
+}
+
+// TMDBPosterPath returns the TMDB path of the movie's poster, or "" when Radarr
+// reports no poster served by TMDB's image host.
+func (m Movie) TMDBPosterPath() string {
+	for _, image := range m.Images {
+		if !strings.EqualFold(image.CoverType, "poster") {
+			continue
+		}
+		u, err := url.Parse(image.RemoteURL)
+		if err != nil || u.Host != "image.tmdb.org" {
+			continue
+		}
+		if file := path.Base(u.Path); file != "." && file != "/" {
+			return "/" + file
+		}
+	}
+	return ""
 }
 
 // FetchOptions controls how many records are fetched. Limit 0 means unlimited.
@@ -66,6 +95,11 @@ func New(cfg Config) *Client {
 	return &Client{
 		http: httpclient.New(cfg.BaseURL, cfg.APIKey, cfg.Timeout, cfg.RetryConfig, cfg.Logger, cfg.Breaker),
 	}
+}
+
+// Ping reports whether Radarr's health endpoint answers. See httpclient.Client.Ping.
+func (c *Client) Ping(ctx context.Context) error {
+	return c.http.Ping(ctx)
 }
 
 // GetMissingMovies retrieves all monitored movies that are not downloaded by paginating

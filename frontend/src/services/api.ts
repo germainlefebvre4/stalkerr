@@ -428,6 +428,13 @@ export const api = {
     return res.json();
   },
 
+  /** Ratings of a title the playlist holds no item of. */
+  async getTitleRatings(mediaType: 'movie' | 'tv', tmdbId: number, signal?: AbortSignal): Promise<ItemRatings> {
+    const res = await apiFetch(`/api/v1/ratings/${mediaType}/${tmdbId}`, { signal });
+    if (!res.ok) return throwApiError(res);
+    return res.json();
+  },
+
   async getSuggestions(
     options: {
       type?: SuggestionType;

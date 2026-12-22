@@ -18,12 +18,23 @@ export interface UseItemRatingsResult {
  * currently selected item's ratings are ever exposed.
  */
 export function useItemRatings(itemId: number | null | undefined, enabled: boolean): UseItemRatingsResult {
-  const active = enabled && itemId != null;
-  // The result is keyed by item id: a value for another item is never returned.
-  const [state, setState] = useState<{ itemId: number; ratings: ItemRatings | null } | null>(null);
+  const key = enabled && itemId != null ? `item:${itemId}` : null;
+  return useRatings(key, signal => api.getItemRatings(itemId!, signal));
+}
+
+/** `useItemRatings` for a title the playlist holds no item of. */
+export function useTitleRatings(mediaType: 'movie' | 'tv', tmdbId: number | undefined, enabled: boolean): UseItemRatingsResult {
+  const key = enabled && tmdbId ? `${mediaType}:${tmdbId}` : null;
+  return useRatings(key, signal => api.getTitleRatings(mediaType, tmdbId!, signal));
+}
+
+/** `key` names what is asked for; `null` asks for nothing. */
+function useRatings(key: string | null, request: (signal: AbortSignal) => Promise<ItemRatings>): UseItemRatingsResult {
+  // The result is keyed: a value for another title is never returned.
+  const [state, setState] = useState<{ key: string; ratings: ItemRatings | null } | null>(null);
 
   useEffect(() => {
-    if (!active || itemId == null) return;
+    if (key === null) return;
 
     const controller = new AbortController();
     let cancelled = false;
@@ -31,21 +42,23 @@ export function useItemRatings(itemId: number | null | undefined, enabled: boole
     // Starting the request inside a promise chain turns even a synchronous
     // failure into "no ratings" instead of an exception in the panel.
     Promise.resolve()
-      .then(() => (cancelled ? null : api.getItemRatings(itemId, controller.signal)))
+      .then(() => (cancelled ? null : request(controller.signal)))
       .then(ratings => {
-        if (!cancelled && ratings) setState({ itemId, ratings });
+        if (!cancelled && ratings) setState({ key, ratings });
       })
       .catch(() => {
-        if (!cancelled) setState({ itemId, ratings: null });
+        if (!cancelled) setState({ key, ratings: null });
       });
 
     return () => {
       cancelled = true;
       controller.abort();
     };
-  }, [active, itemId]);
+    // `request` is rebuilt on every render; `key` says when it asks for something else.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
 
-  if (!active) return { ratings: null, loading: false };
-  if (state?.itemId !== itemId) return { ratings: null, loading: true };
+  if (key === null) return { ratings: null, loading: false };
+  if (state?.key !== key) return { ratings: null, loading: true };
   return { ratings: state.ratings, loading: false };
 }

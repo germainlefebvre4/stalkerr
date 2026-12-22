@@ -90,9 +90,9 @@ button.err-row:focus-visible {
   color: var(--text-secondary);
 }
 
-@container (max-width: 43.75rem) {
+@container (max-width: 47rem) {
   .err-row {
-    grid-template-columns: 3.25rem minmax(0, 1fr) 1rem;
+    grid-template-columns: 5rem minmax(0, 1fr) 1rem;
     column-gap: 0.9rem;
     padding-right: 0.9rem;
   }

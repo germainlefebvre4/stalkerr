@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines how the Playlist page presents processed titles: two independent controls (Affichage: Liste or Album; Titres: En vrac or Par série), the day-based organisation shared by every combination, the series card and series panel, and the persistence of the choices.
+Defines how the Playlist page presents processed titles: two independent controls (Affichage: Liste or Album; Titres: En vrac or Par série), the day-based organisation shared by every combination, the series card and title panel, and the persistence of the choices.
 
 ## Requirements
 
@@ -74,7 +74,7 @@ When Titres is "Par série", the entries SHALL always be ordered by most recent 
 - **THEN** day headers SHALL be displayed again
 
 ### Requirement: Series Card In Album
-In Album with Titres "Par série", a series SHALL be rendered as a stacked card (visibly layered) showing its title, an aggregated state badge, the processing time of its latest episode, its number of episodes and its season range (for example "S04", or "S01–S03"). When not all its episodes are downloaded, the card SHALL show the share of downloaded episodes.
+In Album with Titres "Par série", a series SHALL be rendered as a stacked card (visibly layered) showing its title, an aggregated state badge when at least one episode has a state other than processed, its number of episodes and its season range (for example "S04", or "S01–S03"). When not all its episodes are downloaded, the card SHALL show the share of downloaded episodes.
 
 #### Scenario: Card information
 - **WHEN** a series of nine episodes in season 4 is rendered
@@ -84,16 +84,20 @@ In Album with Titres "Par série", a series SHALL be rendered as a stacked card 
 - **WHEN** eight of nine episodes are downloaded
 - **THEN** the card SHALL show a progress indication of eight ninths
 
-### Requirement: Series Panel In Album
-Activating a series card SHALL open a side panel (a bottom sheet on mobile) showing the series title, its aggregated state, the downloaded count, and the list of its episodes of the latest processing run with their label, resolution, time and state badge. Activating an episode SHALL open the details panel of that item, which SHALL offer a way back to the series.
+### Requirement: Title Panel In Album
+Activating a series or movie card SHALL open one side panel (a bottom sheet on mobile) that presents the work before its occurrences: the title, year, season range, downloaded count and aggregated state, then its TMDB metadata (poster, genres, synopsis, ratings, external links), then what the latest processing run brought: the episodes of a series or the files of a movie, with their label, resolution, time and state badge. Activating an episode or file SHALL disclose its actions, pipeline state and M3U origin inside the same panel, one at a time. A lone episode or file SHALL start disclosed. A group without a TMDB association SHALL list its items without a metadata section.
 
 #### Scenario: Opening a series
 - **WHEN** the user activates the card of a series with nine episodes
-- **THEN** a panel listing nine episodes SHALL open
+- **THEN** a panel SHALL open with the series metadata followed by nine episodes
 
-#### Scenario: Opening an episode and going back
-- **WHEN** the user activates an episode in the series panel, then the link back to the series
-- **THEN** the episode details SHALL be shown first, then the series panel again
+#### Scenario: Opening an episode
+- **WHEN** the user activates an episode in the panel
+- **THEN** its details SHALL be shown beneath it and the series metadata SHALL remain in the panel
+
+#### Scenario: Opening a movie with a single file
+- **WHEN** the user activates the card of a movie with one file in its latest run
+- **THEN** the panel SHALL show the movie metadata followed by that file's actions and details
 
 #### Scenario: Closing
 - **WHEN** the user presses Escape or the close control
@@ -122,7 +126,7 @@ The Affichage and Titres choices SHALL be reflected in the page URL and persiste
 - **THEN** Titres SHALL be "Par série"
 
 ### Requirement: Mobile Behaviour
-Below the mobile breakpoint, Album SHALL render two cards per row and Liste SHALL render the existing stacked item cards. The controls SHALL be arranged on rows that never overflow horizontally from 360px width, and the day headers, series panel and episode details SHALL remain reachable.
+Below the mobile breakpoint, Album SHALL render two cards per row and Liste SHALL render the existing stacked item cards. The controls SHALL be arranged on rows that never overflow horizontally from 360px width, and the day headers, title panel and episode details SHALL remain reachable.
 
 #### Scenario: Two columns on a phone
 - **WHEN** Affichage is "Album" on a 390px wide viewport

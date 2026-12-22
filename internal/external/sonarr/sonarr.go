@@ -43,6 +43,7 @@ type Series struct {
 	// TMDBID is returned by Sonarr v4 only; it is 0 on v3 or when Sonarr could
 	// not resolve the series.
 	TMDBID            int       `json:"tmdbId"`
+	IMDBID            string    `json:"imdbId"`
 	Path              string    `json:"path"`
 	Monitored         bool      `json:"monitored"`
 	SeasonCount       int       `json:"seasonCount"`
@@ -131,6 +132,11 @@ func New(cfg Config) *Client {
 	return &Client{
 		http: httpclient.New(cfg.BaseURL, cfg.APIKey, cfg.Timeout, cfg.RetryConfig, cfg.Logger, cfg.Breaker),
 	}
+}
+
+// Ping reports whether Sonarr's health endpoint answers. See httpclient.Client.Ping.
+func (c *Client) Ping(ctx context.Context) error {
+	return c.http.Ping(ctx)
 }
 
 // GetMissingSeries retrieves all monitored series with missing episodes

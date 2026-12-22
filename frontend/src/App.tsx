@@ -10,7 +10,8 @@ import { useHealthAndStats } from './hooks/useHealthAndStats';
 import { usePlaylist } from './hooks/usePlaylist';
 import { usePlaylistView } from './hooks/usePlaylistView';
 import { usePlaylistDisplay } from './hooks/usePlaylistDisplay';
-import { usePlaylistGroups } from './hooks/usePlaylistGroups';
+import { usePlaylistGroups, GROUPS_LIMIT } from './hooks/usePlaylistGroups';
+import { useKeepPagePosition } from './hooks/useKeepPagePosition';
 import { useFilters } from './hooks/useFilters';
 import { useLogs } from './hooks/useLogs';
 import { useDownloads } from './hooks/useDownloads';
@@ -119,6 +120,11 @@ export default function App() {
   const { reduceMotion, setReduceMotion } = useReduceMotion();
   const { stats, fetchStats, getDownloadSuccessRatio } = useHealthAndStats();
   
+  const { playlistDisplay, setPlaylistDisplay } = usePlaylistDisplay();
+  // The album asks for whole rows, so the page size depends on its column count.
+  const [albumColumns, setAlbumColumns] = useState<number | null>(null);
+  const gridColumns = playlistDisplay === 'album' ? albumColumns : 0;
+
   const {
     playlist, playlistSearch, setPlaylistSearch,
     playlistSearchName, setPlaylistSearchName,
@@ -127,10 +133,9 @@ export default function App() {
     playlistTotal, playlistPage, setPlaylistPage, playlistLoading, fetchPlaylist,
     playlistLimit, setPlaylistLimit,
     playlistSort, playlistOrder, setPlaylistSort, setPlaylistSortOrder
-  } = usePlaylist();
+  } = usePlaylist(gridColumns ?? 0);
 
   const { playlistView, setPlaylistView } = usePlaylistView();
-  const { playlistDisplay, setPlaylistDisplay } = usePlaylistDisplay();
   const {
     groups, groupsLoading, groupsTotal, groupsPage, setGroupsPage, groupsLimit,
   } = usePlaylistGroups(
@@ -139,8 +144,11 @@ export default function App() {
     playlistStateFilter,
     playlistSearch,
     playlistSearchName,
-    playlistTMDBFilter
+    playlistTMDBFilter,
+    gridColumns ?? 0
   );
+  useKeepPagePosition(gridColumns, playlistLimit, playlistPage, setPlaylistPage);
+  useKeepPagePosition(gridColumns, GROUPS_LIMIT, groupsPage, setGroupsPage);
 
   const { filters, filterOrigin, filtersLoading, fetchFilters, deleteFilter } = useFilters();
   const { logs, logsLoading, fetchLogs } = useLogs(activeTab === 'logs');
@@ -352,6 +360,8 @@ export default function App() {
         />
 
         <PlaylistTab
+          gridColumns={gridColumns ?? 0}
+          onAlbumColumns={setAlbumColumns}
           playlist={playlist} playlistSearch={playlistSearch} setPlaylistSearch={setPlaylistSearch}
           playlistSearchName={playlistSearchName} setPlaylistSearchName={setPlaylistSearchName}
           playlistTMDBFilter={playlistTMDBFilter} setPlaylistTMDBFilter={setPlaylistTMDBFilter}

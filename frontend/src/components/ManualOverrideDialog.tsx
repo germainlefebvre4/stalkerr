@@ -1,10 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, FormEvent } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useTranslation } from 'react-i18next';
 import { api } from '../services/api';
 import { PlaylistItem, TMDBSearchResult } from '../types';
 import { useApiErrorMessage } from '../hooks/useApiErrorMessage';
 import { formatDate } from '../utils/date';
+import { usePosterUrl } from '../hooks/usePosterUrl';
 
 interface ManualOverrideDialogProps {
   isOpen: boolean;
@@ -59,6 +60,9 @@ export function ManualOverrideDialog({
   const [candidates, setCandidates] = useState<OverrideCandidate[]>([]);
   const [batchProgress, setBatchProgress] = useState<{ current: number; total: number } | null>(null);
   const [batchFailures, setBatchFailures] = useState<Array<{ title: string; error: string }>>([]);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  const currentMedia = overrideItemData ? (overrideItemData.tvshow ?? overrideItemData.movie) : undefined;
+  const [currentPosterUrl, onCurrentPosterError] = usePosterUrl(currentMedia?.poster_path);
 
   useEffect(() => {
     if (!overrideItemData) return;
@@ -122,8 +126,11 @@ export function ManualOverrideDialog({
     if (!shouldFetchCandidates || !overrideItemData) return;
     const itemData = overrideItemData;
     const openedCleaned = cleanRawTitle(itemData.tvg_name);
+    // The selection can be undone, so a late answer must not repopulate the list.
+    let cancelled = false;
     api.getPlaylist(1, 100, 'tvshows', undefined, undefined, openedCleaned)
       .then(data => {
+        if (cancelled) return;
         const list: OverrideCandidate[] = data.data
           .filter(p => p.id !== itemData.id)
           .map(p => {
@@ -142,9 +149,15 @@ export function ManualOverrideDialog({
         setCandidates(list);
       })
       .catch(() => {
-        setCandidates([]);
+        if (!cancelled) setCandidates([]);
       });
+    return () => { cancelled = true; };
   }, [overrideItemData, overrideMediaType, selectedResult, shouldFetchCandidates]);
+
+  // Picking a result collapses the list, which can leave the scroll position past it.
+  useEffect(() => {
+    if (selectedResult) resultsRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [selectedResult]);
 
   const toggleCandidate = (itemId: number) => {
     setCandidates(prev => prev.map(c => (c.item.id === itemId ? { ...c, checked: !c.checked } : c)));
@@ -170,6 +183,19 @@ export function ManualOverrideDialog({
       .finally(() => {
         setOverrideSearchLoading(false);
       });
+  };
+
+  const handleSearchSubmit = (event: FormEvent) => {
+    event.preventDefault();
+    // Dismisses the on-screen keyboard so the results are visible.
+    (document.activeElement as HTMLElement | null)?.blur();
+    handleSearchTMDB();
+  };
+
+  const showAllResults = () => {
+    // The selected row stays mounted; focus it before this button disappears.
+    resultsRef.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
+    setSelectedResult(null);
   };
 
   const handleForceOverride = async () => {
@@ -221,227 +247,246 @@ export function ManualOverrideDialog({
     }
   };
 
-  const currentMedia = overrideItemData ? (overrideItemData.tvshow ?? overrideItemData.movie) : undefined;
+  const visibleResults = selectedResult
+    ? overrideSearchResults.filter(res => res.id === selectedResult.id)
+    : overrideSearchResults;
+  const batchTotal = 1 + candidates.filter(c => c.checked).length;
 
   return (
     <Dialog.Root open={isOpen} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="dialog-overlay" />
         <Dialog.Content className="dialog-content override-dialog">
-          <Dialog.Title className="dialog-title">{t('manualOverride.title')}</Dialog.Title>
-          <Dialog.Description className="dialog-description">{t('manualOverride.description')}</Dialog.Description>
+          <header className="override-header">
+            <Dialog.Title className="dialog-title">{t('manualOverride.title')}</Dialog.Title>
+          </header>
 
-          {overrideItemData && (
-            <div className="dialog-summary">
-              <div><strong>{t('manualOverride.rawTitleLabel')}</strong> <span className="mono">{overrideItemData.tvg_name}</span></div>
-              <div><strong>{t('manualOverride.originalGroupLabel')}</strong> <span className="dialog-muted">{overrideItemData.group_title}</span></div>
-            </div>
-          )}
+          <div className="override-body">
+            <Dialog.Description className="dialog-description">{t('manualOverride.description')}</Dialog.Description>
 
-          {overrideItemData && currentMedia && (
-            <div className="dialog-summary">
-              <span className="form-label">{t('manualOverride.currentMatchTitle')}</span>
-              <div>
-                <strong>{t('manualOverride.currentTitleLabel')}</strong>{' '}
-                <span className="dialog-muted">
-                  {currentMedia.tmdb_title}{currentMedia.tmdb_year ? ` (${currentMedia.tmdb_year})` : ''}
-                </span>
-              </div>
-              {overrideItemData.tvshow && overrideItemData.tvshow.season != null && overrideItemData.tvshow.episode != null && (
-                <div>
-                  <strong>{t('manualOverride.currentSeasonEpisodeLabel')}</strong>{' '}
-                  <span className="dialog-muted">S{overrideItemData.tvshow.season} E{overrideItemData.tvshow.episode}</span>
-                </div>
-              )}
-              {overrideItemData.override_by && (
-                <div>
-                  <strong>{t('manualOverride.overrideByLabel')}</strong>{' '}
-                  <span className="dialog-muted">{overrideItemData.override_by}</span>
-                </div>
-              )}
-              {overrideItemData.override_at && (
-                <div>
-                  <strong>{t('manualOverride.overrideAtLabel')}</strong>{' '}
-                  <span className="dialog-muted">{formatDate(overrideItemData.override_at, i18n.language)}</span>
-                </div>
-              )}
-            </div>
-          )}
+            {overrideItemData && (
+              <dl className="dialog-summary override-context">
+                <dt>{t('manualOverride.rawTitleLabel')}</dt>
+                <dd className="mono">{overrideItemData.tvg_name}</dd>
+                <dt>{t('manualOverride.originalGroupLabel')}</dt>
+                <dd>{overrideItemData.group_title}</dd>
 
-          {/* MediaType Select & Year */}
-          <div className="form-row">
-            <div className="form-field">
-              <span className="form-label">{t('manualOverride.targetTypeLabel')}</span>
-              <div className="segmented segmented--fill">
-                <button
-                  type="button"
-                  aria-pressed={overrideMediaType === 'movie'}
-                  data-state={overrideMediaType === 'movie' ? 'active' : 'inactive'}
-                  onClick={() => { setOverrideMediaType('movie'); handleSearchTMDB(overrideSearchQuery, 'movie', overrideYear); }}
-                  className="segmented-option"
-                >
-                  {t('manualOverride.movie')}
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={overrideMediaType === 'tvshow'}
-                  data-state={overrideMediaType === 'tvshow' ? 'active' : 'inactive'}
-                  onClick={() => { setOverrideMediaType('tvshow'); handleSearchTMDB(overrideSearchQuery, 'tvshow', overrideYear); }}
-                  className="segmented-option"
-                >
-                  {t('manualOverride.tvshow')}
-                </button>
-              </div>
-            </div>
-
-            {overrideMediaType === 'movie' && (
-              <div className="form-field form-field--year">
-                <label className="form-label" htmlFor="override-year">{t('manualOverride.yearLabel')}</label>
-                <input
-                  id="override-year"
-                  type="number"
-                  placeholder={t('manualOverride.yearPlaceholder')}
-                  value={overrideYear}
-                  onChange={e => { setOverrideSearchYear(e.target.value); handleSearchTMDB(overrideSearchQuery, overrideMediaType, e.target.value); }}
-                  className="custom-input"
-                />
-              </div>
-            )}
-          </div>
-
-          {/* Search Input */}
-          <div className="override-search">
-            <input
-              type="text"
-              placeholder={t('manualOverride.searchPlaceholder')}
-              aria-label={t('manualOverride.searchPlaceholder')}
-              value={overrideSearchQuery}
-              onChange={e => setOverrideSearchQuery(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') handleSearchTMDB(); }}
-              className="custom-input"
-            />
-            <button type="button" onClick={() => handleSearchTMDB()} className="btn-primary" disabled={overrideSearchLoading}>
-              {t('manualOverride.search')}
-            </button>
-          </div>
-
-          {/* Search Results Area */}
-          <div className="tmdb-results">
-            {overrideSearchLoading ? (
-              <div className="tmdb-results-note">{t('manualOverride.searching')}</div>
-            ) : overrideSearchResults.length === 0 ? (
-              <div className="tmdb-results-note">{t('manualOverride.noResults')}</div>
-            ) : (
-              overrideSearchResults.map(res => {
-                const isSelected = !!selectedResult && selectedResult.id === res.id;
-                return (
-                  <button
-                    key={res.id}
-                    type="button"
-                    aria-pressed={isSelected}
-                    className={`tmdb-result${isSelected ? ' is-selected' : ''}`}
-                    onClick={() => setSelectedResult(res)}
-                  >
-                    {res.poster_path ? (
-                      <img src={`https://image.tmdb.org/t/p/w92${res.poster_path}`} alt={res.title} className="tmdb-poster" />
-                    ) : (
-                      <span className="tmdb-poster tmdb-poster--empty">{t('manualOverride.noImage')}</span>
+                {currentMedia && (
+                  <>
+                    <dt className="override-context-heading">{t('manualOverride.currentMatchTitle')}</dt>
+                    <dt>{t('manualOverride.currentTitleLabel')}</dt>
+                    <dd className="override-current">
+                      {currentPosterUrl && (
+                        <img className="tmdb-poster" src={currentPosterUrl} alt="" referrerPolicy="no-referrer" onError={onCurrentPosterError} />
+                      )}
+                      <span>{currentMedia.tmdb_title}{currentMedia.tmdb_year ? ` (${currentMedia.tmdb_year})` : ''}</span>
+                    </dd>
+                    {overrideItemData.tvshow && overrideItemData.tvshow.season != null && overrideItemData.tvshow.episode != null && (
+                      <>
+                        <dt>{t('manualOverride.currentSeasonEpisodeLabel')}</dt>
+                        <dd>S{overrideItemData.tvshow.season} E{overrideItemData.tvshow.episode}</dd>
+                      </>
                     )}
-                    <span className="tmdb-result-body">
-                      <span className="tmdb-result-head">
-                        <strong>{res.title}</strong>
-                        {res.release_date && <span className="tabular">({res.release_date.substring(0, 4)})</span>}
-                      </span>
-                      <span className="tmdb-result-overview">{res.overview || t('manualOverride.noDescription')}</span>
-                    </span>
-                  </button>
-                );
-              })
+                    {overrideItemData.override_by && (
+                      <>
+                        <dt>{t('manualOverride.overrideByLabel')}</dt>
+                        <dd>{overrideItemData.override_by}</dd>
+                      </>
+                    )}
+                    {overrideItemData.override_at && (
+                      <>
+                        <dt>{t('manualOverride.overrideAtLabel')}</dt>
+                        <dd>{formatDate(overrideItemData.override_at, i18n.language)}</dd>
+                      </>
+                    )}
+                  </>
+                )}
+              </dl>
             )}
-          </div>
 
-          {/* Optional Episode Fields for Series */}
-          {overrideMediaType === 'tvshow' && (
-            <div className="dialog-summary form-row">
-              <div className="form-field">
-                <label className="form-label" htmlFor="override-season">{t('manualOverride.seasonLabel')}</label>
-                <input
-                  id="override-season"
-                  type="number"
-                  placeholder={t('manualOverride.seasonPlaceholder')}
-                  value={overrideSeason}
-                  onChange={e => setOverrideSeason(e.target.value)}
-                  className="custom-input"
-                />
+            {/* What is being associated: media type, then year or season/episode */}
+            <div className={`override-target${overrideMediaType === 'movie' ? ' override-target--movie' : ''}`}>
+              <div className="form-field override-target-type">
+                <span className="form-label">{t('manualOverride.targetTypeLabel')}</span>
+                <div className="segmented segmented--fill">
+                  <button
+                    type="button"
+                    aria-pressed={overrideMediaType === 'movie'}
+                    data-state={overrideMediaType === 'movie' ? 'active' : 'inactive'}
+                    onClick={() => { setOverrideMediaType('movie'); handleSearchTMDB(overrideSearchQuery, 'movie', overrideYear); }}
+                    className="segmented-option"
+                  >
+                    {t('manualOverride.movie')}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={overrideMediaType === 'tvshow'}
+                    data-state={overrideMediaType === 'tvshow' ? 'active' : 'inactive'}
+                    onClick={() => { setOverrideMediaType('tvshow'); handleSearchTMDB(overrideSearchQuery, 'tvshow', overrideYear); }}
+                    className="segmented-option"
+                  >
+                    {t('manualOverride.tvshow')}
+                  </button>
+                </div>
               </div>
-              <div className="form-field">
-                <label className="form-label" htmlFor="override-episode">{t('manualOverride.episodeLabel')}</label>
-                <input
-                  id="override-episode"
-                  type="number"
-                  placeholder={t('manualOverride.episodePlaceholder')}
-                  value={overrideEpisode}
-                  onChange={e => setOverrideEpisode(e.target.value)}
-                  className="custom-input"
-                />
-              </div>
-            </div>
-          )}
 
-          {/* Bulk candidate list for TV shows */}
-          {overrideMediaType === 'tvshow' && selectedResult && candidates.length > 0 && (
-            <div className="dialog-summary override-candidates">
-              <span className="form-label">{t('manualOverride.candidatesTitle')}</span>
-              {candidates.map(candidate => (
-                <label key={candidate.item.id} className="override-candidate">
+              {overrideMediaType === 'movie' ? (
+                <div className="form-field">
+                  <label className="form-label" htmlFor="override-year">{t('manualOverride.yearLabel')}</label>
                   <input
-                    type="checkbox"
-                    checked={candidate.checked}
-                    onChange={() => toggleCandidate(candidate.item.id)}
-                    aria-label={t('manualOverride.candidateCheckboxLabel', { title: candidate.item.tvg_name })}
+                    id="override-year"
+                    type="number"
+                    inputMode="numeric"
+                    placeholder={t('manualOverride.yearPlaceholder')}
+                    value={overrideYear}
+                    onChange={e => { setOverrideSearchYear(e.target.value); handleSearchTMDB(overrideSearchQuery, overrideMediaType, e.target.value); }}
+                    className="custom-input"
                   />
-                  <span className="mono">{candidate.item.tvg_name}</span>
-                  {candidate.preview && (
-                    <span className="override-candidate-preview">
-                      {t(
-                        candidate.preview.source === 'current'
-                          ? 'manualOverride.candidatePreviewCurrent'
-                          : 'manualOverride.candidatePreviewDetected',
-                        { season: candidate.preview.season, episode: candidate.preview.episode }
+                </div>
+              ) : (
+                <>
+                  <div className="form-field">
+                    <label className="form-label" htmlFor="override-season">{t('manualOverride.seasonLabel')}</label>
+                    <input
+                      id="override-season"
+                      type="number"
+                      inputMode="numeric"
+                      placeholder={t('manualOverride.seasonPlaceholder')}
+                      value={overrideSeason}
+                      onChange={e => setOverrideSeason(e.target.value)}
+                      className="custom-input"
+                    />
+                  </div>
+                  <div className="form-field">
+                    <label className="form-label" htmlFor="override-episode">{t('manualOverride.episodeLabel')}</label>
+                    <input
+                      id="override-episode"
+                      type="number"
+                      inputMode="numeric"
+                      placeholder={t('manualOverride.episodePlaceholder')}
+                      value={overrideEpisode}
+                      onChange={e => setOverrideEpisode(e.target.value)}
+                      className="custom-input"
+                    />
+                  </div>
+                </>
+              )}
+            </div>
+
+            <form className="override-search" role="search" onSubmit={handleSearchSubmit}>
+              <input
+                type="search"
+                enterKeyHint="search"
+                placeholder={t('manualOverride.searchPlaceholder')}
+                aria-label={t('manualOverride.searchPlaceholder')}
+                value={overrideSearchQuery}
+                onChange={e => setOverrideSearchQuery(e.target.value)}
+                className="custom-input"
+              />
+              <button type="submit" className="btn-primary" disabled={overrideSearchLoading}>
+                {t('manualOverride.search')}
+              </button>
+            </form>
+
+            <div className="tmdb-results" ref={resultsRef}>
+              {overrideSearchLoading ? (
+                <div className="tmdb-results-note">{t('manualOverride.searching')}</div>
+              ) : overrideSearchResults.length === 0 ? (
+                <div className="tmdb-results-note">{t('manualOverride.noResults')}</div>
+              ) : (
+                visibleResults.map(res => {
+                  const isSelected = !!selectedResult && selectedResult.id === res.id;
+                  return (
+                    <button
+                      key={res.id}
+                      type="button"
+                      aria-pressed={isSelected}
+                      className={`tmdb-result${isSelected ? ' is-selected' : ''}`}
+                      onClick={() => setSelectedResult(res)}
+                    >
+                      {res.poster_path ? (
+                        <img src={`https://image.tmdb.org/t/p/w92${res.poster_path}`} alt="" className="tmdb-poster" />
+                      ) : (
+                        <span className="tmdb-poster tmdb-poster--empty">{t('manualOverride.noImage')}</span>
+                      )}
+                      <span className="tmdb-result-body">
+                        <span className="tmdb-result-head">
+                          <strong>{res.title}</strong>
+                          {res.release_date && <span className="tabular">({res.release_date.substring(0, 4)})</span>}
+                        </span>
+                        <span className="tmdb-result-overview">{res.overview || t('manualOverride.noDescription')}</span>
+                      </span>
+                    </button>
+                  );
+                })
+              )}
+              {!overrideSearchLoading && selectedResult && overrideSearchResults.length > 1 && (
+                <button type="button" className="btn-secondary override-show-all" onClick={showAllResults}>
+                  {t('manualOverride.showAllResults', { total: overrideSearchResults.length })}
+                </button>
+              )}
+            </div>
+
+            {/* Bulk candidate list for TV shows */}
+            {overrideMediaType === 'tvshow' && selectedResult && candidates.length > 0 && (
+              <fieldset className="override-candidates">
+                <legend className="form-label">{t('manualOverride.candidatesTitle')}</legend>
+                {candidates.map(candidate => (
+                  <label key={candidate.item.id} className="override-candidate">
+                    <input
+                      type="checkbox"
+                      checked={candidate.checked}
+                      onChange={() => toggleCandidate(candidate.item.id)}
+                      aria-label={t('manualOverride.candidateCheckboxLabel', { title: candidate.item.tvg_name })}
+                    />
+                    <span className="override-candidate-body">
+                      <span className="mono">{candidate.item.tvg_name}</span>
+                      {candidate.preview && (
+                        <span className="override-candidate-preview">
+                          {t(
+                            candidate.preview.source === 'current'
+                              ? 'manualOverride.candidatePreviewCurrent'
+                              : 'manualOverride.candidatePreviewDetected',
+                            { season: candidate.preview.season, episode: candidate.preview.episode }
+                          )}
+                        </span>
                       )}
                     </span>
-                  )}
-                </label>
-              ))}
-            </div>
-          )}
-
-          {overrideError && (
-            <div className="dialog-error" role="alert">
-              {overrideError}
-              {batchFailures.length > 0 && (
-                <ul className="dialog-error-list">
-                  {batchFailures.map(failure => (
-                    <li key={failure.title}>{failure.title}: {failure.error}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
-
-          {/* Actions */}
-          <div className="dialog-actions">
-            <button disabled={isSubmittingOverride} onClick={() => { onOpenChange(false); }} className="btn-secondary">
-              {t('cancel')}
-            </button>
-            <button disabled={isSubmittingOverride || !selectedResult} onClick={handleForceOverride} className="btn-primary">
-              {batchProgress
-                ? t('manualOverride.batchProgress', { current: batchProgress.current, total: batchProgress.total })
-                : isSubmittingOverride
-                ? t('manualOverride.associating')
-                : t('manualOverride.forceAssociation')}
-            </button>
+                  </label>
+                ))}
+              </fieldset>
+            )}
           </div>
+
+          <footer className="override-footer">
+            {overrideError && (
+              <div className="dialog-error" role="alert">
+                {overrideError}
+                {batchFailures.length > 0 && (
+                  <ul className="dialog-error-list">
+                    {batchFailures.map(failure => (
+                      <li key={failure.title}>{failure.title}: {failure.error}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+
+            <div className="dialog-actions">
+              <button disabled={isSubmittingOverride} onClick={() => { onOpenChange(false); }} className="btn-secondary">
+                {t('cancel')}
+              </button>
+              <button disabled={isSubmittingOverride || !selectedResult} onClick={handleForceOverride} className="btn-primary">
+                {batchProgress
+                  ? t('manualOverride.batchProgress', { current: batchProgress.current, total: batchProgress.total })
+                  : isSubmittingOverride
+                  ? t('manualOverride.associating')
+                  : selectedResult && batchTotal > 1
+                  ? t('manualOverride.forceAssociationBatch', { total: batchTotal })
+                  : t('manualOverride.forceAssociation')}
+              </button>
+            </div>
+          </footer>
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

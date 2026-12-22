@@ -2,10 +2,10 @@ import { ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { DownloadEnriched } from '../types';
-import { inkIndex } from '../utils/playlistCards';
 import {
   downloadProgress, downloadResolution, downloadStatusInfo, downloadTitle, downloadTypeLabel, isProgressStatus, megabytes,
 } from '../utils/downloadsView';
+import { PosterSlab } from './PosterSlab';
 
 interface DownloadsSummaryListProps {
   downloads: DownloadEnriched[];
@@ -64,7 +64,7 @@ export function DownloadsSummaryList({ downloads, loading, onRowClick }: Downloa
           return (
             <li key={item.id}>
               <button type="button" className="dl-row" onClick={() => onRowClick(item)}>
-                <span className="arr-poster" data-ink={inkIndex(title)} aria-hidden="true" />
+                <PosterSlab title={title} posterPath={item.content?.movie?.poster_path ?? item.content?.tvshow?.poster_path} />
                 <span className="dl-title">
                   <span className="dl-title-main">
                     <b>{title}</b>

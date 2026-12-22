@@ -75,7 +75,7 @@ function renderDownloadsTab(downloads: DownloadEnriched[], overrides: Pagination
 }
 
 function openDrawer(download: DownloadEnriched) {
-  const title = download.content?.title || download.url;
+  const title = download.content?.title || download.url.split('/').pop()!;
   fireEvent.click(screen.getByText(new RegExp(title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))));
 }
 
@@ -276,9 +276,27 @@ describe('DownloadsTab status chip', () => {
     renderDownloadsTab([download]);
     openDrawer(download);
 
-    const hero = document.querySelector('.drawer-content .arr-hero')!;
+    const hero = document.querySelector('.drawer-content .title-panel-hero')!;
     expect(hero).toHaveAttribute('data-ink');
-    expect(hero.querySelector('h3')?.textContent).toBe('Hero Movie');
+    expect(hero.querySelector('h2')?.textContent).toBe('Hero Movie');
+  });
+
+  it('presents the matched work in the hero, titled without the episode code', () => {
+    const download = {
+      ...baseDownload,
+      content: {
+        type: 'tvshows' as const, title: 'Show S02E03', year: 2021, season: 2, episode: 3,
+        tvshow: { id: 1, tmdb_id: 42, tmdb_title: 'Show', tmdb_year: 2021, poster_path: '/p.jpg', overview: 'What happens.' },
+      },
+    };
+    renderDownloadsTab([download]);
+    openDrawer(download);
+
+    const hero = document.querySelector('.drawer-content .title-panel-hero')!;
+    expect(hero.querySelector('h2')?.textContent).toBe('Show');
+    expect(hero.querySelector('.title-panel-poster')).toHaveAttribute('src', 'https://image.tmdb.org/t/p/w342/p.jpg');
+    expect(hero).toHaveTextContent('Season 2, Episode 3');
+    expect(hero).toHaveTextContent('What happens.');
   });
 
   it('shows an in-progress download as a labelled progress bar', () => {
@@ -366,7 +384,7 @@ describe('DownloadsTab file section paths', () => {
     expect(screen.queryByText('/downloads/radarr/Prefilled Movie (2024)/Prefilled Movie (2024) [1080p]')).not.toBeInTheDocument();
   });
 
-  it('falls back to the url when none of download_path, target_path, or staging_path are present', () => {
+  it('falls back to the url, folded away, when none of download_path, target_path, or staging_path are present', () => {
     const download = {
       ...baseDownload,
       status: 'pending' as const,
@@ -375,7 +393,9 @@ describe('DownloadsTab file section paths', () => {
     renderDownloadsTab([download]);
     openDrawer(download);
 
-    expect(screen.getByText(download.url)).toBeInTheDocument();
+    expect(screen.getByText(download.url)).not.toBeVisible();
+    fireEvent.click(screen.getByText(i18n.t('playlist:drawer.rawUrlSection')));
+    expect(screen.getByText(download.url)).toBeVisible();
   });
 });
 

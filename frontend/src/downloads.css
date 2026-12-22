@@ -147,10 +147,11 @@ button.dl-row:focus-visible {
   border-style: dashed;
 }
 
-/* Narrow list: the poster spans two lines, status and progress wrap under the title. */
-@container (max-width: 43.75rem) {
+/* Narrow list: the poster spans two lines, status and progress wrap under the title.
+   The column widens with the taller row, to stay near the artwork's 2:3. */
+@container (max-width: 47rem) {
   .dl-row {
-    grid-template-columns: 3.25rem minmax(0, 1fr) 1rem;
+    grid-template-columns: 5rem minmax(0, 1fr) 1rem;
     column-gap: 0.9rem;
     padding-right: 0.9rem;
   }
@@ -220,17 +221,6 @@ button.dl-row:focus-visible {
   padding-bottom: 1rem;
 }
 
-.dl-hero-meta {
-  display: flex;
-  gap: 0.5rem;
-  font-size: 0.85rem;
-}
-
-.dl-hero-meta > * + *::before {
-  content: '·';
-  margin-right: 0.5rem;
-}
-
 .dl-section {
   display: flex;
   flex-direction: column;
@@ -295,6 +285,54 @@ button.dl-row:focus-visible {
   overflow-wrap: anywhere;
 }
 
+/* The file's tinted well: one surface, its parts set apart by a rule. */
+.dl-file {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-app);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.dl-file > * {
+  padding: 0.75rem;
+}
+
+.dl-file > * + * {
+  border-top: 1px solid var(--border-color);
+}
+
+/* Inside the well the name needs no box of its own. */
+.dl-file > .dl-path {
+  background: none;
+  border-width: 0;
+  border-radius: 0;
+}
+
+/* The source URL, folded: its own well, or the last row of the file's. */
+.source-url {
+  margin: 0;
+  background: var(--bg-app);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  overflow: clip;
+}
+
+.dl-file > .source-url {
+  padding: 0;
+  background: none;
+  border-width: 0;
+}
+
+.dl-file > * + .source-url {
+  border-top-width: 1px;
+}
+
+/* The three specs share one line, on phones too. */
+.dl-file .dl-facts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .dl-chips,
 .dl-actions {
   display: flex;
@@ -306,51 +344,72 @@ button.dl-row:focus-visible {
   text-transform: none;
 }
 
-/* The shared hero fills a wrapping row in Arr-Suite; here it sits in a column. */
-.dl-drawer-body .arr-hero {
-  flex: none;
-}
-
 /* ---------- Playlist item drawer (shares the Downloads drawer shell) ---------- */
-
-.occ-type {
-  text-transform: capitalize;
-}
-
-.occ-tmdb {
-  display: flex;
-  gap: 1rem;
-  align-items: flex-start;
-}
-
-.occ-poster {
-  flex: none;
-  width: 5rem;
-  height: auto;
-  object-fit: cover;
-  border-radius: var(--radius-sm);
-}
-
-.occ-facts {
-  flex: 1;
-  min-width: 0;
-}
-
-.occ-overview {
-  margin: 0;
-  font-size: 0.85rem;
-  line-height: 1.5;
-  color: var(--text-secondary);
-}
-
-.occ-link {
-  text-decoration: none;
-}
 
 .occ-chip {
   align-self: flex-start;
   text-transform: none;
 }
+
+/* Head of an occurrence: its state, and beside it what can be done. */
+.occ-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+.occ-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.occ-dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+/* Provenance sits in a tinted well: depth from tone, without a shadow. */
+.occ-origin {
+  gap: 0;
+  padding: 0 0.75rem;
+  background: var(--bg-app);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  /* clip, not hidden: a scroll container could be squashed in the flex column. */
+  overflow: clip;
+}
+
+/* In an episode row the well is the foot of the row, not a box inside it. */
+.episode-detail .occ-origin {
+  margin: 0 -0.75rem;
+  border-width: 1px 0 0;
+  border-radius: 0 0 calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px);
+}
+
+/* Label column and value: the file name leads, its category follows. */
+.occ-source {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.35rem 1rem;
+  margin: 0;
+  padding: 0.75rem 0;
+  font-size: 0.8rem;
+}
+
+.occ-source > div { display: contents; }
+.occ-source dt { color: var(--text-muted); }
+.occ-source dd { margin: 0; color: var(--text-secondary); overflow-wrap: anywhere; }
+.occ-source > div:first-child dd { color: var(--text-main); font-size: 0.875rem; font-weight: 600; }
 
 .occ-empty {
   padding: 1rem;
@@ -366,8 +425,4 @@ button.dl-row:focus-visible {
 
 .occ-url {
   max-height: 5rem;
-}
-
-.occ-back {
-  margin-bottom: 1rem;
 }

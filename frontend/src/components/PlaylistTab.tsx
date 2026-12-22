@@ -1,14 +1,16 @@
 import React from 'react';
 import * as Tabs from '@radix-ui/react-tabs';
 import { useTranslation } from 'react-i18next';
-import { Search } from 'lucide-react';
 import { PlaylistItem, MediaGroupItem } from '../types';
 import type { PlaylistDisplay } from '../hooks/usePlaylistDisplay';
+import { PlaylistFilterBar } from './PlaylistFilterBar';
 import { PlaylistItemsTable } from './PlaylistItemsTable';
 import { PlaylistGroupedView } from './PlaylistGroupedView';
 import { Pagination } from './Pagination';
+import { AlbumColumnsProbe } from './AlbumColumnsProbe';
+import { fitPageSize } from '../utils/gridPageSize';
 import { MediaOccurrenceDrawer } from './MediaOccurrenceDrawer';
-import { SeriesPanel } from './SeriesPanel';
+import { TitlePanel } from './TitlePanel';
 import { groupKey } from '../utils/playlistCards';
 import { api } from '../services/api';
 
@@ -40,6 +42,9 @@ interface PlaylistTabProps {
   setPlaylistView: (view: 'items' | 'grouped') => void;
   playlistDisplay: PlaylistDisplay;
   setPlaylistDisplay: (display: PlaylistDisplay) => void;
+  /** The album's column count, or 0 for the list display. */
+  gridColumns?: number;
+  onAlbumColumns?: (columns: number) => void;
   groups: MediaGroupItem[];
   groupsLoading: boolean;
   groupsTotal: number;
@@ -76,6 +81,8 @@ export function PlaylistTab({
   setPlaylistView,
   playlistDisplay,
   setPlaylistDisplay,
+  gridColumns = 0,
+  onAlbumColumns = () => {},
   groups,
   groupsLoading,
   groupsTotal,
@@ -85,37 +92,12 @@ export function PlaylistTab({
 }: PlaylistTabProps) {
   const { t } = useTranslation('playlist');
   const [selectedItem, setSelectedItem] = React.useState<PlaylistItem | null>(null);
-  const [advancedFiltersOpen, setAdvancedFiltersOpen] = React.useState(false);
-  const [seriesPanel, setSeriesPanel] = React.useState<{ group: MediaGroupItem; title: string } | null>(null);
-  const [backToSeries, setBackToSeries] = React.useState<{ group: MediaGroupItem; title: string } | null>(null);
+  const [titlePanel, setTitlePanel] = React.useState<{ group: MediaGroupItem; title: string } | null>(null);
   const [panelTrigger, setPanelTrigger] = React.useState<HTMLElement | null>(null);
 
-  const isBySeries = playlistView === 'grouped';
-  const sortPreset = playlistSort === 'created_at' && playlistOrder === 'desc'
-    ? 'recent'
-    : playlistSort === 'tvg_name' && playlistOrder === 'asc' ? 'az' : 'custom';
-
-  const handleSortPreset = (preset: string) => {
-    if (preset === 'recent') setPlaylistSortOrder('created_at', 'desc');
-    else if (preset === 'az') setPlaylistSortOrder('tvg_name', 'asc');
-  };
-
-  const handleOpenSeries = (group: MediaGroupItem, title: string, trigger: HTMLElement) => {
+  const handleOpenTitle = (group: MediaGroupItem, title: string, trigger: HTMLElement) => {
     setPanelTrigger(trigger);
-    setBackToSeries(null);
-    setSeriesPanel({ group, title });
-  };
-
-  const handleOpenEpisode = (item: PlaylistItem) => {
-    setBackToSeries(seriesPanel);
-    setSeriesPanel(null);
-    setSelectedItem(item);
-  };
-
-  const handleBackToSeries = () => {
-    setSelectedItem(null);
-    setSeriesPanel(backToSeries);
-    setBackToSeries(null);
+    setTitlePanel({ group, title });
   };
 
   const handleDrawerOpenOverride = (item: PlaylistItem) => {
@@ -124,169 +106,36 @@ export function PlaylistTab({
     });
   };
 
-  const activeAdvancedFilterCount = [
-    playlistSearchName,
-    playlistSearch,
-    playlistTMDBFilter !== 'all',
-    playlistStateFilter !== 'all',
-  ].filter(Boolean).length;
-
   return (
-    <Tabs.Content value="playlist" className="tab-panel">
-      <div className="playlist-controls">
-        <div className="playlist-controls-row">
-          <label className="search-field">
-            <Search size={16} aria-hidden="true" />
-            <input
-              type="search"
-              aria-label={t('controls.searchLabel')}
-              placeholder={t('controls.searchPlaceholder')}
-              value={playlistSearchName}
-              onChange={e => { setPlaylistSearchName(e.target.value); setPlaylistPage(1); }}
-            />
-          </label>
-
-          <div className="control-group">
-            <label className="control-label" htmlFor="playlist-type">{t('controls.typeLabel')}</label>
-            <select
-              id="playlist-type"
-              className="custom-select"
-              value={playlistFilter}
-              onChange={e => { setPlaylistFilter(e.target.value as 'all' | 'movies' | 'tvshows'); setPlaylistPage(1); }}
-            >
-              <option value="all">{t('contentFilter.all')}</option>
-              <option value="movies">{t('contentFilter.movies')}</option>
-              <option value="tvshows">{t('contentFilter.tvshows')}</option>
-            </select>
-          </div>
-
-          <div className="control-group">
-            <label className="control-label" htmlFor="playlist-state">{t('controls.stateLabel')}</label>
-            <select
-              id="playlist-state"
-              className="custom-select"
-              value={playlistStateFilter}
-              onChange={e => { setPlaylistStateFilter(e.target.value); setPlaylistPage(1); }}
-            >
-              <option value="all">{t('stateFilter.all')}</option>
-              <option value="processed">{t('stateFilter.processed')}</option>
-              <option value="pending">{t('stateFilter.pending')}</option>
-              <option value="downloading">{t('stateFilter.downloading')}</option>
-              <option value="organizing">{t('stateFilter.organizing')}</option>
-              <option value="downloaded">{t('stateFilter.downloaded')}</option>
-              <option value="failed">{t('stateFilter.failed')}</option>
-            </select>
-          </div>
-
-          <div className="control-group">
-            <label className="control-label" htmlFor="playlist-sort">{t('controls.sort.label')}</label>
-            <select
-              id="playlist-sort"
-              className="custom-select"
-              value={isBySeries ? 'recent' : sortPreset}
-              disabled={isBySeries}
-              aria-describedby={isBySeries ? 'playlist-sort-hint' : undefined}
-              onChange={e => handleSortPreset(e.target.value)}
-            >
-              <option value="recent">{t('controls.sort.recent')}</option>
-              <option value="az">{t('controls.sort.az')}</option>
-              {sortPreset === 'custom' && !isBySeries && (
-                <option value="custom" disabled>{t('controls.sort.custom')}</option>
-              )}
-            </select>
-          </div>
+    <Tabs.Content value="playlist" className="playlist-page">
+      <header className="arr-header">
+        <div>
+          <h2 className="arr-title">{t('heading')}</h2>
+          <p className="arr-subtitle">{t('subtitle')}</p>
         </div>
+      </header>
 
-        <div className="playlist-controls-row">
-          <div className="control-group">
-            <span className="control-label" id="playlist-display-label">{t('controls.display.label')}</span>
-            <div className="segmented" role="radiogroup" aria-labelledby="playlist-display-label">
-              {(['list', 'album'] as const).map(value => (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={playlistDisplay === value}
-                  className="segmented-option"
-                  data-state={playlistDisplay === value ? 'active' : 'inactive'}
-                  onClick={() => setPlaylistDisplay(value)}
-                >
-                  {t(`controls.display.${value}`)}
-                </button>
-              ))}
-            </div>
-          </div>
+      <PlaylistFilterBar
+        searchName={playlistSearchName}
+        onSearchNameChange={value => { setPlaylistSearchName(value); setPlaylistPage(1); }}
+        group={playlistSearch}
+        onGroupChange={value => { setPlaylistSearch(value); setPlaylistPage(1); }}
+        type={playlistFilter}
+        onTypeChange={value => { setPlaylistFilter(value); setPlaylistPage(1); }}
+        state={playlistStateFilter}
+        onStateChange={value => { setPlaylistStateFilter(value); setPlaylistPage(1); }}
+        tmdb={playlistTMDBFilter}
+        onTMDBChange={value => { setPlaylistTMDBFilter(value); setPlaylistPage(1); }}
+        sort={playlistSort}
+        order={playlistOrder}
+        onSortChange={setPlaylistSortOrder}
+        view={playlistView}
+        onViewChange={setPlaylistView}
+        display={playlistDisplay}
+        onDisplayChange={setPlaylistDisplay}
+      />
 
-          <div className="control-group">
-            <span className="control-label" id="playlist-titles-label">{t('controls.titles.label')}</span>
-            <div className="segmented" role="radiogroup" aria-labelledby="playlist-titles-label">
-              {([['items', 'loose'], ['grouped', 'bySeries']] as const).map(([value, key]) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={playlistView === value}
-                  className="segmented-option"
-                  data-state={playlistView === value ? 'active' : 'inactive'}
-                  onClick={() => setPlaylistView(value)}
-                >
-                  {t(`controls.titles.${key}`)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <button
-            type="button"
-            className="advanced-filters-toggle"
-            onClick={() => setAdvancedFiltersOpen(open => !open)}
-            aria-expanded={advancedFiltersOpen}
-          >
-            <span className="advanced-filters-toggle-label">
-              {t('controls.moreFilters')}
-              {activeAdvancedFilterCount > 0 && (
-                <span className="advanced-filters-count-badge" title={t('advancedFilters.activeCount', { count: activeAdvancedFilterCount })}>
-                  {activeAdvancedFilterCount}
-                </span>
-              )}
-            </span>
-            <span className={`advanced-filters-chevron${advancedFiltersOpen ? ' is-open' : ''}`} aria-hidden="true">▾</span>
-          </button>
-        </div>
-
-        {isBySeries && (
-          <p id="playlist-sort-hint" className="control-hint">{t('controls.sort.lockedBySeries')}</p>
-        )}
-
-        {advancedFiltersOpen && (
-          <div className="advanced-filters-grid">
-            <div className="form-field">
-              <label className="control-label" htmlFor="playlist-group-search">{t('fields.groupCategory')}</label>
-              <input
-                id="playlist-group-search"
-                type="text"
-                placeholder={t('search.byGroupPlaceholder')}
-                value={playlistSearch}
-                onChange={e => { setPlaylistSearch(e.target.value); setPlaylistPage(1); }}
-                className="custom-input"
-              />
-            </div>
-            <div className="form-field">
-              <label className="control-label" htmlFor="playlist-tmdb">{t('fields.tmdbEnrichment')}</label>
-              <select
-                id="playlist-tmdb"
-                value={playlistTMDBFilter}
-                onChange={e => { setPlaylistTMDBFilter(e.target.value as 'all' | 'yes' | 'no'); setPlaylistPage(1); }}
-                className="custom-select"
-              >
-                <option value="all">{t('tmdbFilter.all')}</option>
-                <option value="yes">{t('tmdbFilter.yes')}</option>
-                <option value="no">{t('tmdbFilter.no')}</option>
-              </select>
-            </div>
-          </div>
-        )}
-      </div>
+      {playlistDisplay === 'album' && <AlbumColumnsProbe onColumns={onAlbumColumns} />}
 
       {playlistView === 'items' ? (
         <>
@@ -308,6 +157,7 @@ export function PlaylistTab({
             limit={playlistLimit}
             setLimit={setPlaylistLimit}
             limitOptions={[10, 50, 100]}
+            pageSizeFor={option => fitPageSize(option, gridColumns)}
           />
         </>
       ) : (
@@ -322,25 +172,23 @@ export function PlaylistTab({
           onOpenOverride={onOpenOverride}
           onResetPipeline={onResetPipeline}
           onRowClick={setSelectedItem}
-          onOpenSeries={handleOpenSeries}
-          selectedSeriesKey={seriesPanel ? groupKey(seriesPanel.group) : null}
+          onOpenTitle={handleOpenTitle}
+          selectedKey={titlePanel ? groupKey(titlePanel.group) : null}
         />
       )}
 
-      <SeriesPanel
-        group={seriesPanel?.group ?? null}
-        title={seriesPanel?.title ?? ''}
-        onClose={() => setSeriesPanel(null)}
-        onOpenItem={handleOpenEpisode}
+      <TitlePanel
+        group={titlePanel?.group ?? null}
+        title={titlePanel?.title ?? ''}
+        onClose={() => setTitlePanel(null)}
+        onOpenOverride={onOpenOverride}
         returnFocusTo={panelTrigger}
       />
 
       <MediaOccurrenceDrawer
         item={selectedItem}
-        onOpenChange={(open) => { if (!open) { setSelectedItem(null); setBackToSeries(null); } }}
+        onOpenChange={(open) => { if (!open) setSelectedItem(null); }}
         onOpenOverride={handleDrawerOpenOverride}
-        backLabel={backToSeries ? t('seriesPanel.backToSeries') : undefined}
-        onBack={backToSeries ? handleBackToSeries : undefined}
       />
     </Tabs.Content>
   );

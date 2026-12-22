@@ -30,7 +30,7 @@ Each suggestion card SHALL offer a "Not interested" action, and so SHALL the ite
 - **THEN** its sidepanel SHALL NOT offer "Not interested"
 
 ### Requirement: Dismissed Titles View
-The page SHALL offer a way to open the list of dismissed titles, showing for each its title and year when known, its media type and the date of the dismissal, most recent first and paginated. Each entry SHALL have a "Restore" action that removes the dismissal and takes the entry out of the view. The control that opens the view SHALL show the number of dismissed titles, and SHALL remain reachable when the suggestions list is empty.
+The page SHALL offer a way to open the list of dismissed titles, showing for each its title and year when known, its media type and the date of the dismissal, most recent first and paginated. Each entry SHALL show the title's TMDB poster when it has one, and otherwise a slab in the title's ink. Each entry SHALL have a "Restore" action that removes the dismissal and takes the entry out of the view. The control that opens the view SHALL show the number of dismissed titles, and SHALL remain reachable when the suggestions list is empty.
 
 #### Scenario: Opening the view
 - **WHEN** the user opens the dismissed titles view
@@ -97,7 +97,7 @@ The page SHALL let the user restrict the ranked list to a genre and to a decade,
 ## MODIFIED Requirements
 
 ### Requirement: Ranked List
-Below the highlight zone the page SHALL show the ranked suggestions for the selected media type, paginated using the existing pagination control, with the page changing on demand and no automatic reordering. In the "Best" mode the list SHALL be ordered best first. In the "Discoveries" mode it SHALL be shown in the order returned by the API. A title SHALL appear in both the zone and the list when it qualifies for both.
+In its own tab the page SHALL show the ranked suggestions for the selected media type, paginated using the existing pagination control, with the page changing on demand and no automatic reordering. In the "Best" mode the list SHALL be ordered best first. In the "Discoveries" mode it SHALL be shown in the order returned by the API. A title SHALL appear in both the zone and the list when it qualifies for both.
 
 #### Scenario: Browsing pages
 - **WHEN** the user goes to page 2

@@ -28,6 +28,16 @@
   "confirm": {
     "deleteFilter": "Are you sure you want to permanently delete this sorting filter?"
   },
+  "filterPanel": {
+    "open": "Filters",
+    "openCount_one": "Filters, {{count}} active",
+    "openCount_other": "Filters, {{count}} active",
+    "close": "Close",
+    "reset": "Reset",
+    "apply": "Show results",
+    "active": "Active filters",
+    "remove": "Remove filter: {{label}}"
+  },
   "media": {
     "unnamed": "Media"
   },

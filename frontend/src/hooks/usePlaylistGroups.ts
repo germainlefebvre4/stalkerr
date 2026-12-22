@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { api } from '../services/api';
 import { MediaGroupItem } from '../types';
+import { fitPageSize } from '../utils/gridPageSize';
 
-const GROUPS_LIMIT = 10;
+export const GROUPS_LIMIT = 10;
 
 /**
  * Fetches the grouped ("Films & Séries") playlist view, sharing the same
@@ -16,8 +17,12 @@ export function usePlaylistGroups(
   stateFilter: string,
   search: string,
   searchName: string,
-  tmdbFilter: 'all' | 'yes' | 'no'
+  tmdbFilter: 'all' | 'yes' | 'no',
+  /** The album's column count, or 0 for the list display. */
+  gridColumns = 0
 ) {
+  const pageSize = fitPageSize(GROUPS_LIMIT, gridColumns);
+  const latestRequest = useRef(0);
   const [groups, setGroups] = useState<MediaGroupItem[]>([]);
   const [groupsTotal, setGroupsTotal] = useState(0);
   const [groupsLoading, setGroupsLoading] = useState(false);
@@ -35,18 +40,26 @@ export function usePlaylistGroups(
 
   const fetchGroups = useCallback(() => {
     if (!active) return;
+    const request = ++latestRequest.current;
     setGroupsLoading(true);
-    api.getGroupedPlaylist(groupsPage, GROUPS_LIMIT, contentType, stateFilter, search, searchName, tmdbFilter)
+    api.getGroupedPlaylist(groupsPage, pageSize, contentType, stateFilter, search, searchName, tmdbFilter)
       .then(data => {
+        if (request !== latestRequest.current) return;
         setGroups(data.data || []);
         setGroupsTotal(data.total || 0);
       })
       .catch(() => {})
-      .finally(() => setGroupsLoading(false));
-  }, [active, groupsPage, contentType, stateFilter, search, searchName, tmdbFilter]);
+      .finally(() => {
+        if (request === latestRequest.current) setGroupsLoading(false);
+      });
+  }, [active, groupsPage, pageSize, contentType, stateFilter, search, searchName, tmdbFilter]);
 
   useEffect(() => {
-    void Promise.resolve().then(fetchGroups);
+    let superseded = false;
+    void Promise.resolve().then(() => {
+      if (!superseded) fetchGroups();
+    });
+    return () => { superseded = true; };
   }, [fetchGroups]);
 
   return {
@@ -55,7 +68,7 @@ export function usePlaylistGroups(
     groupsLoading,
     groupsPage,
     setGroupsPage,
-    groupsLimit: GROUPS_LIMIT,
+    groupsLimit: pageSize,
     fetchGroups,
   };
 }

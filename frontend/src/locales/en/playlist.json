@@ -1,4 +1,6 @@
 {
+  "heading": "Playlist",
+  "subtitle": "Movies and series from your M3U sources.",
   "contentFilter": {
     "all": "All",
     "movies": "Movies",
@@ -9,6 +11,10 @@
     "groupCategory": "Group / Category",
     "tmdbEnrichment": "TMDB Enrichment",
     "pipelineState": "Pipeline State"
+  },
+  "activeFilters": {
+    "tmdb": "TMDB: {{value}}",
+    "group": "Group: {{value}}"
   },
   "advancedFilters": {
     "toggle": "Advanced filters",
@@ -93,16 +99,13 @@
     "title": "Track Details",
     "close": "Close",
     "description": "Technical details and enrichment metadata of the playlist track.",
+    "fileSection": "File",
     "tmdbSection": "Metadata Enrichment (TMDB)",
-    "genres": "Genres",
-    "duration": "Duration",
     "durationMinutes": "{{count}} minutes",
-    "position": "Position",
     "seasonEpisode": "Season {{season}}, Episode {{episode}}",
     "tmdbId": "TMDB ID",
     "noTmdbAssociation": "No official TMDB association. This item is classified as: {{type}}.",
     "posterAlt": "Poster of {{title}}",
-    "synopsis": "Synopsis",
     "viewOnTmdb": "View on TMDB",
     "viewOnImdb": "View on IMDb",
     "viewOnTvdb": "View on TheTVDB",
@@ -110,8 +113,8 @@
     "processingStatus": "Processing",
     "downloadStatus": "Download",
     "contentType": "Content type",
-    "importDate": "Import date",
-    "downloadDate": "Download date",
+    "importedOn": "Imported {{date}}",
+    "downloadedOn": "Downloaded {{date}}",
     "overriddenBy": "Forced by",
     "overriddenAt": "Forced on",
     "m3uSection": "M3U Playlist Origin",
@@ -122,6 +125,7 @@
     "unknownLegacyImport": "Unknown (legacy import)",
     "copied": "Copied",
     "copy": "Copy",
+    "rawDataSection": "Raw M3U data",
     "rawLineSection": "Raw Line Content",
     "copiedBang": "Copied",
     "copyIcon": "Copy",
@@ -134,7 +138,6 @@
       "action": "Force download",
       "loading": "Sending…",
       "unavailableNotMatched": "Unavailable: this item isn't associated with a movie or TV show.",
-      "unavailableAlreadyHandled": "Unavailable: this item is already downloaded or currently downloading.",
       "queued": "Download queued",
       "errorPrefix": "Failed:",
       "genericError": "An unexpected error occurred."
@@ -190,7 +193,6 @@
       "organizing": "Organizing",
       "failed": "Failed",
       "pending": "Pending",
-      "processed": "To download",
       "cancelled": "Cancelled"
     },
     "seriesBadge": {
@@ -198,31 +200,45 @@
       "failed_other": "{{count}} errors",
       "downloading": "{{count}} downloading",
       "organizing": "{{count}} organizing",
-      "pending": "Pending",
-      "processed": "{{count}} to download",
-      "cancelled": "Cancelled",
-      "downloaded": "Complete"
+      "pending": "{{count}} pending",
+      "cancelled_one": "{{count}} cancelled",
+      "cancelled_other": "{{count}} cancelled",
+      "downloaded": "Complete",
+      "downloadedPartial": "{{count}}/{{total}} downloaded"
     },
     "episodes_one": "{{count}} ep.",
     "episodes_other": "{{count}} ep.",
     "seriesAria": "{{title}}, series, {{count}} episodes, {{state}}",
+    "seriesAriaNoState": "{{title}}, series, {{count}} episodes",
     "itemAria": "{{title}} {{meta}}, {{state}}",
+    "itemAriaNoState": "{{title}} {{meta}}",
     "progress": "{{done}} of {{total}} downloaded",
     "dayCount_one": "{{count}} title",
     "dayCount_other": "{{count}} titles",
     "loading": "Loading titles...",
     "empty": "No titles found"
   },
-  "seriesPanel": {
-    "title": "Series details",
+  "titlePanel": {
+    "heading": {
+      "series": "Series details",
+      "movie": "Movie details",
+      "unmatched": "Details"
+    },
+    "description": {
+      "series": "The series, then the episodes of its latest run",
+      "movie": "The movie, then the files of its latest run",
+      "unmatched": "Items of the latest run without a TMDB association"
+    },
     "close": "Close",
-    "episodes": "Episodes of the latest run",
+    "section": {
+      "episodes": "Episodes of the latest run",
+      "file": "File of the latest run",
+      "files": "Files of the latest run",
+      "items": "Items of the latest run"
+    },
     "downloadedCount": "{{done}} of {{total}} downloaded",
-    "loading": "Loading episodes...",
-    "empty": "No episodes found",
-    "openEpisode": "Open details of {{label}}",
-    "backToSeries": "Back to series",
-    "unnamedEpisode": "Episode"
+    "loading": "Loading...",
+    "empty": "Nothing found for the latest run"
   },
   "list": {
     "expand": "Show episodes of {{title}}",

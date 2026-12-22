@@ -440,6 +440,20 @@ describe('RadarrSonarrTab Suivi and Fichier filters', () => {
     expect(poster).not.toHaveClass('is-stacked');
   });
 
+  it('shows the poster of a matched movie and series in its row slab, stacked for a series', () => {
+    const movie: RadarrMovieListItem = { radarr_id: 1, title: 'Poster Movie', year: 2020, monitored: true, file_state: 'none', matched: true, occurrence_count: 1, poster_path: '/m.jpg' };
+    const series: SonarrSeriesListItem = { sonarr_id: 1, title: 'Poster Series', year: 2019, monitored: true, file_state: 'none', episode_file_count: 0, episode_count: 8, matched_count: 1, monitored_count: 8, occurrence_count: 1, poster_path: '/s.jpg' };
+    renderTab({ filmsItems: [movie], seriesItems: [series] });
+    const slab = (title: string) => screen.getByText(title).closest('button')!.querySelector('.arr-poster')!;
+
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Radarr' }), { button: 0 });
+    expect(slab('Poster Movie').querySelector('img')).toHaveAttribute('src', 'https://image.tmdb.org/t/p/w342/m.jpg');
+
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Sonarr' }), { button: 0 });
+    expect(slab('Poster Series').querySelector('img')).toHaveAttribute('src', 'https://image.tmdb.org/t/p/w342/s.jpg');
+    expect(slab('Poster Series')).toHaveClass('is-stacked');
+  });
+
   it('renders a partial series as a yellow Fichier chip with the downloaded/aired ratio and an episode coverage bar', () => {
     const series: SonarrSeriesListItem[] = [
       { sonarr_id: 1, title: 'Partial Series', year: 2019, monitored: true, file_state: 'partial', episode_file_count: 18, episode_count: 28, matched_count: 2, monitored_count: 4, occurrence_count: 5 },
@@ -485,8 +499,12 @@ describe('RadarrSonarrTab Suivi and Fichier filters', () => {
     fireEvent.click(screen.getByText('Example Series'));
 
     await waitFor(() => expect(screen.getByText('Season 1')).toBeInTheDocument());
-    // Header carries the series ratio badge (the table row behind the drawer also has one).
-    expect(screen.getAllByText('Partial 1/2').length).toBeGreaterThanOrEqual(2);
+    // The hero line reads like the title panel's: seasons, count, then verdicts.
+    const hero = document.querySelector('.title-panel-summary') as HTMLElement;
+    expect(within(hero).getByText('S01')).toBeInTheDocument();
+    expect(within(hero).getByText('1 of 2 downloaded')).toBeInTheDocument();
+    expect(within(hero).getByText('Monitored').dataset.kind).toBe('active');
+    expect(within(hero).getByText('Partial').dataset.kind).toBe('pending');
 
     fireEvent.click(screen.getByText('Season 1'));
     const downloadedRow = screen.getByText('S01 E01').closest('tr')!;
@@ -618,7 +636,7 @@ describe('RadarrSonarrTab mobile sidepanel lists', () => {
     expect(screen.getByText('1080p').closest('.mobile-list-card')).not.toBeNull();
   });
 
-  it('renders the season/episode list as mobile list cards instead of a table', async () => {
+  it('renders the season/episode list as rows instead of a table', async () => {
     vi.mocked(useIsMobile).mockReturnValue(true);
     vi.mocked(api.getSonarrSeriesEpisodes).mockResolvedValue(seriesEpisodesFixture);
     openExampleSeries();
@@ -627,7 +645,13 @@ describe('RadarrSonarrTab mobile sidepanel lists', () => {
     fireEvent.click(screen.getByText('Season 1'));
     expect(screen.getByText('S01 E01')).toBeInTheDocument();
     expect(screen.getByText('S01 E01').closest('table')).toBeNull();
-    expect(screen.getByText('S01 E01').closest('.mobile-list-card')).not.toBeNull();
+    const episode = screen.getByRole('button', { name: /S01 E01/ });
+    expect(episode).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.click(episode);
+    expect(episode).toHaveAttribute('aria-expanded', 'true');
+    expect(episode.closest('.arr-episode.is-open')?.querySelector('.mobile-episodes')).not.toBeNull();
+    expect(document.querySelector('.mobile-list-card')).toBeNull();
   });
 });
 
@@ -666,5 +690,67 @@ describe('RadarrSonarrTab filter bar reset', () => {
     renderTab({ filmsStatus: new Set(['monitored', 'unmonitored']) });
     fireEvent.mouseDown(screen.getByRole('tab', { name: 'Radarr' }), { button: 0 });
     expect(screen.getByRole('button', { name: 'Reset' })).toBeEnabled();
+  });
+});
+
+describe('RadarrSonarrTab artwork', () => {
+  const tmdbUrl = (path: string) => `https://image.tmdb.org/t/p/w342${path}`;
+  const movie: RadarrMovieListItem = {
+    radarr_id: 1, title: 'Unheld Movie', year: 2001, monitored: true, file_state: 'none',
+    matched: false, occurrence_count: 0, poster_path: '/radarr.jpg',
+  };
+  const series: SonarrSeriesListItem = {
+    sonarr_id: 2, title: 'Unheld Series', year: 2010, monitored: true, file_state: 'none',
+    episode_file_count: 0, episode_count: 1, matched_count: 0, monitored_count: 1, occurrence_count: 0,
+  };
+
+  const rowPoster = (title: string) =>
+    screen.getByText(title).closest('button')!.querySelector('img')?.getAttribute('src');
+
+  const openPanel = async (title: string) => {
+    fireEvent.click(screen.getByText(title).closest('button')!);
+    const dialog = await screen.findByRole('dialog');
+    await within(dialog).findByRole('heading', { name: title, level: 2 });
+    return dialog;
+  };
+  const heroPoster = (dialog: HTMLElement) => dialog.querySelector('.title-panel-poster')?.getAttribute('src');
+
+  const show = (subTab: 'radarr' | 'sonarr', overrides: Overrides) => {
+    window.history.replaceState(null, '', `/?subtab=${subTab}`);
+    vi.mocked(api.getRadarrMovieMatches).mockResolvedValue({ matched: false, occurrences: [] });
+    vi.mocked(api.getSonarrSeriesEpisodes).mockResolvedValue({ episodes: [] });
+    renderTab(overrides);
+  };
+
+  it('shows a series row its stored poster', () => {
+    show('sonarr', { seriesItems: [{ ...series, tvdb_id: 555, poster_path: '/stored.jpg' }] });
+    expect(rowPoster(series.title)).toBe(tmdbUrl('/stored.jpg'));
+  });
+
+  it('asks the lookup for a series row with only a TVDB ID', () => {
+    show('sonarr', { seriesItems: [{ ...series, tvdb_id: 555 }] });
+    expect(rowPoster(series.title)).toBe('/api/v1/posters/series/555');
+  });
+
+  it('leaves a series row with neither on its ink', () => {
+    show('sonarr', { seriesItems: [series] });
+    expect(rowPoster(series.title)).toBeUndefined();
+  });
+
+  it('shows the panel of an unmatched movie the poster of its row', async () => {
+    show('radarr', { filmsItems: [movie] });
+    expect(heroPoster(await openPanel(movie.title))).toBe(tmdbUrl('/radarr.jpg'));
+  });
+
+  it('shows the panel of a series with no matched episode the poster of its row', async () => {
+    show('sonarr', { seriesItems: [{ ...series, tvdb_id: 555 }] });
+    expect(heroPoster(await openPanel(series.title))).toBe('/api/v1/posters/series/555');
+  });
+
+  it('shows the panel of a title without poster the ink block', async () => {
+    show('radarr', { filmsItems: [{ ...movie, poster_path: undefined }] });
+    const dialog = await openPanel(movie.title);
+    expect(dialog.querySelector('img')).toBeNull();
+    expect(dialog.querySelector('.title-panel-hero')?.getAttribute('data-ink')).not.toBeNull();
   });
 });

@@ -191,3 +191,45 @@ describe('MediaOccurrenceDrawer "Not interested" action', () => {
     expect(screen.getByRole('button', { name: 'Pas intéressé' })).toBeInTheDocument();
   });
 });
+
+describe('MediaOccurrenceDrawerBody raw M3U data', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en');
+    vi.mocked(api.getItemRatings).mockResolvedValue({});
+  });
+  afterEach(() => {
+    cleanup();
+    vi.resetAllMocks();
+  });
+
+  it('keeps the line number, raw line and URL behind a closed disclosure', () => {
+    renderDrawer({ ...baseItem, line_url: 'http://example.test/stream.mkv' });
+
+    const disclosure = screen.getByText('Raw M3U data').closest('details')!;
+    expect(disclosure).not.toHaveAttribute('open');
+    expect(disclosure).toHaveTextContent('M3U line · Line 1');
+    expect(disclosure).toHaveTextContent('#EXTINF:-1,MobLand');
+    expect(disclosure).toHaveTextContent('http://example.test/stream.mkv');
+  });
+});
+
+describe('MediaOccurrenceDrawerBody state head', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en');
+    vi.mocked(api.getItemRatings).mockResolvedValue({});
+  });
+  afterEach(() => {
+    cleanup();
+    vi.resetAllMocks();
+  });
+
+  it('reads the state and drops Force download once the file is downloaded', () => {
+    renderDrawer({ ...matchedMovie, state: 'downloaded', downloaded_at: '2026-01-02T12:00:00Z' });
+
+    expect(screen.getByText('Downloaded')).toBeInTheDocument();
+    expect(screen.getByText('Downloaded 01/02/2026')).toBeInTheDocument();
+    expect(screen.getByText('Imported 01/01/2026')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Force download' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Associate/i })).toBeEnabled();
+  });
+});

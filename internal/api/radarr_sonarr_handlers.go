@@ -51,11 +51,15 @@ type RadarrMovieListItem struct {
 	Matched         bool   `json:"matched"`
 	MovieID         *uint  `json:"movie_id,omitempty"`
 	OccurrenceCount int    `json:"occurrence_count"`
+	// PosterPath is a TMDB poster: the matched local movie's, else the one
+	// Radarr reports; absent when neither gives one.
+	PosterPath *string `json:"poster_path,omitempty"`
 }
 
 // SonarrSeriesListItem is one row of the Sonarr monitoring list, aggregated per series.
 type SonarrSeriesListItem struct {
 	SonarrID         int    `json:"sonarr_id"`
+	TvdbID           int    `json:"tvdb_id,omitempty"`
 	Title            string `json:"title"`
 	Year             int    `json:"year"`
 	Monitored        bool   `json:"monitored"`
@@ -65,6 +69,9 @@ type SonarrSeriesListItem struct {
 	MatchedCount     int    `json:"matched_count"`
 	MonitoredCount   int    `json:"monitored_count"`
 	OccurrenceCount  int    `json:"occurrence_count"`
+	// PosterPath is the series' TMDB poster, from a matched monitored episode;
+	// absent when none is matched or none has one.
+	PosterPath *string `json:"poster_path,omitempty"`
 }
 
 // matchStatusFilter parses the "matched"/"no_match" match-status filter query
@@ -167,6 +174,7 @@ type OccurrenceResponse struct {
 }
 
 // RadarrMovieMatchesResponse is the sidepanel detail for a single Radarr movie.
+// Movie presents it, from the playlist when matched and from TMDB otherwise.
 type RadarrMovieMatchesResponse struct {
 	Matched     bool                 `json:"matched"`
 	Movie       *MovieResponse       `json:"movie,omitempty"`
@@ -186,6 +194,9 @@ type SonarrSeriesEpisodeItem struct {
 
 // SonarrSeriesEpisodesResponse is the sidepanel detail for a single Sonarr series.
 type SonarrSeriesEpisodesResponse struct {
+	// TVShow presents the series, from one of its matched episodes, or from TMDB
+	// when none is matched.
+	TVShow   *TVShowResponse           `json:"tvshow,omitempty"`
 	Episodes []SonarrSeriesEpisodeItem `json:"episodes"`
 }
 
@@ -209,6 +220,11 @@ func (s *Server) listRadarrMonitoredMovies(c *gin.Context) {
 	}
 
 	limit, offset := parsePaginationBounded(c, radarrSonarrDefaultPageSize, radarrSonarrMaxPageSize)
+
+	if s.availability.radarr.blocks(cfg.Radarr.URL, cfg.Radarr.APIKey, "movie list") {
+		respondError(c, http.StatusBadGateway, "radarr_unreachable", "failed to reach Radarr")
+		return
+	}
 
 	ctx, cancel := context.WithTimeout(c.Request.Context(), arrListTimeout)
 	defer cancel()
@@ -314,6 +330,7 @@ func (s *Server) listRadarrMonitoredMovies(c *gin.Context) {
 			item.MovieID = &movieID
 			item.OccurrenceCount = occurrenceCounts[movieID]
 		}
+		item.PosterPath = moviePosterPath(result, m)
 		items[i] = item
 	}
 
@@ -324,6 +341,18 @@ func (s *Server) listRadarrMonitoredMovies(c *gin.Context) {
 		Offset:     offset,
 		TotalPages: totalPagesFor(total, limit),
 	})
+}
+
+// moviePosterPath prefers the matched local movie's poster, which follows the
+// configured TMDB language and manual associations, over Radarr's.
+func moviePosterPath(match matcher.MovieMatchResult, movie radarr.Movie) *string {
+	if match.Matched && match.Movie != nil && match.Movie.PosterPath != nil && *match.Movie.PosterPath != "" {
+		return match.Movie.PosterPath
+	}
+	if posterPath := movie.TMDBPosterPath(); posterPath != "" {
+		return &posterPath
+	}
+	return nil
 }
 
 // listSonarrMonitoredSeries handles GET /api/v1/sonarr/series?limit&offset&filter&search&refresh&status.
@@ -354,6 +383,11 @@ func (s *Server) listSonarrMonitoredSeries(c *gin.Context) {
 
 	limit, offset := parsePaginationBounded(c, radarrSonarrDefaultPageSize, radarrSonarrMaxPageSize)
 	filter := matchStatusFilter(c)
+
+	if s.availability.sonarr.blocks(cfg.Sonarr.URL, cfg.Sonarr.APIKey, "series list") {
+		respondError(c, http.StatusBadGateway, "sonarr_unreachable", "failed to reach Sonarr")
+		return
+	}
 
 	ctx, cancel := context.WithTimeout(c.Request.Context(), arrListTimeout)
 	defer cancel()
@@ -494,6 +528,7 @@ func (s *Server) listSonarrMonitoredSeries(c *gin.Context) {
 
 		items[i] = SonarrSeriesListItem{
 			SonarrID:         series.ID,
+			TvdbID:           series.TvdbID,
 			Title:            series.Title,
 			Year:             series.Year,
 			Monitored:        series.Monitored,
@@ -503,6 +538,9 @@ func (s *Server) listSonarrMonitoredSeries(c *gin.Context) {
 			MatchedCount:     matchedCount,
 			MonitoredCount:   len(details[i].details),
 			OccurrenceCount:  occurrenceCount,
+		}
+		if tvshow := presentingEpisode(details[i].details); tvshow != nil {
+			items[i].PosterPath = tvshow.PosterPath
 		}
 	}
 
@@ -547,6 +585,8 @@ func (s *Server) listRadarrSonarrStats(c *gin.Context) {
 
 	if cfg.Radarr.URL == "" || cfg.Radarr.APIKey == "" {
 		resp.RadarrError = "radarr_not_configured"
+	} else if s.availability.radarr.blocks(cfg.Radarr.URL, cfg.Radarr.APIKey, "monitoring stats") {
+		resp.RadarrError = "radarr_unreachable"
 	} else {
 		radarrClient := radarr.New(radarr.Config{
 			BaseURL:     cfg.Radarr.URL,
@@ -586,6 +626,8 @@ func (s *Server) listRadarrSonarrStats(c *gin.Context) {
 
 	if cfg.Sonarr.URL == "" || cfg.Sonarr.APIKey == "" {
 		resp.SonarrError = "sonarr_not_configured"
+	} else if s.availability.sonarr.blocks(cfg.Sonarr.URL, cfg.Sonarr.APIKey, "monitoring stats") {
+		resp.SonarrError = "sonarr_unreachable"
 	} else {
 		sonarrClient := sonarr.New(sonarr.Config{
 			BaseURL:     cfg.Sonarr.URL,
@@ -657,6 +699,11 @@ func (s *Server) getRadarrMovieMatches(c *gin.Context) {
 		return
 	}
 
+	if s.availability.radarr.blocks(cfg.Radarr.URL, cfg.Radarr.APIKey, "movie detail") {
+		respondError(c, http.StatusBadGateway, "radarr_unreachable", "failed to reach Radarr")
+		return
+	}
+
 	ctx, cancel := context.WithTimeout(c.Request.Context(), arrListTimeout)
 	defer cancel()
 
@@ -683,6 +730,9 @@ func (s *Server) getRadarrMovieMatches(c *gin.Context) {
 
 	result := matches[movie.ID]
 	response := RadarrMovieMatchesResponse{Matched: result.Matched, Occurrences: []OccurrenceResponse{}}
+	if !result.Matched {
+		response.Movie = s.presentRadarrMovie(c.Request.Context(), *movie)
+	}
 	if result.Matched && result.Movie != nil {
 		movieResp := toMovieResponse(*result.Movie)
 		response.Movie = &movieResp
@@ -711,6 +761,11 @@ func (s *Server) getSonarrSeriesEpisodes(c *gin.Context) {
 	id, err := strconv.Atoi(c.Param("id"))
 	if err != nil {
 		respondError(c, http.StatusBadRequest, "invalid_request", "invalid sonarr series id")
+		return
+	}
+
+	if s.availability.sonarr.blocks(cfg.Sonarr.URL, cfg.Sonarr.APIKey, "series episodes") {
+		respondError(c, http.StatusBadGateway, "sonarr_unreachable", "failed to reach Sonarr")
 		return
 	}
 
@@ -775,7 +830,35 @@ func (s *Server) getSonarrSeriesEpisodes(c *gin.Context) {
 		items[i] = item
 	}
 
-	c.JSON(http.StatusOK, SonarrSeriesEpisodesResponse{Episodes: items})
+	tvshow := presentingEpisode(details)
+	if tvshow == nil {
+		tvshow = s.presentSonarrSeries(c.Request.Context(), *series)
+	}
+
+	c.JSON(http.StatusOK, SonarrSeriesEpisodesResponse{TVShow: tvshow, Episodes: items})
+}
+
+// presentingEpisode picks the matched episode that presents its series: the
+// first one with a poster, otherwise the first one.
+func presentingEpisode(details []matcher.SeriesEpisodeMatch) *TVShowResponse {
+	var chosen *models.TVShow
+	for _, d := range details {
+		if d.TVShow == nil {
+			continue
+		}
+		if chosen == nil {
+			chosen = d.TVShow
+		}
+		if d.TVShow.PosterPath != nil {
+			chosen = d.TVShow
+			break
+		}
+	}
+	if chosen == nil {
+		return nil
+	}
+	response := toTVShowResponse(*chosen)
+	return &response
 }
 
 // parsePaginationBounded is parsePagination with caller-supplied default/max

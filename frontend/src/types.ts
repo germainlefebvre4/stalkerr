@@ -56,6 +56,9 @@ export interface PlaylistItem {
   downloaded_at: string | null;
 }
 
+/** What presents a title in a detail panel. Its id, when known, fetches ratings. */
+export type HeroWork = Pick<PlaylistItem, 'content_type' | 'movie' | 'tvshow'> & { id?: number };
+
 export interface MediaGroupItem {
   type: 'movie' | 'tvshow' | 'unmatched_movies' | 'unmatched_tvshows';
   movie_id?: number;
@@ -66,6 +69,7 @@ export interface MediaGroupItem {
   season_end?: number;
   latest_activity: string;
   latest_processing_log_id?: number;
+  poster_path?: string;
   // Items of the group's latest run (or whole history without run attribution)
   // and their count per pipeline state; zero entries are omitted.
   item_count?: number;
@@ -125,6 +129,9 @@ export interface DownloadEnriched {
     episode?: number;
     genres?: string;
     duration?: number;
+    item_id?: number;
+    movie?: MovieResponse;
+    tvshow?: TVShowResponse;
   };
   
   file_info?: {
@@ -324,10 +331,12 @@ export interface RadarrMovieListItem {
   matched: boolean;
   movie_id?: number;
   occurrence_count: number;
+  poster_path?: string;
 }
 
 export interface SonarrSeriesListItem {
   sonarr_id: number;
+  tvdb_id?: number;
   title: string;
   year: number;
   monitored: boolean;
@@ -337,6 +346,7 @@ export interface SonarrSeriesListItem {
   matched_count: number;
   monitored_count: number;
   occurrence_count: number;
+  poster_path?: string;
 }
 
 export type MatchStatusFilter = '' | 'matched' | 'no_match';
@@ -368,6 +378,7 @@ export interface SonarrSeriesEpisodeItem {
 }
 
 export interface SonarrSeriesEpisodesResponse {
+  tvshow?: TVShowResponse;
   episodes: SonarrSeriesEpisodeItem[];
 }
 
@@ -588,6 +599,7 @@ export interface DismissedSuggestion {
   dismissed_at: string;
   title?: string;
   year?: number;
+  poster_path?: string;
 }
 
 /** Response of GET /api/v1/suggestions/dismissals. */

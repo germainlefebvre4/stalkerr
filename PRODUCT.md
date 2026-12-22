@@ -25,7 +25,7 @@ An M3U-to-Radarr/Sonarr bridge that downloads straight from the IPTV source rath
 - Backend: Go (CLI + REST API + scheduler) with PostgreSQL; frontend: React 19, Vite, Radix UI primitives, lucide-react icons, i18next.
 - Deployed via docker-compose (frontend served by nginx, `/api/v1` proxied to the server) or a Helm chart; scheduled work runs as one-shot jobs / CronJobs.
 - Integrates with Radarr, Sonarr, Jellyfin (library rescan), TMDB, TVDB, Prometheus.
-- Dashboard sections: Home, Playlist (flat and grouped views), Radarr/Sonarr, Downloads, Errors, Logs, Settings.
+- Dashboard sections: Home, Playlist, Suggestions, Radarr/Sonarr, Downloads, Errors, Logs, Settings.
 - Layout contract: bottom tab bar below 768px, richer navigation at and above 768px.
 - Specs and changes are tracked with OpenSpec under `openspec/`.
 
@@ -33,15 +33,15 @@ An M3U-to-Radarr/Sonarr bridge that downloads straight from the IPTV source rath
 
 - Bilingual UI: English and French via i18next (`frontend/src/locales/{en,fr}`); no hard-coded UI strings.
 - PWA, mobile-first: must remain fully usable on phones, and recover from expired proxy auth sessions.
-- Zero CDN / fully self-hosted: fonts, scripts and assets are bundled; no external requests from the dashboard (homelab, no cloud dependency).
-- Light and dark themes exist behind a theme toggle; a "reduce animations" setting exists and must be honored.
+- Zero CDN / self-hosted: fonts, scripts and assets are bundled; the only external images are TMDB posters (homelab, no cloud dependency).
+- Dark (default), light and system themes; a "reduce animations" setting exists and must be honored.
 - Backend/API changes are out of scope for UI work.
 
 ## Brand Commitments
 
 - Name: Stalkerr (some repo paths and identifiers still use "stalkeer").
 - Logo: `media/logo/stalkerr.svg` and `media/logo/stalkerr-black.svg`.
-- UI identity: "Album de vignettes", chosen on 2026-12-20, replaces the earlier "mission control" direction that had been planned in the OpenSpec change `refonte-charte-graphique-ui` (never started, deleted). The current plan is the OpenSpec change `refonte-ui-cartes-seerr`. Title cards are typographic stickers with status badges, laid out as a Seerr-like wall (search on top, Liste or Album presentation). Palette close to Seerr: indigo accent on cool grey, dark default plus a light theme at the same level (Sombre / Clair / Système, no flash), AA contrast. Playlist is organised by processing day (Aujourd'hui / Hier / date), never by M3U group; titles can be shown en vrac (every episode) or par série. Posters are not fetched on cards (no external image requests). The visual system itself belongs in DESIGN.md; the direction contract is in `.impeccable/surfaces/dashboard.md`.
+- UI identity: "Album de vignettes", chosen on 2026-12-20, replaces the earlier "mission control" direction. Titles carry their TMDB poster and status badges; a title without a poster shows its own colour ("ink") alone. Posters appear on Playlist and Suggestions Album cards, on Downloads, Errors, Suggestions and Radarr/Sonarr rows, in drawers and in manual association; the Playlist table has none. The Playlist is laid out as a Seerr-like wall (search on top, Liste or Album presentation), organised by processing day (Aujourd'hui / Hier / date), never by M3U group, with titles shown en vrac (every episode) or par série. Palette close to Seerr: indigo accent on cool grey, dark default plus a light theme at the same level (Sombre / Clair / Système, no flash), AA contrast. The visual system itself belongs in DESIGN.md.
 
 ## Evidence on Hand
 
@@ -60,4 +60,4 @@ An M3U-to-Radarr/Sonarr bridge that downloads straight from the IPTV source rath
 
 ## Accessibility & Inclusion
 
-No formal standard stated. Existing commitments: a reduce-animations setting, bilingual EN/FR, and theme choice (light/dark). Contrast and keyboard access for Radix-based controls should be treated as baseline expectations; a target level (e.g. WCAG AA) is an open decision.
+Target: AA contrast. Existing commitments: a reduce-animations setting, bilingual EN/FR, and theme choice (dark/light/system). Keyboard access for Radix-based controls is a baseline expectation.

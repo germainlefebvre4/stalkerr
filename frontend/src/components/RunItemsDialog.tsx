@@ -8,6 +8,7 @@ import { PlaylistItemsTable } from './PlaylistItemsTable';
 import { Pagination } from './Pagination';
 import { getLogStatusBadgeClass, logStatusLabel } from '../utils/logState';
 import { MediaOccurrenceDrawer } from './MediaOccurrenceDrawer';
+import { redactUrls } from '../utils/urls';
 
 const RUN_ITEMS_LIMIT = 10;
 
@@ -82,14 +83,14 @@ export function RunItemsDialog({
   return (
     <Dialog.Root open={isOpen} onOpenChange={handleOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="dialog-overlay" />
-        <Dialog.Content className="dialog-content run-dialog">
-          <div className="run-dialog-head">
+        <Dialog.Overlay className="drawer-overlay" />
+        <Dialog.Content className="drawer-content run-panel">
+          <div className="run-panel-head">
             <div>
-              <Dialog.Title className="run-dialog-title">{t('runItemsDialog.title')}</Dialog.Title>
-              <Dialog.Description className="run-dialog-desc">{t('runItemsDialog.description')}</Dialog.Description>
+              <Dialog.Title className="run-panel-title">{t('runItemsDialog.title')}</Dialog.Title>
+              <Dialog.Description className="run-panel-desc">{t('runItemsDialog.description')}</Dialog.Description>
             </div>
-            <Dialog.Close className="btn-secondary">{t('runItemsDialog.close')}</Dialog.Close>
+            <Dialog.Close className="btn-secondary dl-drawer-close">{t('runItemsDialog.close')}</Dialog.Close>
           </div>
 
           {log && (
@@ -101,12 +102,13 @@ export function RunItemsDialog({
               <div><dt>{t('table.itemCount')}</dt><dd className="tabular">{log.item_count}</dd></div>
             </dl>
           )}
-          {log?.error_message && <div className="arr-panel-error" role="alert">{log.error_message}</div>}
+          {log?.error_message && <div className="arr-panel-error" role="alert">{redactUrls(log.error_message)}</div>}
 
           <PlaylistItemsTable
             items={items}
             loading={loading}
             showDateGroups={false}
+            priorityColumns
             onRowClick={setSelectedItem}
             onOpenOverride={(item) => onOpenOverride(item, refetch)}
             onResetPipeline={(id, contentType) => onResetPipeline(id, contentType, refetch)}

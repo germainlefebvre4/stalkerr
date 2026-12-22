@@ -73,14 +73,20 @@ type dismissedRow struct {
 	DismissedAt time.Time `gorm:"column:dismissed_at"`
 	Title       *string   `gorm:"column:title"`
 	Year        *int      `gorm:"column:year"`
+	PosterPath  *string   `gorm:"column:poster_path"`
 }
 
 // A title spans several rows (one `tvshows` row per episode, several `movies`
 // rows are possible for one TMDB id), so each dismissal joins the newest row of
-// its title: one entry per dismissal whatever the number of rows behind it.
+// its title: one entry per dismissal whatever the number of rows behind it. The
+// poster comes from the newest row that has one.
 const listDismissalsSQL = `
 SELECT d.media_type AS media_type, d.tmdb_id AS tmdb_id, d.dismissed_at AS dismissed_at,
-       COALESCE(m.tmdb_title, t.tmdb_title) AS title, COALESCE(m.tmdb_year, t.tmdb_year) AS year
+       COALESCE(m.tmdb_title, t.tmdb_title) AS title, COALESCE(m.tmdb_year, t.tmdb_year) AS year,
+       CASE d.media_type
+         WHEN 'movie' THEN (SELECT m3.poster_path FROM movies m3 WHERE m3.tmdb_id = d.tmdb_id AND m3.poster_path IS NOT NULL ORDER BY m3.id DESC LIMIT 1)
+         ELSE (SELECT t3.poster_path FROM tvshows t3 WHERE t3.tmdb_id = d.tmdb_id AND t3.poster_path IS NOT NULL ORDER BY t3.id DESC LIMIT 1)
+       END AS poster_path
 FROM suggestion_dismissals d
 LEFT JOIN movies m ON d.media_type = 'movie' AND m.id = (SELECT MAX(m2.id) FROM movies m2 WHERE m2.tmdb_id = d.tmdb_id)
 LEFT JOIN tvshows t ON d.media_type = 'tv' AND t.id = (SELECT MAX(t2.id) FROM tvshows t2 WHERE t2.tmdb_id = d.tmdb_id)
@@ -115,6 +121,7 @@ func (s *Server) listDismissedSuggestions(c *gin.Context) {
 		if r.Year != nil {
 			e.Year = *r.Year
 		}
+		e.PosterPath = r.PosterPath
 		entries = append(entries, e)
 	}
 

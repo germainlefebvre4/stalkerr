@@ -74,7 +74,7 @@ Dismissals SHALL be applied after ranking, like the library exclusion. The weigh
 - **THEN** the reported number of eligible and scored titles SHALL be unchanged
 
 ### Requirement: List Dismissed Titles
-The system SHALL expose `GET /api/v1/suggestions/dismissals`, returning the dismissed titles, most recently dismissed first, paginated with the `limit`/`offset` convention of the list endpoints. Each entry SHALL carry the media type, the TMDB id, the dismissal time and, when the title is still known to the application, its TMDB title and year. A dismissed title that is no longer known SHALL still be listed, without a title, so it can be restored.
+The system SHALL expose `GET /api/v1/suggestions/dismissals`, returning the dismissed titles, most recently dismissed first, paginated with the `limit`/`offset` convention of the list endpoints. Each entry SHALL carry the media type, the TMDB id, the dismissal time and, when the title is still known to the application, its TMDB title, year and, when stored, `poster_path`. A dismissed title that is no longer known SHALL still be listed, without a title, so it can be restored.
 
 #### Scenario: Listing
 - **WHEN** three titles were dismissed on three different days
@@ -82,7 +82,7 @@ The system SHALL expose `GET /api/v1/suggestions/dismissals`, returning the dism
 
 #### Scenario: Title with details
 - **WHEN** a dismissed movie is still stored in the application
-- **THEN** its entry SHALL carry its TMDB title and year
+- **THEN** its entry SHALL carry its TMDB title and year, and its `poster_path` when one is stored
 
 #### Scenario: Title no longer stored
 - **WHEN** a dismissed title has no stored movie or TV show anymore

@@ -5,7 +5,7 @@ import * as Tabs from '@radix-ui/react-tabs';
 import i18n from '../i18n';
 import { SuggestionsTab } from './SuggestionsTab';
 import { api } from '../services/api';
-import { SUGGESTIONS_TYPE_STORAGE_KEY, SUGGESTIONS_MODE_STORAGE_KEY } from '../hooks/useSuggestions';
+import { SUGGESTIONS_DISPLAY_STORAGE_KEY, SUGGESTIONS_SECTION_STORAGE_KEY, SUGGESTIONS_TYPE_STORAGE_KEY, SUGGESTIONS_MODE_STORAGE_KEY } from '../hooks/useSuggestions';
 import { DismissedSuggestion, SuggestionEntry, SuggestionsFacets } from '../types';
 import { movieEntry, seriesEntry, suggestionsPage } from '../test/suggestionFixtures';
 
@@ -46,8 +46,19 @@ function mockResponses(zone: ReturnType<typeof suggestionsPage>, list: ReturnTyp
   vi.mocked(api.getSuggestions).mockImplementation(async options => (options?.recent ? zone : list));
 }
 
+const RECENT = /^Recently processed/;
+const RANKED = /^(Best rated|Discoveries)/;
+
+/** Radix tabs are selected on mouse down, not on click. */
+function openSection(name: RegExp) {
+  fireEvent.mouseDown(screen.getByRole('tab', { name }));
+}
+
 beforeEach(() => {
   localStorage.clear();
+  // Most of these tests are about the ranked list, so it is the section on screen
+  // unless a test asks for the other one (or clears this to get the first visit).
+  localStorage.setItem(SUGGESTIONS_SECTION_STORAGE_KEY, 'ranked');
   vi.mocked(api.getSuggestions).mockReset();
   vi.mocked(api.getDismissedSuggestions).mockReset().mockResolvedValue({ data: [], total: 0, limit: 20, offset: 0, total_pages: 0 });
   vi.mocked(api.dismissSuggestion).mockReset().mockResolvedValue({ media_type: 'movie', tmdb_id: 1, dismissed_at: '2026-12-21T08:00:00Z' });
@@ -59,44 +70,96 @@ afterEach(() => {
   localStorage.clear();
 });
 
-describe('SuggestionsTab zone and list', () => {
-  it('shows the Recently processed zone above the ranked list', async () => {
+describe('SuggestionsTab sections', () => {
+  it('opens on "Recently processed" at the first visit, each tab saying how many titles it holds', async () => {
+    localStorage.removeItem(SUGGESTIONS_SECTION_STORAGE_KEY);
     mockResponses(
       suggestionsPage([entryWithId(1, 'Fresh Movie')]),
-      suggestionsPage([entryWithId(2, 'Classic Movie')])
+      suggestionsPage([entryWithId(2, 'Classic Movie')], { total: 45 })
     );
     renderTab();
 
-    const zone = await screen.findByRole('region', { name: 'Recently processed' });
-    const list = await screen.findByRole('region', { name: 'Best rated' });
-    expect(within(zone).getByText('Fresh Movie')).toBeInTheDocument();
-    expect(within(list).getByText('Classic Movie')).toBeInTheDocument();
-    expect(zone.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const panel = await screen.findByRole('tabpanel', { name: 'Recently processed 1' });
+    expect(within(panel).getByText('Fresh Movie')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Best rated 45' })).toHaveAttribute('aria-selected', 'false');
+    expect(screen.queryByText('Classic Movie')).not.toBeInTheDocument();
   });
 
-  it('hides the zone when there is no recent title, the list being the first content', async () => {
+  it('switches section without reloading, and remembers it', async () => {
+    localStorage.removeItem(SUGGESTIONS_SECTION_STORAGE_KEY);
+    mockResponses(suggestionsPage([entryWithId(1, 'Fresh Movie')]), suggestionsPage([entryWithId(2, 'Classic Movie')]));
+    renderTab();
+    await screen.findByText('Fresh Movie');
+    const calls = vi.mocked(api.getSuggestions).mock.calls.length;
+
+    openSection(RANKED);
+
+    expect(screen.getByText('Classic Movie')).toBeInTheDocument();
+    expect(screen.queryByText('Fresh Movie')).not.toBeInTheDocument();
+    expect(localStorage.getItem(SUGGESTIONS_SECTION_STORAGE_KEY)).toBe('ranked');
+    expect(api.getSuggestions).toHaveBeenCalledTimes(calls);
+  });
+
+  it('keeps only the Type filter on "Recently processed"', async () => {
+    localStorage.setItem(SUGGESTIONS_MODE_STORAGE_KEY, 'discoveries');
+    mockFacetedResponses();
+    renderTab();
+    await screen.findByRole('combobox', { name: 'Genre' });
+
+    openSection(RECENT);
+
+    expect(screen.getByRole('button', { name: 'TV shows' })).toBeInTheDocument();
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Best' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/changes every week/)).not.toBeInTheDocument();
+  });
+
+  it('keeps the empty "Recently processed" tab, says why and leads to the other one', async () => {
+    localStorage.removeItem(SUGGESTIONS_SECTION_STORAGE_KEY);
     mockResponses(suggestionsPage([]), suggestionsPage([entryWithId(2, 'Classic Movie')]));
     renderTab();
 
-    await screen.findByText('Classic Movie');
-    expect(screen.queryByRole('region', { name: 'Recently processed' })).not.toBeInTheDocument();
-    expect(screen.queryByText('Recently processed')).not.toBeInTheDocument();
+    expect(await screen.findByText('Nothing new in the last 7 days')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Recently processed 0' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Go to Best rated' }));
+
+    expect(screen.getByText('Classic Movie')).toBeInTheDocument();
+    expect(screen.queryByText('Nothing new in the last 7 days')).not.toBeInTheDocument();
   });
 
-  it('lists a title in both the zone and the list when it qualifies for both', async () => {
+  it('says there is no suggestion for the type, not that nothing is new, when both are empty', async () => {
+    localStorage.removeItem(SUGGESTIONS_SECTION_STORAGE_KEY);
+    mockResponses(suggestionsPage([]), suggestionsPage([], { scored: 0, eligible: 0 }));
+    renderTab();
+
+    expect(await screen.findByText('No suggestion for this type')).toBeInTheDocument();
+    expect(screen.queryByText('Nothing new in the last 7 days')).not.toBeInTheDocument();
+  });
+
+  it('lists a title in both sections when it qualifies for both', async () => {
     const both = entryWithId(1, 'Both Places');
     mockResponses(suggestionsPage([both]), suggestionsPage([both]));
     renderTab();
 
-    await waitFor(() => expect(screen.getAllByText('Both Places')).toHaveLength(2));
+    expect(await screen.findByText('Both Places')).toBeInTheDocument();
+    openSection(RECENT);
+    expect(screen.getByText('Both Places')).toBeInTheDocument();
   });
 
-  it('requests no poster image', async () => {
-    mockResponses(suggestionsPage([entryWithId(1, 'A')]), suggestionsPage([entryWithId(2, 'B')]));
+  it('shows the poster in both sections', async () => {
+    const withPoster = (id: number, title: string) => {
+      const entry = entryWithId(id, title);
+      entry.item.movie!.poster_path = `/${id}.jpg`;
+      return entry;
+    };
+    mockResponses(suggestionsPage([withPoster(1, 'A')]), suggestionsPage([withPoster(2, 'B')]));
     const { container } = renderTab();
 
     await screen.findByText('B');
-    expect(container.querySelector('img')).toBeNull();
+    expect(container.querySelectorAll('.suggestion-card-slab img')).toHaveLength(1);
+    openSection(RECENT);
+    expect(container.querySelectorAll('.suggestion-card-slab img')).toHaveLength(1);
   });
 });
 
@@ -144,9 +207,10 @@ describe('SuggestionsTab pagination', () => {
     fireEvent.click(screen.getByRole('button', { name: '2' }));
 
     await screen.findByText('Ranked 20');
-    expect(screen.getByText('Fresh Movie')).toBeInTheDocument();
     const calls = vi.mocked(api.getSuggestions).mock.calls.map(c => c[0]);
     expect(calls).toEqual([{ type: 'all', recent: false, limit: 20, offset: 20, mode: 'best' }]);
+    openSection(RECENT);
+    expect(screen.getByText('Fresh Movie')).toBeInTheDocument();
   });
 });
 
@@ -158,7 +222,7 @@ describe('SuggestionsTab score coverage hint', () => {
     );
     renderTab();
 
-    expect(await screen.findByText(/12,000 of 16,000 titles are scored/)).toBeInTheDocument();
+    expect(await screen.findByText(/12,000 of 16,000 titles scored/)).toBeInTheDocument();
   });
 
   it('is not shown once every eligible title is scored', async () => {
@@ -166,18 +230,18 @@ describe('SuggestionsTab score coverage hint', () => {
     renderTab();
 
     await screen.findByText('Classic Movie');
-    expect(screen.queryByText(/titles are scored/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/titles scored/)).not.toBeInTheDocument();
   });
 
   it('disappears when a reload reports full coverage', async () => {
     mockResponses(suggestionsPage([]), suggestionsPage([entryWithId(2, 'Classic Movie')], { scored: 4, eligible: 5 }));
     renderTab();
-    await screen.findByText(/4 of 5 titles are scored/);
+    await screen.findByText(/4 of 5 titles scored/);
 
     mockResponses(suggestionsPage([]), suggestionsPage([entryWithId(2, 'Classic Movie')], { scored: 5, eligible: 5 }));
     fireEvent.click(screen.getByRole('button', { name: /Refresh/ }));
 
-    await waitFor(() => expect(screen.queryByText(/titles are scored/)).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.queryByText(/titles scored/)).not.toBeInTheDocument());
   });
 });
 
@@ -379,7 +443,7 @@ describe('SuggestionsTab ordering mode', () => {
     expect(screen.getByRole('button', { name: 'Best' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: 'Discoveries' })).toHaveAttribute('aria-pressed', 'false');
     expect(screen.queryByText(/changes every week/)).not.toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Best rated' })).toBeInTheDocument();
+    expect(screen.getByRole('tabpanel', { name: /^Best rated/ })).toBeInTheDocument();
     expect(listRequests()).toEqual([{ type: 'all', recent: false, limit: 20, offset: 0, mode: 'best' }]);
   });
 
@@ -387,7 +451,7 @@ describe('SuggestionsTab ordering mode', () => {
     mockResponses(suggestionsPage([]), suggestionsPage([entryWithId(2, 'Classic Movie')]));
     renderTab();
     await screen.findByText('Classic Movie');
-    const ranked = screen.getByRole('region', { name: 'Best rated' });
+    const ranked = screen.getByRole('tabpanel', { name: /^Best rated/ });
     expect(within(ranked).getByText('Rank 1')).toBeInTheDocument();
 
     mockResponses(suggestionsPage([]), suggestionsPage([entryWithId(5, 'Rotating Movie')]));
@@ -408,11 +472,12 @@ describe('SuggestionsTab ordering mode', () => {
     await screen.findByText('Rotating Movie');
     expect(listRequests()).toEqual([{ type: 'all', recent: false, limit: 20, offset: 0, mode: 'discoveries' }]);
     expect(zoneRequests()).toEqual([]);
-    expect(screen.getByText('Fresh Movie')).toBeInTheDocument();
-    expect(screen.getByText(/The Discoveries selection changes every week/)).toBeInTheDocument();
+    expect(screen.getByText(/The selection changes every week/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Discoveries' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('region', { name: "This week's discoveries" })).toBeInTheDocument();
+    expect(screen.getByRole('tabpanel', { name: /^Discoveries/ })).toBeInTheDocument();
     expect(localStorage.getItem(SUGGESTIONS_MODE_STORAGE_KEY)).toBe('discoveries');
+    openSection(RECENT);
+    expect(screen.getByText('Fresh Movie')).toBeInTheDocument();
   });
 
   it('opens in the remembered mode after a reload', async () => {
@@ -430,7 +495,7 @@ describe('SuggestionsTab ordering mode', () => {
     mockResponses(suggestionsPage([entryWithId(1, 'Fresh Movie')]), suggestionsPage([entryWithId(2, 'Classic Movie')]));
     renderTab();
 
-    await screen.findByText('Fresh Movie');
+    await screen.findByText('Classic Movie');
     expect(zoneRequests()).toEqual([{ type: 'all', recent: true, limit: 12 }]);
   });
 });
@@ -542,6 +607,7 @@ describe('SuggestionsTab genre and decade filters', () => {
     fireEvent.change(await screen.findByRole('combobox', { name: 'Genre' }), { target: { value: 'Drama' } });
     await waitFor(() => expect(listRequests().some(o => o?.genre === 'Drama')).toBe(true));
 
+    openSection(RECENT);
     expect(screen.getByText('Fresh Movie')).toBeInTheDocument();
     expect(zoneRequests().every(o => o?.genre === undefined && o?.decade === undefined && o?.mode === undefined)).toBe(true);
   });
@@ -573,15 +639,19 @@ describe('SuggestionsTab dismissing a title', () => {
   });
 
   it('removes a dismissed title from the zone too', async () => {
+    localStorage.setItem(SUGGESTIONS_SECTION_STORAGE_KEY, 'recent');
     const both = entryWithId(1, 'Both Places');
     mockResponses(suggestionsPage([both]), suggestionsPage([both, entryWithId(2, 'Classic Movie')]));
     renderTab();
-    await waitFor(() => expect(screen.getAllByText('Both Places')).toHaveLength(2));
+    await screen.findByText('Both Places');
     mockResponses(suggestionsPage([]), suggestionsPage([entryWithId(2, 'Classic Movie')]));
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Not interested: Both Places' })[0]);
+    fireEvent.click(screen.getByRole('button', { name: 'Not interested: Both Places' }));
 
     await waitFor(() => expect(screen.queryByText('Both Places')).not.toBeInTheDocument());
+    openSection(RANKED);
+    expect(screen.getByText('Classic Movie')).toBeInTheDocument();
+    expect(screen.queryByText('Both Places')).not.toBeInTheDocument();
   });
 
   it('dismisses from the details sidepanel, which closes', async () => {
@@ -674,6 +744,21 @@ describe('SuggestionsTab dismissed titles view', () => {
     await screen.findByRole('button', { name: 'Back to suggestions' });
   });
 
+  it('shows the poster of a dismissed title, and the ink slab without one', async () => {
+    mockResponses(suggestionsPage([]), suggestionsPage([]));
+    vi.mocked(api.getDismissedSuggestions).mockResolvedValue(
+      dismissedPage([dismissedEntry(1, { poster_path: '/gone.jpg' }), dismissedEntry(2)])
+    );
+    renderTab();
+    fireEvent.click(await screen.findByRole('button', { name: /^Dismissed titles/ }));
+
+    const view = await screen.findByRole('region', { name: 'Dismissed titles' });
+    const slab = (title: string) => within(view).getByText(title).closest('li')!.querySelector('.suggestion-card-slab')!;
+    expect(slab('Gone 1').querySelector('img')).toHaveAttribute('src', 'https://image.tmdb.org/t/p/w342/gone.jpg');
+    expect(slab('Gone 2').querySelector('img')).toBeNull();
+    expect(slab('Gone 2').querySelector('svg')).not.toBeNull();
+  });
+
   it('lists a title that is no longer stored by its id, and still offers to restore it', async () => {
     mockResponses(suggestionsPage([]), suggestionsPage([]));
     vi.mocked(api.getDismissedSuggestions).mockResolvedValue(
@@ -711,5 +796,75 @@ describe('SuggestionsTab dismissed titles view', () => {
     } finally {
       await i18n.changeLanguage('en');
     }
+  });
+});
+
+describe('SuggestionsTab display', () => {
+  it('starts as a list, and switches both sections to posters without reloading', async () => {
+    localStorage.setItem(SUGGESTIONS_SECTION_STORAGE_KEY, 'recent');
+    mockResponses(suggestionsPage([movieEntry()]), suggestionsPage([seriesEntry()]));
+    renderTab();
+    await screen.findByText('Heat');
+    expect(screen.getByRole('radio', { name: 'List' })).toBeChecked();
+    const calls = vi.mocked(api.getSuggestions).mock.calls.length;
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Album' }));
+
+    expect(screen.getByRole('button', { name: 'Heat (1995), Movie, TMDB score 79%' })).toBeInTheDocument();
+    openSection(RANKED);
+    expect(screen.getByRole('button', { name: 'MobLand (2025), TV show, TMDB score 86%, Rank 1' })).toHaveClass('is-stacked');
+    expect(localStorage.getItem(SUGGESTIONS_DISPLAY_STORAGE_KEY)).toBe('album');
+    expect(api.getSuggestions).toHaveBeenCalledTimes(calls);
+  });
+
+  it('remembers the album display, where a poster opens the title and can be dismissed', async () => {
+    localStorage.setItem(SUGGESTIONS_DISPLAY_STORAGE_KEY, 'album');
+    mockResponses(suggestionsPage([]), suggestionsPage([movieEntry()]));
+    renderTab();
+
+    const card = await screen.findByRole('button', { name: 'Heat (1995), Movie, TMDB score 79%, Rank 1' });
+    fireEvent.click(screen.getByRole('button', { name: 'Not interested: Heat' }));
+    await waitFor(() => expect(api.dismissSuggestion).toHaveBeenCalledWith('movie', 949));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    fireEvent.click(card);
+    expect(await screen.findByRole('dialog')).toBeInTheDocument();
+  });
+});
+
+describe('SuggestionsTab on a phone', () => {
+  const originalMatchMedia = window.matchMedia;
+  beforeEach(() => {
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })) as unknown as typeof window.matchMedia;
+  });
+  afterEach(() => {
+    window.matchMedia = originalMatchMedia;
+  });
+
+  it('flips the view with a single button naming where it leads', async () => {
+    mockResponses(suggestionsPage([]), suggestionsPage([movieEntry()]));
+    renderTab();
+    await screen.findByText('Heat');
+    expect(screen.queryByRole('radio')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show as album' }));
+
+    expect(screen.getByRole('button', { name: /^Heat \(1995\)/ })).toBeInTheDocument();
+    expect(localStorage.getItem(SUGGESTIONS_DISPLAY_STORAGE_KEY)).toBe('album');
+    expect(screen.getByRole('button', { name: 'Show as list' })).toBeInTheDocument();
+  });
+
+  it('keeps the other header actions named once reduced to icons', async () => {
+    mockResponses(suggestionsPage([]), suggestionsPage([movieEntry()]));
+    vi.mocked(api.getDismissedSuggestions).mockResolvedValue(dismissedPage([], 7));
+    renderTab();
+
+    expect(await screen.findByRole('button', { name: 'Dismissed titles (7)' })).toHaveTextContent('7');
+    expect(screen.getByRole('button', { name: 'Refresh' })).toBeInTheDocument();
   });
 });

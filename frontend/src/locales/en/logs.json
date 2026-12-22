@@ -4,7 +4,7 @@
   "refresh": "Refresh",
   "table": {
     "status": "Status",
-    "run": "Run",
+    "run": "Date",
     "outcome": "Outcome",
     "itemCount": "Items processed",
     "action": "Action",

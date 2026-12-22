@@ -47,7 +47,7 @@ const baseDownload: DownloadEnriched = {
 };
 
 describe('ErrorsSidepanel', () => {
-  it('renders the diagnostic section before file, content, and status detail', () => {
+  it('renders the diagnostic section before file and source detail', () => {
     renderSidepanel(baseDownload);
 
     const container = screen.getByText(/Error diagnostic/).closest('[role="dialog"]') as HTMLElement;
@@ -55,13 +55,11 @@ describe('ErrorsSidepanel', () => {
 
     const diagnosticIndex = html.indexOf('Diagnostic');
     const fileIndex = html.indexOf('File');
-    const contentIndex = html.indexOf('Matched content');
-    const statusIndex = html.indexOf('Status &amp; dates');
+    const sourceIndex = html.indexOf('Source</h3>');
 
     expect(diagnosticIndex).toBeGreaterThan(-1);
     expect(diagnosticIndex).toBeLessThan(fileIndex);
-    expect(fileIndex).toBeLessThan(contentIndex);
-    expect(contentIndex).toBeLessThan(statusIndex);
+    expect(fileIndex).toBeLessThan(sourceIndex);
   });
 
   it('does not render any corrective action controls, regardless of status', () => {
@@ -265,9 +263,9 @@ describe('errors locale parity', () => {
   it('leads with a coloured hero carrying the title, and contains no emoji', () => {
     renderSidepanel(baseDownload);
 
-    const hero = document.querySelector('.drawer-content .arr-hero')!;
+    const hero = document.querySelector('.drawer-content .title-panel-hero')!;
     expect(hero).toHaveAttribute('data-ink');
-    expect(hero.querySelector('h3')?.textContent).toBe('Diagnostic Movie');
+    expect(hero.querySelector('h2')?.textContent).toBe('Diagnostic Movie');
     expect(document.querySelector('.drawer-content')!.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
   });
 

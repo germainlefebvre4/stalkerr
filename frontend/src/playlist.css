@@ -1,57 +1,58 @@
-/* Playlist: controls, day headers, title cards, series panel. Tokens only. */
+/* Playlist: controls, day headers, title cards, title panel. Tokens only. */
 
-.playlist-controls {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  margin-bottom: 1.25rem;
+/* A fixed caption column: opening "More filters" does not move the chips. */
+.playlist-filter-bar .arr-filter-groups {
+  grid-template-columns: 7.5rem minmax(0, 1fr);
 }
 
-.playlist-controls-row {
+/* "More filters" follows the sort control, at the height of the other controls. */
+.playlist-filter-bar .advanced-filters-toggle {
+  min-height: 0;
+  margin-left: 0;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.82rem;
+  border-radius: var(--radius-sm);
+}
+
+/* The note on the sort control stays close to it. */
+.playlist-filter-bar .control-hint {
+  margin: -0.35rem 0 0;
+}
+
+/* View switches */
+.playlist-view {
+  flex: none;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.6rem;
+  gap: 0.75rem;
 }
 
-.search-field {
-  flex: 1 1 14rem;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0 0.75rem;
-  color: var(--text-muted);
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-}
-
-.search-field:focus-within {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 1px;
-}
-
-.search-field input {
+.playlist-view .segmented {
   flex: 1;
-  min-width: 0;
-  padding: 0.6rem 0;
-  font-size: 0.9rem;
-  color: var(--text-main);
-  background: none;
-  border: 0;
+}
+
+.playlist-view .segmented-option {
+  flex: 1 0 auto;
+  justify-content: center;
+  min-height: 2.25rem;
+  padding-inline: 0.85rem;
+}
+
+@media (max-width: 767.98px) {
+  .playlist-view .control-group { flex: 1 1 8rem; }
+  .playlist-view .segmented-option { padding-inline: 0.35rem; }
+}
+
+@media (pointer: coarse) {
+  .playlist-filter-bar .advanced-filters-toggle { min-height: 2.5rem; }
+  .playlist-view .segmented { padding: 1px; }
+  .playlist-view .segmented-option { min-height: 2.5rem; }
 }
 
 .control-group {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-}
-
-.control-label {
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--text-muted);
 }
 
 .control-hint {
@@ -90,6 +91,19 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: 1.5rem 1.1rem;
+}
+
+/* Hidden empty grid read by AlbumColumnsProbe; takes no room in the flow. */
+.album-probe {
+  position: relative;
+}
+
+.album-probe > .album-grid {
+  position: absolute;
+  inset-inline: 0;
+  padding-block: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 /* Status badge */
@@ -149,19 +163,11 @@
 .title-card-top {
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.4rem;
-}
-
-.title-card-time {
-  white-space: nowrap;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 600;
-  opacity: 1;
 }
 
 .title-card-body {
+  /* Stays at the bottom when the card has no badge above it. */
+  margin-top: auto;
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
@@ -186,6 +192,33 @@
   font-size: 0.72rem;
   font-weight: 600;
   opacity: 1;
+}
+
+.title-card-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: calc(var(--radius-lg) - 1px);
+}
+
+/* Positioned so that they paint above the poster. */
+.title-card-top,
+.title-card-body {
+  position: relative;
+}
+
+.title-card.has-poster .title-card-body {
+  margin: auto -0.75rem -0.75rem;
+  padding: 0.5rem 0.75rem 0.75rem;
+  background: var(--poster-scrim);
+  border-radius: 0 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px);
+}
+
+.title-card.has-poster .title-card-title {
+  font-size: 0.9rem;
+  -webkit-line-clamp: 2;
 }
 
 .title-card.is-stacked,
@@ -257,26 +290,81 @@ tr[aria-expanded="true"] .row-chevron,
 .episode-row td { background: var(--accent-tint); }
 .episode-row td:first-child { padding-left: 3rem; }
 
-.row-swatch {
-  display: inline-block;
-  width: 1.5rem;
-  height: 2.1rem;
-  flex-shrink: 0;
-  background: var(--ink-1);
-  border-radius: 4px;
+/* Liste on phones: an open title and its episodes are one block. The title stays
+   a card; its episodes are shorter, indented rows on the expanded-episode tint. */
+.mobile-list-group { margin-bottom: 0.75rem; }
+.mobile-list-group > .mobile-list-card { margin-bottom: 0; }
+.mobile-list-group > .mobile-list-card:focus-visible { outline-offset: -2px; }
+
+.mobile-list-group.is-open {
+  overflow: hidden;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
 }
 
-.row-swatch[data-ink="1"] { background: var(--ink-2); }
-.row-swatch[data-ink="2"] { background: var(--ink-3); }
-.row-swatch[data-ink="3"] { background: var(--ink-4); }
-.row-swatch[data-ink="4"] { background: var(--ink-5); }
-.row-swatch[data-ink="5"] { background: var(--ink-6); }
-.row-swatch.is-stacked {
-  box-shadow: 3px 3px 0 -1px var(--ink-scrim);
+.mobile-list-group.is-open > .mobile-list-card {
+  border: 0;
+  border-bottom: 1px solid var(--border-strong);
+  border-radius: 0;
 }
 
-/* Series panel */
-.series-panel {
+.mobile-episodes { background: var(--accent-tint); }
+
+.mobile-episode-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mobile-episode-list li + li { border-top: 1px solid var(--border-color); }
+
+.mobile-episode-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.6rem 1rem 0.6rem 2rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-main);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mobile-episode-row:active { background: var(--accent-tint); }
+.mobile-episode-row:focus-visible { outline-offset: -2px; }
+
+/* A raw playlist name wraps instead of being cut: it is what tells files apart. */
+.mobile-episode-label {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mobile-episode-time {
+  flex: none;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.mobile-episodes-note {
+  padding: 0.85rem 1rem 0.85rem 2rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.mobile-episodes .pagination {
+  margin-top: 0;
+  padding: 0.75rem 1rem;
+  border-top: 1px solid var(--border-color);
+}
+
+/* Title panel: one movie or series */
+.title-panel {
   position: fixed;
   top: 0;
   right: 0;
@@ -284,9 +372,8 @@ tr[aria-expanded="true"] .row-chevron,
   z-index: 101;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  width: min(440px, 100%);
-  padding: 1.25rem;
+  width: min(750px, 100%);
+  padding: 1.5rem;
   overflow-y: auto;
   background: var(--bg-card);
   border-left: 1px solid var(--border-color);
@@ -294,37 +381,148 @@ tr[aria-expanded="true"] .row-chevron,
   animation: panelIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.series-panel-hero {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 0.5rem;
+.title-hero-frame {
+  container-type: inline-size;
+  flex: none;
+}
+
+.title-panel-hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-areas: 'heading' 'about';
+  align-content: end;
+  gap: 0.9rem 1.25rem;
   min-height: 9rem;
   padding: 1rem;
+  overflow: hidden;
   color: var(--on-ink);
   background: var(--ink-1);
   border-radius: var(--radius-lg);
 }
 
-.series-panel-hero[data-ink="1"] { background: var(--ink-2); }
-.series-panel-hero[data-ink="2"] { background: var(--ink-3); }
-.series-panel-hero[data-ink="3"] { background: var(--ink-4); }
-.series-panel-hero[data-ink="4"] { background: var(--ink-5); }
-.series-panel-hero[data-ink="5"] { background: var(--ink-6); }
+.title-panel-hero.has-poster {
+  grid-template-areas: 'poster heading' 'poster about';
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  align-content: start;
+}
 
-.series-panel-hero h2 {
+.title-panel-hero[data-ink="1"] { background: var(--ink-2); }
+.title-panel-hero[data-ink="2"] { background: var(--ink-3); }
+.title-panel-hero[data-ink="3"] { background: var(--ink-4); }
+.title-panel-hero[data-ink="4"] { background: var(--ink-5); }
+.title-panel-hero[data-ink="5"] { background: var(--ink-6); }
+
+/* The blurred poster behind the hero, dimmed enough for white text over any image. */
+.title-panel-ambient {
+  position: absolute;
+  inset: -4rem;
+  z-index: -2;
+  width: calc(100% + 8rem);
+  height: calc(100% + 8rem);
+  max-width: none;
+  object-fit: cover;
+  filter: blur(36px) saturate(1.4);
+}
+
+.title-panel-hero.has-poster::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: '';
+  background: var(--hero-scrim);
+}
+
+.title-panel-poster {
+  grid-area: poster;
+  align-self: start;
+  width: 12rem;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  background: var(--ink-scrim);
+  border: 1px solid var(--on-ink-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+}
+
+.title-panel-heading {
+  display: flex;
+  grid-area: heading;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.title-panel-hero h2 {
   font-size: 1.6rem;
   font-weight: 800;
   line-height: 1.05;
+  text-wrap: balance;
   overflow-wrap: break-word;
 }
 
-.series-panel-summary {
+.title-panel-summary {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.6rem;
   font-size: 0.85rem;
+}
+
+.title-panel-about {
+  display: flex;
+  grid-area: about;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.title-panel-genres {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.title-panel-overview {
+  max-width: 70ch;
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+
+.title-panel-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-top: auto;
+}
+
+/* Scores and external pages on one line. */
+.title-panel-foot .media-links-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.title-panel-foot .ratings-row-placeholder { width: 8rem; }
+
+.title-panel-ref { font-size: 0.75rem; }
+
+/* The accent focus ring would vanish into some posters and inks. */
+.title-panel-hero a:focus-visible { outline-color: var(--on-ink); }
+
+/* Too narrow for text beside the poster: it keeps the title company only. */
+@container (max-width: 34rem) {
+  .title-panel-hero.has-poster {
+    grid-template-areas: 'poster heading' 'about about';
+    grid-template-rows: auto auto;
+  }
+
+  .title-panel-poster { width: 7rem; }
+
+  .title-panel-hero.has-poster .title-panel-heading { align-self: end; }
 }
 
 .episode-list {
@@ -333,33 +531,37 @@ tr[aria-expanded="true"] .row-chevron,
   list-style: none;
 }
 
+.episode-item {
+  min-width: 0;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.episode-item.is-open { border-color: var(--border-color-strong); }
+
 .episode-button {
   display: flex;
   align-items: center;
   gap: 0.75rem;
   width: 100%;
+  min-height: 44px;
   padding: 0.55rem 0.75rem;
   font-size: 0.85rem;
   text-align: left;
   color: var(--text-main);
-  border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
 }
 
 .episode-button:hover { background: var(--bg-active); }
-.episode-button .episode-label { font-weight: 600; flex: 1; min-width: 0; }
+.episode-button .episode-label { font-weight: 600; flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .episode-button .episode-time { color: var(--text-muted); font-size: 0.78rem; }
 
-.back-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  align-self: flex-start;
-  font-weight: 600;
-  color: var(--accent-text);
+.episode-detail {
+  padding: 0.75rem 0.75rem 0;
+  border-top: 1px solid var(--border-color);
 }
 
-.back-link:hover { text-decoration: underline; }
+.episode-detail.dl-drawer-body { gap: 0.75rem; padding-bottom: 0; }
 
 @keyframes panelIn {
   from { transform: translateX(100%); }
@@ -372,10 +574,10 @@ tr[aria-expanded="true"] .row-chevron,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .series-panel { animation: none; }
+  .title-panel { animation: none; }
 }
 
-:root[data-reduce-motion="true"] .series-panel { animation: none; }
+:root[data-reduce-motion="true"] .title-panel { animation: none; }
 
 @media (max-width: 767.98px) {
   .album-grid {
@@ -385,7 +587,7 @@ tr[aria-expanded="true"] .row-chevron,
 
   .title-card-title { font-size: 1rem; }
 
-  .series-panel {
+  .title-panel {
     top: auto;
     left: 0;
     width: 100%;
@@ -395,9 +597,6 @@ tr[aria-expanded="true"] .row-chevron,
     border-radius: var(--radius-xl) var(--radius-xl) 0 0;
     animation-name: sheetIn;
   }
-
-  .playlist-controls-row > * { max-width: 100%; }
-  .control-group { flex: 1 1 auto; }
 }
 
 /* ---------- Pagination ---------- */
@@ -484,6 +683,41 @@ tr[aria-expanded="true"] .row-chevron,
   overflow-x: auto;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
+}
+
+/* Priority columns (opt-in): the name, its state and the actions always stay. The rest
+   gives way to the table's own width, not the window's. */
+.table-frame--priority {
+  container: items-table / inline-size;
+}
+
+/* The import date is dropped at every width: the item's details panel has it. */
+.table-frame--priority .col-created,
+.table-frame--priority .row-sub,
+.table-frame--priority .row-downloaded {
+  display: none;
+}
+
+/* A file name with no spaces must not push the actions out of view. */
+.table-frame--priority .row-title {
+  overflow-wrap: anywhere;
+}
+
+.table-frame--priority .row-text {
+  min-width: 0;
+}
+
+@container items-table (max-width: 55rem) {
+  .table-frame--priority .col-tmdb,
+  .table-frame--priority .col-downloaded {
+    display: none;
+  }
+
+  .table-frame--priority .row-sub,
+  .table-frame--priority .row-downloaded {
+    display: block;
+    margin-top: 0.25rem;
+  }
 }
 
 .table-note {

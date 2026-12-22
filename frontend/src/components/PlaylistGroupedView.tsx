@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { MediaGroupItem, PlaylistItem } from '../types';
 import { api } from '../services/api';
 import { formatClock, getDateGroupLabel, groupEntriesByDay } from '../utils/date';
-import { aggregateBadge, episodeLabel, groupKey, inkIndex, seasonRangeLabel, seriesBadgeLabel, stateBadge } from '../utils/playlistCards';
+import { aggregateBadge, episodeLabel, groupKey, seasonRangeLabel, seriesBadgeLabel, stateBadge } from '../utils/playlistCards';
 import type { PlaylistDisplay } from '../hooks/usePlaylistDisplay';
 import { useIsMobile } from '../hooks/useMediaQuery';
 import { Pagination } from './Pagination';
@@ -24,9 +24,9 @@ interface PlaylistGroupedViewProps {
   onOpenOverride: (item: PlaylistItem) => void;
   onResetPipeline: (id: number, contentType: string) => void;
   onRowClick?: (item: PlaylistItem) => void;
-  /** Album: a series card was activated; `trigger` is the element to refocus on close. */
-  onOpenSeries?: (group: MediaGroupItem, title: string, trigger: HTMLElement) => void;
-  selectedSeriesKey?: string | null;
+  /** Album: a movie or series card was activated; `trigger` is the element to refocus on close. */
+  onOpenTitle?: (group: MediaGroupItem, title: string, trigger: HTMLElement) => void;
+  selectedKey?: string | null;
 }
 
 const EXPANDED_LIMIT = 25;
@@ -42,8 +42,8 @@ export function PlaylistGroupedView({
   onOpenOverride,
   onResetPipeline,
   onRowClick,
-  onOpenSeries,
-  selectedSeriesKey,
+  onOpenTitle,
+  selectedKey,
 }: PlaylistGroupedViewProps) {
   const { t, i18n } = useTranslation('playlist');
   const isMobile = useIsMobile();
@@ -93,12 +93,6 @@ export function PlaylistGroupedView({
   const dayGroups = groupEntriesByDay(groups, g => g.latest_activity);
   const dayLabel = (date: Date) => getDateGroupLabel(date, t, i18n.language);
 
-  const openMovie = (group: MediaGroupItem) => {
-    api.getGroupItems(group, 1, 1)
-      .then(data => { if (data.data?.[0]) onRowClick?.(data.data[0]); })
-      .catch(() => {});
-  };
-
   const placeholder = groupsLoading
     ? t('grouped.table.loading')
     : groups.length === 0 ? t('grouped.table.empty') : null;
@@ -115,9 +109,10 @@ export function PlaylistGroupedView({
   };
 
   if (display === 'album') {
-    if (placeholder) return <div className="mobile-list-empty">{placeholder}</div>;
+    // Cards already on screen stay while refetching, so a resize does not blink.
+    if (groups.length === 0) return <div className="mobile-list-empty">{placeholder}</div>;
     return (
-      <div>
+      <div aria-busy={groupsLoading}>
         {dayGroups.map((day, index) => (
           <React.Fragment key={index}>
             <DayHeader label={dayLabel(day.date)} count={day.entries.length} />
@@ -133,10 +128,10 @@ export function PlaylistGroupedView({
                         key,
                         title,
                         meta: String(group.year ?? ''),
-                        timestamp: group.latest_activity,
-                        state: aggregateBadge(group.state_counts).state,
+                        state: aggregateBadge(group.state_counts)?.state ?? 'processed',
+                        posterPath: group.poster_path,
                       }}
-                      onOpen={() => openMovie(group)}
+                      onOpen={() => onOpenTitle?.(group, title, document.activeElement as HTMLElement)}
                     />
                   );
                 }
@@ -145,8 +140,8 @@ export function PlaylistGroupedView({
                     key={key}
                     group={group}
                     title={title}
-                    selected={selectedSeriesKey === key}
-                    onOpen={() => onOpenSeries?.(group, title, document.activeElement as HTMLElement)}
+                    selected={selectedKey === key}
+                    onOpen={() => onOpenTitle?.(group, title, document.activeElement as HTMLElement)}
                   />
                 );
               })}
@@ -162,12 +157,12 @@ export function PlaylistGroupedView({
     if (expandedLoading) {
       return asRows
         ? <tr><td colSpan={4} className="control-hint table-note table-note--tight">{t('table.loading')}</td></tr>
-        : <div className="mobile-list-empty">{t('table.loading')}</div>;
+        : <div className="mobile-episodes-note">{t('table.loading')}</div>;
     }
-    return expandedItems.map(item => {
+    const entries = expandedItems.map(item => {
       const label = episodeLabel(item) ?? item.tvg_name;
       const info = stateBadge(item.state);
-      const badge = <StatusBadge kind={info.kind} label={t(`cards.badge.${info.labelKey}`)} />;
+      const badge = info && <StatusBadge kind={info.kind} label={t(`cards.badge.${info.labelKey}`)} />;
       return asRows ? (
         <tr key={item.id} className="episode-row clickable-row" onClick={() => onRowClick?.(item)}>
           <td className="tabular">{episodeLabel(item) ?? item.tvg_name}</td>
@@ -195,15 +190,16 @@ export function PlaylistGroupedView({
           </td>
         </tr>
       ) : (
-        <div key={item.id} className="mobile-list-card clickable-row" onClick={() => onRowClick?.(item)}>
-          <div className="mobile-list-card-main">
-            <span className="mobile-list-card-title tabular">{label}</span>
-            <span className="mobile-list-card-subtitle">{formatClock(item.created_at, i18n.language)}</span>
-          </div>
-          {badge}
-        </div>
+        <li key={item.id}>
+          <button type="button" className="mobile-episode-row" onClick={() => onRowClick?.(item)}>
+            <span className="mobile-episode-label tabular">{label}</span>
+            {badge}
+            <span className="mobile-episode-time tabular">{formatClock(item.created_at, i18n.language)}</span>
+          </button>
+        </li>
       );
     });
+    return asRows ? entries : <ul className="mobile-episode-list">{entries}</ul>;
   };
 
   const expandedPagination = expandedTotal > EXPANDED_LIMIT && (
@@ -230,7 +226,7 @@ export function PlaylistGroupedView({
                 const key = groupKey(group);
                 const isExpanded = expandedKey === key;
                 return (
-                  <React.Fragment key={key}>
+                  <div key={key} className={`mobile-list-group${isExpanded ? ' is-open' : ''}`}>
                     <div
                       className="mobile-list-card"
                       role="button"
@@ -246,12 +242,12 @@ export function PlaylistGroupedView({
                       <ChevronRight size={14} className={`row-chevron${isExpanded ? ' is-open' : ''}`} aria-hidden="true" />
                     </div>
                     {isExpanded && (
-                      <div>
+                      <div className="mobile-episodes">
                         {renderEpisodes(false)}
                         {expandedPagination}
                       </div>
                     )}
-                  </React.Fragment>
+                  </div>
                 );
               })}
             </React.Fragment>
@@ -296,7 +292,7 @@ export function PlaylistGroupedView({
                     const isMovie = group.type === 'movie';
                     const aggregate = aggregateBadge(group.state_counts);
                     const badge = isMovie
-                      ? { kind: aggregate.kind, label: t(`cards.badge.${aggregate.labelKey}`) }
+                      ? aggregate && { kind: aggregate.kind, label: t(`cards.badge.${aggregate.labelKey}`) }
                       : seriesBadgeLabel(t, group);
                     return (
                       <React.Fragment key={key}>
@@ -311,13 +307,12 @@ export function PlaylistGroupedView({
                           <td>
                             <span className="row-name">
                               <ChevronRight size={14} className="row-chevron" aria-hidden="true" />
-                              <span className={`row-swatch${isMovie ? '' : ' is-stacked'}`} data-ink={inkIndex(title)} aria-hidden="true" />
                               <span className="row-title">{title}</span>
                               {group.year != null && <span className="control-hint tabular">({group.year})</span>}
                             </span>
                           </td>
                           <td className="tabular cell-muted">{isMovie ? '—' : meta(group) || '—'}</td>
-                          <td><StatusBadge kind={badge.kind} label={badge.label} /></td>
+                          <td className="cell-muted">{badge ? <StatusBadge kind={badge.kind} label={badge.label} /> : '—'}</td>
                           <td className="tabular cell-muted cell-end">
                             {formatClock(group.latest_activity, i18n.language)}
                           </td>

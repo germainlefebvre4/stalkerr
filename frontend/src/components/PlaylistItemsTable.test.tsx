@@ -83,3 +83,21 @@ describe('PlaylistItemsTable mobile list', () => {
     expect(container.textContent).not.toContain('VOD Movies');
   });
 });
+
+describe('PlaylistItemsTable priority columns', () => {
+  const downloaded = [item(1, 'Alpha', at(0, 14), { downloaded_at: at(0, 15) }), item(2, 'Bravo', at(0, 9))];
+
+  it('repeats the TMDB line under the name and the download date under the state', () => {
+    const { container } = renderTable({ items: downloaded, priorityColumns: true, showDateGroups: false });
+    expect(container.querySelector('.table-frame--priority')).not.toBeNull();
+    expect(container.querySelectorAll('.row-sub').length).toBe(2);
+    // Only a downloaded item gets a date line.
+    expect(container.querySelectorAll('.row-downloaded').length).toBe(1);
+    expect(container.querySelector('.row-downloaded')!.textContent).toMatch(/^Downloaded on \S+/);
+  });
+
+  it('adds neither line by default', () => {
+    const { container } = renderTable({ items: downloaded, showDateGroups: false });
+    expect(container.querySelector('.table-frame--priority, .row-sub, .row-downloaded')).toBeNull();
+  });
+});

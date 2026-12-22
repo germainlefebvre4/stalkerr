@@ -8,20 +8,34 @@
     "movie": "Movies",
     "tv": "TV shows"
   },
+  "display": {
+    "label": "Display",
+    "list": "List",
+    "album": "Album",
+    "showAlbum": "Show as album",
+    "showList": "Show as list"
+  },
+  "sections": {
+    "label": "Sections"
+  },
   "recent": {
     "heading": "Recently processed",
-    "subtitle": "Best-rated titles that arrived in the last 7 days"
+    "subtitle": "Best-rated titles that arrived in the last 7 days",
+    "emptyTitle": "Nothing new in the last 7 days",
+    "emptyBody": "No rated title you do not have yet arrived this week.",
+    "emptyAction": "Go to {{section}}"
   },
   "list": {
     "heading": "Best rated",
     "discoveriesHeading": "This week's discoveries",
     "subtitle": "Ranked by weighted rating.",
-    "discoveriesSubtitle": "Drawn from the best-rated titles, in a new order each week."
+    "discoveriesSubtitle": "The selection changes every week: best-rated titles, in a new order."
   },
   "card": {
     "movie": "Movie",
     "tv": "TV show",
     "score": "{{score}}%",
+    "scoreLabel": "TMDB score {{score}}%",
     "votes_one": "{{formattedCount}} vote",
     "votes_other": "{{formattedCount}} votes",
     "dismiss": "Not interested",
@@ -29,7 +43,8 @@
     "rank": "Rank {{rank}}"
   },
   "coverage": {
-    "hint": "{{scored}} of {{eligible}} titles are scored. The ranking is partial until the remaining scores are computed during processing."
+    "hint": "{{scored}} of {{eligible}} titles are scored. The ranking is partial until the remaining scores are computed during processing.",
+    "short": "{{scored}} of {{eligible}} titles scored, ranking still partial"
   },
   "states": {
     "loading": "Loading suggestions...",
@@ -53,8 +68,7 @@
   "mode": {
     "label": "Order",
     "best": "Best",
-    "discoveries": "Discoveries",
-    "rotationNotice": "The Discoveries selection changes every week. It is drawn from the best-rated titles, in a different order each week."
+    "discoveries": "Discoveries"
   },
   "filters": {
     "label": "Filters",

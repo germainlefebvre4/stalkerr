@@ -26,16 +26,16 @@ const STATE_BADGES: Record<string, BadgeInfo> = {
   organizing: { kind: 'active', labelKey: 'organizing' },
   failed: { kind: 'error', labelKey: 'failed' },
   pending: { kind: 'pending', labelKey: 'pending' },
-  processed: { kind: 'missing', labelKey: 'processed' },
   cancelled: { kind: 'missing', labelKey: 'cancelled' },
 };
 
-export function stateBadge(state: string): BadgeInfo {
-  return STATE_BADGES[state] ?? { kind: 'missing', labelKey: 'processed' };
+// Null for a title nothing has happened to yet (`processed`): it carries no badge.
+export function stateBadge(state: string): BadgeInfo | null {
+  return STATE_BADGES[state] ?? null;
 }
 
-// Most severe first. A series reads as its worst state.
-const SEVERITY = ['failed', 'downloading', 'organizing', 'pending', 'processed', 'cancelled', 'downloaded'];
+// Most severe first. A series reads as the worst state any of its items reached.
+const SEVERITY = ['failed', 'downloading', 'organizing', 'pending', 'cancelled', 'downloaded'];
 
 export function severityRank(state: string): number {
   const rank = SEVERITY.indexOf(state);
@@ -49,14 +49,15 @@ export interface AggregateBadge extends BadgeInfo {
   complete: boolean;
 }
 
-export function aggregateBadge(stateCounts: Record<string, number> | undefined): AggregateBadge {
+// Null when no item has a badge of its own. `processed` items never outrank the
+// others, but they do keep a group from reading as complete.
+export function aggregateBadge(stateCounts: Record<string, number> | undefined): AggregateBadge | null {
   const entries = Object.entries(stateCounts ?? {}).filter(([, n]) => n > 0);
-  if (entries.length === 0) {
-    return { ...stateBadge('processed'), state: 'processed', count: 0, complete: false };
-  }
-  entries.sort(([a], [b]) => severityRank(a) - severityRank(b));
-  const [state, count] = entries[0];
-  return { ...stateBadge(state), state, count, complete: state === 'downloaded' };
+  const notable = entries.filter(([state]) => stateBadge(state) !== null);
+  if (notable.length === 0) return null;
+  notable.sort(([a], [b]) => severityRank(a) - severityRank(b));
+  const [state, count] = notable[0];
+  return { ...stateBadge(state)!, state, count, complete: state === 'downloaded' && entries.length === 1 };
 }
 
 export function seasonRangeLabel(start?: number | null, end?: number | null): string | null {
@@ -87,6 +88,10 @@ export function itemTitle(item: PlaylistItem): string {
   return item.movie?.tmdb_title || item.tvshow?.tmdb_title || item.tvg_name;
 }
 
+export function itemPoster(item: PlaylistItem): string | undefined {
+  return item.movie?.poster_path || item.tvshow?.poster_path;
+}
+
 export function itemMeta(item: PlaylistItem): string {
   const parts = [
     episodeLabel(item) ?? (item.movie?.tmdb_year ? String(item.movie.tmdb_year) : null),
@@ -104,11 +109,14 @@ export function groupKey(group: Pick<MediaGroupItem, 'type' | 'movie_id' | 'tmdb
 export function seriesBadgeLabel(
   t: (key: string, options?: Record<string, unknown>) => string,
   group: Pick<MediaGroupItem, 'state_counts'>
-): { kind: BadgeKind; label: string; state: string } {
+): { kind: BadgeKind; label: string; state: string } | null {
   const badge = aggregateBadge(group.state_counts);
+  if (!badge) return null;
+  const total = Object.values(group.state_counts ?? {}).reduce((sum, n) => sum + n, 0);
+  const key = badge.state === 'downloaded' && !badge.complete ? 'downloadedPartial' : badge.state;
   return {
     kind: badge.kind,
     state: badge.state,
-    label: t(`cards.seriesBadge.${badge.state}`, { count: badge.count }),
+    label: t(`cards.seriesBadge.${key}`, { count: badge.count, total }),
   };
 }
