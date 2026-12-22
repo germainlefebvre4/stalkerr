@@ -15,7 +15,7 @@ spec:
   template:
     metadata:
       annotations:
-        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        checksum/config: {{ include (print $.Template.BasePath "/config-secret.yaml") . | sha256sum }}
         checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
       labels:
         {{- include "stalkerr.selectorLabels" . | nindent 8 }}
@@ -48,7 +48,7 @@ spec:
               protocol: TCP
           env:
             # Secret environment variables (override config.yaml)
-            - name: STALKERR_DATABASE_PASSWORD
+            - name: DB_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: {{ include "stalkerr.secretName" . }}
@@ -78,9 +78,6 @@ spec:
                 secretKeyRef:
                   name: {{ include "stalkerr.secretName" . }}
                   key: sonarr-api-key
-            # Convenience: provide full DATABASE_URL
-            - name: DATABASE_URL
-              value: {{ include "stalkerr.databaseUrl" . | quote }}
             {{- include "stalkerr.ntfyEnv" . | nindent 12 }}
           {{- with .Values.server.livenessProbe }}
           livenessProbe:
@@ -106,8 +103,8 @@ spec:
               mountPath: /tmp
       volumes:
         - name: config
-          configMap:
-            name: {{ include "stalkerr.configMapName" . }}
+          secret:
+            secretName: {{ include "stalkerr.configSecretName" . }}
         - name: m3u-storage
           persistentVolumeClaim:
             claimName: {{ include "stalkerr.m3uPvcName" . }}

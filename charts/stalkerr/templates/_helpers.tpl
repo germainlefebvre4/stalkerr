@@ -73,10 +73,17 @@ Get the secret name
 {{- end }}
 
 {{/*
-Get the ConfigMap name
+Name of the Secret holding config.yaml
 */}}
-{{- define "stalkerr.configMapName" -}}
-{{- include "stalkerr.fullname" . }}
+{{- define "stalkerr.configSecretName" -}}
+{{- printf "%s-config" (include "stalkerr.fullname" .) }}
+{{- end }}
+
+{{/*
+Name of the external database: "dbname", or the older "name" key
+*/}}
+{{- define "stalkerr.externalDatabaseName" -}}
+{{- coalesce .Values.config.database.dbname .Values.config.database.name "stalkerr" }}
 {{- end }}
 
 {{/*
@@ -120,26 +127,6 @@ Get the PostgreSQL username
 {{- .Values.postgresql.auth.username }}
 {{- else }}
 {{- .Values.config.database.user }}
-{{- end }}
-{{- end }}
-
-{{/*
-Compose the DATABASE_URL environment variable
-*/}}
-{{- define "stalkerr.databaseUrl" -}}
-{{- if .Values.postgresql.enabled }}
-{{- printf "postgres://%s:$(STALKERR_DATABASE_PASSWORD)@%s:%s/%s" 
-    (include "stalkerr.postgresql.username" .) 
-    (include "stalkerr.postgresql.serviceName" .) 
-    (include "stalkerr.postgresql.port" .) 
-    (include "stalkerr.postgresql.database" .) }}
-{{- else }}
-{{- printf "postgres://%s:$(STALKERR_DATABASE_PASSWORD)@%s:%s/%s?sslmode=%s" 
-    .Values.config.database.user 
-    .Values.config.database.host 
-    (.Values.config.database.port | toString) 
-    .Values.config.database.name 
-    .Values.config.database.sslmode }}
 {{- end }}
 {{- end }}
 

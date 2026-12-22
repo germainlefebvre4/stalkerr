@@ -62,7 +62,8 @@ config:
     host: ""  # Auto-generated from postgresql service or external value
     port: 5432
     user: stalkerr
-    name: stalkerr  # Note: 'dbname' not 'name' to match config.yaml
+    dbname: ""  # External database name; "stalkerr" when empty
+    name: stalkerr  # Older key, used when dbname is empty
     sslmode: disable
   
   # M3U playlist configuration

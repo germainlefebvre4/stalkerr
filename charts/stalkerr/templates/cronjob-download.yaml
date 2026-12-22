@@ -43,13 +43,11 @@ spec:
                 - --config
                 - /app/config/config.yml
               env:
-                - name: STALKERR_DATABASE_PASSWORD
+                - name: DB_PASSWORD
                   valueFrom:
                     secretKeyRef:
                       name: {{ include "stalkerr.secretName" . }}
                       key: database-password
-                - name: DATABASE_URL
-                  value: {{ include "stalkerr.databaseUrl" . | quote }}
                 {{- include "stalkerr.ntfyEnv" . | nindent 16 }}
                 - name: RADARR_API_KEY
                   valueFrom:
@@ -76,8 +74,8 @@ spec:
                   mountPath: /tmp
           volumes:
             - name: config
-              configMap:
-                name: {{ include "stalkerr.configMapName" . }}
+              secret:
+                secretName: {{ include "stalkerr.configSecretName" . }}
             - name: m3u-storage
               persistentVolumeClaim:
                 claimName: {{ include "stalkerr.m3uPvcName" . }}

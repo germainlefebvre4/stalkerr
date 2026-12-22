@@ -47,14 +47,14 @@ helm install stalkerr charts/stalkerr \
 
 This Helm chart uses a **hybrid configuration approach** for maximum flexibility and security:
 
-1. **Config File**: Application configuration is mounted as `/etc/stalkerr/config.yaml` from a ConfigMap
-2. **Environment Variables**: Secrets (API keys, passwords) are injected as `STALKERR_*` prefixed environment variables
+1. **Config File**: Application configuration is mounted as `/app/config.yaml` from a Secret (`<release>-config`), as it carries the M3U URL and password and the Jellyfin API key
+2. **Environment Variables**: Secrets (API keys, passwords) are injected as environment variables (`DB_PASSWORD`, `TMDB_API_KEY`, `RADARR_API_KEY`, `SONARR_API_KEY`, `MDBLIST_API_KEY`)
 3. **Viper Override**: Environment variables override config file values at runtime
 
 This design achieves:
 - ✅ **1:1 Docker Compose compatibility**: Config structure matches exactly
 - ✅ **Full feature support**: Complex filters, nested settings, arrays work correctly  
-- ✅ **Kubernetes-native secrets**: Sensitive values stay in Secrets, not ConfigMaps
+- ✅ **Kubernetes-native secrets**: Sensitive values stay in Secrets, the config file included
 - ✅ **Reproducibility**: Values.yaml directly mirrors `config.yaml` structure
 
 ### Required Values
