@@ -6,6 +6,13 @@
 
 * **settings:** Command-line jobs (`download`, `process`, `m3u`, ...) now apply stored settings overrides, such as API keys corrected from the interface, instead of silently using the file/environment values. `settings.Effective()` now logs a warning when overrides cannot be read. Deployments whose stored overrides differ from their file/environment values will see jobs switch to the stored values.
 
+## [1.7.1](https://github.com/germainlefebvre4/stalkerr/compare/v1.7.0...v1.7.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* polish the redesigned dashboard ([#107](https://github.com/germainlefebvre4/stalkerr/issues/107)) ([c92ceb6](https://github.com/germainlefebvre4/stalkerr/commit/c92ceb6cbabb0027984327da5da88a8dc12c7e75))
+
 ## [1.7.0](https://github.com/germainlefebvre4/stalkerr/compare/v1.6.1...v1.7.0) (2026-12-21)
 
 
