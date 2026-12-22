@@ -1,6 +1,7 @@
-import { RefreshCw, Search } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { STATUS_ACTIVE, STATUS_ALL } from '../hooks/useDownloads';
 import { ChipGroup, type ChipOption } from './ChipGroup';
+import { FilterBar, type ActiveFilter } from './FilterBar';
 
 interface DownloadsFilterBarProps {
   searchInput: string;
@@ -14,8 +15,8 @@ interface DownloadsFilterBarProps {
   setProblemFilter: (problem: string) => void;
 }
 
-// Search and refresh on one row, then single-choice chip groups for Statut,
-// Type and Problème. Purely presentational: state lives in the caller.
+// Search and refresh, then single-choice chip groups for Statut, Type and
+// Problème. Purely presentational: state lives in the caller.
 export function DownloadsFilterBar({
   searchInput, setSearchInput, onRefresh,
   statusFilter, setStatusFilter, typeFilter, setTypeFilter, problemFilter, setProblemFilter,
@@ -37,29 +38,27 @@ export function DownloadsFilterBar({
     { value: 'low_quality', label: t('problemFilter.lowQuality') },
   ];
 
+  // A chip for each choice that narrows the list; "Active" does, "All" does not.
+  const narrowing = (key: string, options: ChipOption[], value: string, neutral: string, setValue: (v: string) => void): ActiveFilter[] => {
+    const option = value === neutral ? undefined : options.find(o => o.value === value);
+    return option ? [{ key, label: option.label, onRemove: () => setValue(neutral) }] : [];
+  };
+
   return (
-    <div className="arr-filter-bar">
-      <div className="arr-filter-top">
-        <label className="arr-search">
-          <Search size={16} aria-hidden="true" />
-          <input
-            type="search"
-            value={searchInput}
-            onChange={e => setSearchInput(e.target.value)}
-            placeholder={t('search.placeholder')}
-            aria-label={t('search.placeholder')}
-          />
-        </label>
-        <button type="button" onClick={onRefresh} className="btn-secondary arr-refresh">
-          <RefreshCw size={15} aria-hidden="true" />
-          {t('refresh')}
-        </button>
-      </div>
-      <div className="arr-filter-groups">
-        <ChipGroup caption={t('filterGroup.status')} id="dl-filter-status" options={statusOptions} value={statusFilter} onChange={setStatusFilter} />
-        <ChipGroup caption={t('filterGroup.type')} id="dl-filter-type" options={typeOptions} value={typeFilter} onChange={setTypeFilter} />
-        <ChipGroup caption={t('filterGroup.problem')} id="dl-filter-problem" options={problemOptions} value={problemFilter} onChange={setProblemFilter} />
-      </div>
-    </div>
+    <FilterBar
+      search={{ value: searchInput, onChange: setSearchInput, placeholder: t('search.placeholder') }}
+      refresh={{ label: t('refresh'), onClick: onRefresh }}
+      active={[
+        ...narrowing('status', statusOptions, statusFilter, STATUS_ALL, setStatusFilter),
+        ...narrowing('type', typeOptions, typeFilter, '', setTypeFilter),
+        ...narrowing('problem', problemOptions, problemFilter, '', setProblemFilter),
+      ]}
+      isDefault={statusFilter === STATUS_ACTIVE && typeFilter === '' && problemFilter === ''}
+      onReset={() => { setStatusFilter(STATUS_ACTIVE); setTypeFilter(''); setProblemFilter(''); }}
+    >
+      <ChipGroup caption={t('filterGroup.status')} id="dl-filter-status" options={statusOptions} value={statusFilter} onChange={setStatusFilter} />
+      <ChipGroup caption={t('filterGroup.type')} id="dl-filter-type" options={typeOptions} value={typeFilter} onChange={setTypeFilter} />
+      <ChipGroup caption={t('filterGroup.problem')} id="dl-filter-problem" options={problemOptions} value={problemFilter} onChange={setProblemFilter} />
+    </FilterBar>
   );
 }

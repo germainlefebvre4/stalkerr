@@ -1,6 +1,6 @@
-import { RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ChipGroup, type ChipOption } from './ChipGroup';
+import { FilterBar } from './FilterBar';
 
 interface ErrorsFilterBarProps {
   reasonFilter: string;
@@ -8,8 +8,7 @@ interface ErrorsFilterBarProps {
   onRefresh: () => void;
 }
 
-// One single-choice chip group for the problem kind, and refresh at the end of
-// the row. Purely presentational: state lives in the caller.
+// One single-choice chip group for the problem kind, and refresh. Purely presentational: state lives in the caller.
 export function ErrorsFilterBar({ reasonFilter, setReasonFilter, onRefresh }: ErrorsFilterBarProps) {
   const { t } = useTranslation('errors');
 
@@ -21,17 +20,16 @@ export function ErrorsFilterBar({ reasonFilter, setReasonFilter, onRefresh }: Er
     { value: 'duplicate_download', label: t('reasonFilter.duplicateDownload') },
   ];
 
+  const selected = options.find(option => option.value !== '' && option.value === reasonFilter);
+
   return (
-    <div className="arr-filter-bar">
-      <div className="arr-filter-groups">
-        <ChipGroup caption={t('filterGroup.reason')} id="errors-filter-reason" options={options} value={reasonFilter} onChange={setReasonFilter} />
-        <div className="filter-group--actions">
-          <button type="button" onClick={onRefresh} className="btn-secondary arr-refresh">
-            <RefreshCw size={15} aria-hidden="true" />
-            {t('refresh')}
-          </button>
-        </div>
-      </div>
-    </div>
+    <FilterBar
+      refresh={{ label: t('refresh'), onClick: onRefresh }}
+      active={selected ? [{ key: selected.value, label: selected.label, onRemove: () => setReasonFilter('') }] : []}
+      isDefault={reasonFilter === ''}
+      onReset={() => setReasonFilter('')}
+    >
+      <ChipGroup caption={t('filterGroup.reason')} id="errors-filter-reason" options={options} value={reasonFilter} onChange={setReasonFilter} />
+    </FilterBar>
   );
 }

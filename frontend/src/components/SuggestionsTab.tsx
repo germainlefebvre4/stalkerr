@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { SuggestionEntry, SuggestionMode, SuggestionType } from '../types';
 import { suggestionKey, useSuggestions } from '../hooks/useSuggestions';
 import { ChipGroup, type ChipOption } from './ChipGroup';
+import { FilterBar, type ActiveFilter } from './FilterBar';
 import { DismissedSuggestionsView } from './DismissedSuggestionsView';
 import { MediaOccurrenceDrawer } from './MediaOccurrenceDrawer';
 import { Pagination } from './Pagination';
@@ -99,6 +100,12 @@ function SuggestionsPanel() {
   const typeChips: ChipOption[] = TYPE_OPTIONS.map(option => ({ value: option, label: t(`typeSelector.${option}`) }));
   const modeChips: ChipOption[] = MODE_OPTIONS.map(option => ({ value: option, label: t(`mode.${option}`) }));
 
+  const activeFilters: ActiveFilter[] = [
+    ...(type !== 'all' ? [{ key: 'type', label: t(`typeSelector.${type}`), onRemove: () => setType('all') }] : []),
+    ...(genre !== '' ? [{ key: 'genre', label: genre, onRemove: () => setGenre('') }] : []),
+    ...(decade !== null ? [{ key: 'decade', label: t('filters.decadeSummary', { decade }), onRemove: () => setDecade(null) }] : []),
+  ];
+
   return (
     <>
       <header className="arr-header">
@@ -132,53 +139,56 @@ function SuggestionsPanel() {
         <DismissedSuggestionsView onRestored={reload} />
       ) : (
         <>
-          <div className="arr-filter-bar">
-            <div className="arr-filter-groups">
-              <ChipGroup caption={t('typeSelector.label')} id="suggestions-filter-type" options={typeChips} value={type} onChange={v => setType(v as SuggestionType)} />
-              <ChipGroup caption={t('mode.label')} id="suggestions-filter-mode" options={modeChips} value={mode} onChange={v => setMode(v as SuggestionMode)} />
-              {showFilters && (
-                <>
-                  <label className="filter-group suggestions-filter">
-                    <span className="filter-caption">{t('filters.genre')}</span>
-                    <select
-                      className="custom-select suggestions-filter-select"
-                      value={genre}
-                      onChange={e => setGenre(e.target.value)}
-                    >
-                      <option value="">{t('filters.allGenres')}</option>
-                      {genre !== '' && !genreListed && <option value={genre}>{genre}</option>}
-                      {genreOptions.map(g => (
-                        <option key={g.name} value={g.name}>
-                          {t('filters.genreOption', { name: g.name, count: formatNumber(g.count) })}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label className="filter-group suggestions-filter">
-                    <span className="filter-caption">{t('filters.decade')}</span>
-                    <select
-                      className="custom-select suggestions-filter-select"
-                      value={decade === null ? '' : String(decade)}
-                      onChange={e => setDecade(e.target.value === '' ? null : Number(e.target.value))}
-                    >
-                      <option value="">{t('filters.allDecades')}</option>
-                      {decade !== null && !decadeListed && <option value={String(decade)}>{decade}</option>}
-                      {decadeOptions.map(d => (
-                        <option key={d.decade} value={String(d.decade)}>
-                          {t('filters.decadeOption', { decade: d.decade, count: formatNumber(d.count) })}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  {filtersActive && (
-                    <button type="button" className="btn-secondary suggestions-filters-clear" onClick={clearFilters}>
-                      {t('filters.clear')}
-                    </button>
-                  )}
-                </>
-              )}
-            </div>
-          </div>
+          <FilterBar
+            view={<ChipGroup caption={t('mode.label')} id="suggestions-filter-mode" options={modeChips} value={mode} onChange={v => setMode(v as SuggestionMode)} />}
+            actions={filtersActive && (
+              <button type="button" className="btn-secondary suggestions-filters-clear" onClick={clearFilters}>
+                {t('filters.clear')}
+              </button>
+            )}
+            active={activeFilters}
+            isDefault={type === 'all' && !filtersActive}
+            // A type change also clears the genre and the decade.
+            onReset={() => setType('all')}
+          >
+            <ChipGroup caption={t('typeSelector.label')} id="suggestions-filter-type" options={typeChips} value={type} onChange={v => setType(v as SuggestionType)} />
+            {showFilters && (
+              <>
+                <label className="filter-group suggestions-filter">
+                  <span className="filter-caption">{t('filters.genre')}</span>
+                  <select
+                    className="custom-select suggestions-filter-select"
+                    value={genre}
+                    onChange={e => setGenre(e.target.value)}
+                  >
+                    <option value="">{t('filters.allGenres')}</option>
+                    {genre !== '' && !genreListed && <option value={genre}>{genre}</option>}
+                    {genreOptions.map(g => (
+                      <option key={g.name} value={g.name}>
+                        {t('filters.genreOption', { name: g.name, count: formatNumber(g.count) })}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="filter-group suggestions-filter">
+                  <span className="filter-caption">{t('filters.decade')}</span>
+                  <select
+                    className="custom-select suggestions-filter-select"
+                    value={decade === null ? '' : String(decade)}
+                    onChange={e => setDecade(e.target.value === '' ? null : Number(e.target.value))}
+                  >
+                    <option value="">{t('filters.allDecades')}</option>
+                    {decade !== null && !decadeListed && <option value={String(decade)}>{decade}</option>}
+                    {decadeOptions.map(d => (
+                      <option key={d.decade} value={String(d.decade)}>
+                        {t('filters.decadeOption', { decade: d.decade, count: formatNumber(d.count) })}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </>
+            )}
+          </FilterBar>
 
           {mode === 'discoveries' && (
             <p className="suggestions-notice" role="note">{t('mode.rotationNotice')}</p>
