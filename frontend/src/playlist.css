@@ -572,7 +572,7 @@ tr[aria-expanded="true"] .row-chevron,
   border-top: 1px solid var(--border-color);
 }
 
-.episode-detail.dl-drawer-body { gap: 0.75rem; }
+.episode-detail.dl-drawer-body { gap: 0.75rem; padding-bottom: 0; }
 
 @keyframes panelIn {
   from { transform: translateX(100%); }

@@ -378,24 +378,39 @@ button.dl-row:focus-visible {
   color: var(--text-muted);
 }
 
+/* Provenance sits in a tinted well: depth from tone, without a shadow. */
 .occ-origin {
-  gap: 0.5rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--border-color);
+  gap: 0;
+  padding: 0 0.75rem;
+  background: var(--bg-app);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  /* clip, not hidden: a scroll container could be squashed in the flex column. */
+  overflow: clip;
 }
 
-/* Label column and value: two quiet lines rather than two headline fields. */
+/* In an episode row the well is the foot of the row, not a box inside it. */
+.episode-detail .occ-origin {
+  margin: 0 -0.75rem;
+  border-width: 1px 0 0;
+  border-radius: 0 0 calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px);
+}
+
+/* Label column and value: the file name leads, its category follows. */
 .occ-source {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
-  gap: 0.25rem 0.75rem;
+  align-items: baseline;
+  gap: 0.35rem 1rem;
   margin: 0;
+  padding: 0.75rem 0;
   font-size: 0.8rem;
 }
 
 .occ-source > div { display: contents; }
 .occ-source dt { color: var(--text-muted); }
 .occ-source dd { margin: 0; color: var(--text-secondary); overflow-wrap: anywhere; }
+.occ-source > div:first-child dd { color: var(--text-main); font-size: 0.875rem; font-weight: 600; }
 
 .occ-empty {
   padding: 1rem;

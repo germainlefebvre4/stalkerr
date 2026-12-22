@@ -47,7 +47,7 @@ function ratio(a, b) {
 }
 
 const PAIRS = [
-  ['text-main', 'bg-app'], ['text-main', 'bg-card'], ['text-secondary', 'bg-card'],
+  ['text-main', 'bg-app'], ['text-main', 'bg-card'], ['text-secondary', 'bg-app'], ['text-secondary', 'bg-card'],
   ['text-muted', 'bg-app'], ['text-muted', 'bg-card'], ['primary-slate', 'bg-card'],
   ['accent-text', 'bg-app'], ['accent-text', 'bg-card'], ['on-accent', 'accent-button'],
   ['on-accent', 'accent-button-hover'],

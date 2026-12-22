@@ -554,16 +554,24 @@ html {
   overflow-y: auto;
 }
 
-/* Raw M3U data: provenance for troubleshooting, closed until asked for. */
+/* Raw M3U data: provenance for troubleshooting, closed until asked for. A
+   full-width row of the origin well, so it reads as something to open. */
+.occ-raw {
+  margin: 0 -0.75rem;
+  border-top: 1px solid var(--border-color);
+}
+
 .occ-raw > summary {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 0.35rem;
-  min-height: 1.75rem;
+  min-height: 2.5rem;
+  padding: 0 0.75rem;
   list-style: none;
   cursor: pointer;
   font-size: 0.75rem;
-  color: var(--text-muted);
+  font-weight: 600;
+  color: var(--text-secondary);
 }
 
 .occ-raw > summary::-webkit-details-marker {
@@ -572,11 +580,12 @@ html {
 
 .occ-raw > summary:hover {
   color: var(--text-main);
+  background: var(--bg-active);
 }
 
 .occ-raw > summary:focus-visible {
   outline: 2px solid var(--primary-accent);
-  outline-offset: 2px;
+  outline-offset: -2px;
   border-radius: var(--radius-sm);
 }
 
@@ -588,7 +597,7 @@ html {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
-  padding-top: 0.35rem;
+  padding: 0.25rem 0.75rem 0.75rem;
   font-size: 0.75rem;
   color: var(--text-muted);
 }
@@ -613,7 +622,7 @@ html {
 
 .technical-block {
   margin: 0;
-  background-color: var(--bg-app);
+  background-color: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-sm);
   padding: 0.5rem 0.65rem;
