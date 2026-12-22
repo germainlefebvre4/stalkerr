@@ -216,10 +216,6 @@ html {
   }
 }
 
-.tab-panel {
-  padding: 2rem;
-}
-
 /* Lets a long, space-free technical value (a URL, a mount path) wrap within
    its card instead of forcing the page to scroll horizontally, without
    affecting normal word breaking elsewhere. Scoped to the value element
@@ -757,7 +753,8 @@ html {
   background-color: var(--accent-tint);
 }
 
-/* Page container */
+/* Page container. It alone sets the page gutter: page roots add no padding,
+   margin or border of their own, so every title starts at the same point. */
 .app-container {
   min-width: 0;
   width: 100%;
@@ -1019,9 +1016,9 @@ html {
   border: 1px solid var(--status-pending-border);
 }
 
-/* Full-width table on desktop, flush with the surrounding card's padding */
+/* Full-width table on desktop, flush with the drawer's padding */
 @media (min-width: 768px) {
-  .table-flush {
+  .drawer-content .table-flush {
     margin-left: -2rem;
     margin-right: -2rem;
   }
@@ -1047,20 +1044,13 @@ html {
   }
 
   .app-container {
-    padding: 0 0.75rem calc(var(--mobile-tab-bar-height) + env(safe-area-inset-bottom));
+    /* The bar is its buttons plus its own padding and border; the rest is the
+       breathing room under the last row. */
+    padding: 0 0.75rem calc(var(--mobile-tab-bar-height) + 1.5rem + env(safe-area-inset-bottom));
   }
 
   .dry-run-columns {
     grid-template-columns: 1fr;
-  }
-
-  .tab-panel {
-    background: none;
-    border: none;
-    border-radius: 0;
-    box-shadow: none;
-    padding: 0.85rem 0;
-    border-top: 1px solid var(--border-color-strong);
   }
 
   .btn-primary,

@@ -1,4 +1,6 @@
 {
+  "heading": "Playlist",
+  "subtitle": "Films et séries issus de vos sources M3U.",
   "contentFilter": {
     "all": "Tous",
     "movies": "Films",

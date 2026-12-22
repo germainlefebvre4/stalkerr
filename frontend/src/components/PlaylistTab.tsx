@@ -125,7 +125,14 @@ export function PlaylistTab({
   ].filter(Boolean).length;
 
   return (
-    <Tabs.Content value="playlist" className="tab-panel">
+    <Tabs.Content value="playlist" className="playlist-page">
+      <header className="arr-header">
+        <div>
+          <h2 className="arr-title">{t('heading')}</h2>
+          <p className="arr-subtitle">{t('subtitle')}</p>
+        </div>
+      </header>
+
       <div className="playlist-controls">
         <div className="playlist-controls-top">
           <label className="search-field">

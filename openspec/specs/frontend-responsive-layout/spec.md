@@ -55,11 +55,11 @@ Below the mobile breakpoint, the Playlist and Logs views SHALL render their list
 
 ### Requirement: Full-Width Table Rendering on Desktop
 
-At or above the mobile breakpoint, the Playlist and Logs tables SHALL render using the full available content width of the viewport, rather than being constrained by the page container's and tab panel's standard padding, so that more column content is visible without introducing horizontal scrolling under normal column content lengths.
+At or above the mobile breakpoint, the Playlist table and the Logs list SHALL span the full content width between the page gutters, with no inset of their own beyond the page container's, so that more column content is visible without introducing horizontal scrolling under normal column content lengths.
 
 #### Scenario: Table spans the available width on desktop
 - **WHEN** the viewport is at or above the mobile breakpoint and the Playlist view is active
-- **THEN** the frontend SHALL render the Playlist table extending to the full width available within the viewport, rather than being inset by the tab panel's default padding.
+- **THEN** the frontend SHALL render the Playlist table from one page gutter to the other, aligned with the page title and the controls above it.
 
 ### Requirement: Filter and Download Card Density
 
@@ -129,29 +129,29 @@ Below the mobile breakpoint, the Playlist pagination bar SHALL render the first/
 - **WHEN** the viewport is narrower than the mobile breakpoint and the user taps the next-page (`>`) control while not on the last page
 - **THEN** the frontend SHALL navigate to the next page, fetch/display its items, and update the `Page X / Y` indicator to reflect the new current page.
 
-### Requirement: Full-Bleed Tab Content on Mobile
+### Requirement: Uniform Page Layout
 
-Below the mobile breakpoint, the active tab's content area SHALL render without card styling: no background fill distinct from the page background, no border, no border-radius, no box-shadow, and no side padding of its own. Its left and right edges SHALL align with the header and KPI block's edges (both share `.app-container`'s side padding) — the tab content SHALL NOT add an extra layer of side inset beyond that padding, and SHALL NOT bleed past it to the viewport edge either. A single 1px top border SHALL mark the seam between the KPI block (in either its collapsed toggle-row or expanded grid state) and the tab content area below it, using a border tone that is visibly distinct from the page background. This requirement applies uniformly to the three remaining tabs (Playlist, Logs, Downloads); it does not apply to the Settings drawer, which is a separate overlay surface rather than a `Tabs.Content` panel. It does not affect the header, the KPI cards, or any item-level card (`mobile-list-card`, `download-card`, `filter-card`), which keep their existing card styling and side gutter unchanged. The "no box-shadow" guarantee SHALL hold at all times, including while the tab content area is in a browser-applied `:hover` state left stuck by a touch tap — no hover-triggered styling SHALL reintroduce a box-shadow or a lift effect on a touch device.
+On every viewport, the page container SHALL be the only element that sets the page gutter: no page SHALL add a padding, margin, border, background or shadow of its own around its content. Every page, Settings included, SHALL open with the same header (title, subtitle, then any page-level actions) and align with the leading edge of the others. Item-level cards, rows and panels keep their own styling.
 
-#### Scenario: Tab content aligns with the header and KPI block's edges on mobile
-- **WHEN** the viewport is narrower than the mobile breakpoint and any of the three remaining tabs is active
-- **THEN** the frontend SHALL render that tab's content area with no visible background distinct from the page, no border, no border-radius, no box-shadow, and no side padding of its own, so its left/right edges line up with the header and KPI block's edges instead of being inset further or bleeding past them.
+#### Scenario: Titles share one origin on desktop
+- **WHEN** the viewport is at or above the mobile breakpoint and the user moves from one page to another
+- **THEN** the frontend SHALL render each page title at the same horizontal and vertical position, including Playlist and Settings.
 
-#### Scenario: A hairline divider separates the KPI block from the content below it
+#### Scenario: Page content aligns with the mobile header
 - **WHEN** the viewport is narrower than the mobile breakpoint
-- **THEN** the frontend SHALL render a 1px top border at the seam between the KPI block (collapsed or expanded) and the tab content area, in a tone visibly distinct from the page background, rather than reusing a border tone indistinguishable from it.
+- **THEN** the frontend SHALL align each page's left and right edges with the mobile header's, with no divider, card background or extra inset around the page content, including after a touch tap leaves it in a `:hover` state.
 
-#### Scenario: Item-level cards are unaffected
-- **WHEN** the viewport is narrower than the mobile breakpoint
-- **THEN** the frontend SHALL continue to render `mobile-list-card`, `download-card`, and `filter-card` elements with their own background, border, and border-radius, unchanged.
+#### Scenario: Settings keeps a readable width without being centred
+- **WHEN** the viewport is wider than the Settings content's maximum width
+- **THEN** the frontend SHALL cap the Settings content's width and align its leading edge with the other pages'.
 
-#### Scenario: Desktop tab content is unchanged
-- **WHEN** the viewport is at or above the mobile breakpoint
-- **THEN** the frontend SHALL continue to render the tab content area with its current card styling (background, border, border-radius, box-shadow, and side padding), unchanged from current desktop behavior.
+#### Scenario: A single header action stays beside the title
+- **WHEN** the viewport is `390px` wide and Settings is open
+- **THEN** the frontend SHALL render the close action on the same row as the title and subtitle. Wider groups of actions MAY wrap below them.
 
-#### Scenario: A tap-triggered hover state does not reintroduce a box-shadow on mobile
-- **WHEN** the viewport is narrower than the mobile breakpoint and the user taps the tab content area, leaving it in a browser-applied `:hover` state
-- **THEN** the frontend SHALL NOT display a box-shadow or a hover-lift transform on that tab content area, and this state SHALL remain visually identical to the non-hovered state until the viewport is at or above the mobile breakpoint
+#### Scenario: The last content clears the bottom tab bar
+- **WHEN** the viewport is narrower than the mobile breakpoint and the user scrolls to the end of a page
+- **THEN** the frontend SHALL leave the last element fully visible above the bottom tab bar, with a gap between them.
 
 ### Requirement: Playlist Controls Fit On Mobile
 Below the mobile breakpoint, the Playlist controls (search, content-type filter, state filter, sort, "Affichage" and "Titres") SHALL be arranged on as few rows as fit, each fully visible and operable from `360px` width, with no horizontal scrolling.
