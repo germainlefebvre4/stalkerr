@@ -61,15 +61,19 @@ The ranked list SHALL contain at most the number of titles the API reports in `t
 - **THEN** the pagination SHALL offer 5 pages of 20 and no further page
 
 ### Requirement: Suggestion Card Content
-Each suggestion SHALL show its TMDB title and year, whether it is a movie or a TV show, its genres when known, and its TMDB score as a percentage with the number of votes. A card SHALL NOT show a poster or any artwork and the page SHALL NOT request poster images.
+Each suggestion SHALL show its TMDB title and year, whether it is a movie or a TV show, its genres when known, and its TMDB score as a percentage with the number of votes. A card SHALL show the title's TMDB poster when it has one; without a poster, or if it fails to load, it SHALL show a slab in the title's ink. A card in a ranked list SHALL keep its rank visible over the poster.
 
 #### Scenario: Card for a movie
 - **WHEN** a movie suggestion is displayed
 - **THEN** the card SHALL show its title, year, movie type, genres, TMDB score percentage and vote count
 
-#### Scenario: No artwork
-- **WHEN** the page is displayed
-- **THEN** no image request for a poster SHALL be sent
+#### Scenario: Card with a poster
+- **WHEN** a suggestion with a TMDB poster is displayed
+- **THEN** the card SHALL show that poster
+
+#### Scenario: Card without a poster
+- **WHEN** a suggestion has no poster, or its poster fails to load
+- **THEN** the card SHALL show the slab in the title's ink
 
 ### Requirement: Open Existing Details
 Activating a card (click, tap or keyboard) SHALL open the existing item details sidepanel for the suggestion's representative item, with the same content and actions as elsewhere, including the force-download action. The card itself SHALL NOT offer a download control.

@@ -93,12 +93,44 @@ describe('SuggestionCard', () => {
     expect(onOpen).not.toHaveBeenCalled();
   });
 
-  it('renders no image, no inline style and no download control', () => {
+  it('renders no inline style and no download control', () => {
     const { container } = renderCard(movieEntry());
 
-    expect(container.querySelector('img')).toBeNull();
     expect(container.querySelector('[style]')).toBeNull();
     expect(screen.queryByText(/download/i)).toBeNull();
+  });
+});
+
+describe('SuggestionCard poster', () => {
+  const withPoster = () => {
+    const entry = movieEntry();
+    entry.item.movie!.poster_path = '/poster.jpg';
+    return entry;
+  };
+  const poster = () => document.querySelector<HTMLImageElement>('.suggestion-card-slab img');
+
+  it('shows the TMDB poster of the title, without sending a referrer', () => {
+    renderCard(withPoster());
+
+    expect(poster()).toHaveAttribute('src', 'https://image.tmdb.org/t/p/w342/poster.jpg');
+    expect(poster()).toHaveAttribute('referrerpolicy', 'no-referrer');
+    expect(poster()).toHaveAttribute('loading', 'lazy');
+  });
+
+  it('keeps the rank over the poster', () => {
+    renderCard(withPoster(), { rank: 3 });
+
+    expect(poster()).not.toBeNull();
+    expect(document.querySelector('.suggestion-card-rank')).toHaveTextContent('3');
+  });
+
+  it('falls back to the ink slab without a poster, or when it fails to load', () => {
+    renderCard(withPoster());
+
+    fireEvent.error(poster()!);
+
+    expect(poster()).toBeNull();
+    expect(document.querySelector('.suggestion-card-slab svg')).not.toBeNull();
   });
 });
 

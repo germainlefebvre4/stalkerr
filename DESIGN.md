@@ -240,7 +240,7 @@ Soft tinted pills: `.badge` with `.badge-{success,progress,failed,pending,neutra
 **Filter chip** (`.filter-chip`): outlined pill, 0.35rem 0.8rem, `aria-pressed="true"` fills with the indigo button. **Segmented** (`.segmented`, `.segmented-option`): a 3px well in `--tabs-well-bg` with a 10px radius; the active option fills indigo, `data-state="active"`. Used for theme, Playlist display and titles, and Settings tabs (with a count pill, and a dot for restart-needed).
 
 ### Poster-slab rows
-The signature list. A full-height 3.25rem slab in the title's ink (`.arr-poster[data-ink]`), the title in 600 with a muted secondary line, then chips and a chevron. In Downloads the slab carries the TMDB poster (`PosterSlab`), the ink showing when there is none or it fails; in narrow lists its column widens to 5rem to stay near 2:3. The whole row is a button with accent-tint hover and a 2px inset focus ring. Header rows are 0.75rem 600 secondary text. Series add a darker right edge (`.is-stacked`).
+The signature list. A full-height 3.25rem slab in the title's ink (`.arr-poster[data-ink]`), the title in 600 with a muted secondary line, then chips and a chevron. In Downloads and Suggestions the slab carries the TMDB poster (`PosterSlab`), the ink showing when there is none or it fails; in narrow lists its column widens to stay near 2:3 (5rem in Downloads, 4.5rem in Suggestions). A ranked suggestion keeps its rank on a `--poster-scrim` strip at the foot of the poster. The whole row is a button with accent-tint hover and a 2px inset focus ring. Header rows are 0.75rem 600 secondary text. Series add a darker right edge (`.is-stacked`).
 
 ### Panels
 Home panels (`.home-panel`): card surface, 1px border, 14px radius, 1.15rem 1.25rem padding, one stretched link covering the panel; hover tints and accent-borders it; focus shows a 2px ring on the panel. Settings are panels of rows.
@@ -275,7 +275,7 @@ Rail: card surface, right border, items 2.5rem tall with 10px radius; the curren
 - **Don't** use gradient text, gradient fills or glass and backdrop blur (the one blur is the title hero's poster backdrop); `--accent-gradient` and `--glass-*` are solid aliases kept for names only.
 - **Don't** nest a card inside a card; panels contain rows, not panels.
 - **Don't** put a colour literal (hex, `rgb()`, `hsl()`) in a component; the guard test fails the suite.
-- **Don't** convey status by colour alone, and don't fetch external fonts or scripts; the only external images are TMDB posters (Playlist cards, Downloads rows, drawer, manual association).
+- **Don't** convey status by colour alone, and don't fetch external fonts or scripts; the only external images are TMDB posters (Playlist cards, Downloads rows, Suggestions rows, drawer, manual association).
 - **Don't** introduce a second accent hue or a seventh ink.
 
 **Stacked series cue.** A multi-episode title is drawn as stacked layers: offset, tinted layers mixed from the card ink and `--bg-app` (`.title-card.is-stacked`), or a single `--ink-scrim` offset layer (`.row-swatch.is-stacked`, `.arr-poster.is-stacked`). It is a depiction of a stack, not decoration; keep it to series.

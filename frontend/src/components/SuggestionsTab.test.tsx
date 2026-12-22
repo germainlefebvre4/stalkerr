@@ -91,12 +91,17 @@ describe('SuggestionsTab zone and list', () => {
     await waitFor(() => expect(screen.getAllByText('Both Places')).toHaveLength(2));
   });
 
-  it('requests no poster image', async () => {
-    mockResponses(suggestionsPage([entryWithId(1, 'A')]), suggestionsPage([entryWithId(2, 'B')]));
+  it('shows the poster in both the zone and the list', async () => {
+    const withPoster = (id: number, title: string) => {
+      const entry = entryWithId(id, title);
+      entry.item.movie!.poster_path = `/${id}.jpg`;
+      return entry;
+    };
+    mockResponses(suggestionsPage([withPoster(1, 'A')]), suggestionsPage([withPoster(2, 'B')]));
     const { container } = renderTab();
 
     await screen.findByText('B');
-    expect(container.querySelector('img')).toBeNull();
+    expect(container.querySelectorAll('.suggestion-card-slab img')).toHaveLength(2);
   });
 });
 

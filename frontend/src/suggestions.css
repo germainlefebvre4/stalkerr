@@ -177,6 +177,20 @@
   color: var(--on-ink);
 }
 
+/* With artwork the type icon goes (the badge says it); the rank stays, on a scrim. */
+.suggestion-card-slab img + svg {
+  display: none;
+}
+
+.suggestion-card-slab img + .suggestion-card-rank {
+  position: relative;
+  align-self: flex-end;
+  width: 100%;
+  text-align: center;
+  font-size: 0.8rem;
+  background: var(--poster-scrim);
+}
+
 .suggestion-card-main,
 .suggestions-dismissed-main {
   min-width: 0;
@@ -326,8 +340,9 @@
 }
 
 @container (max-width: 43.75rem) {
+  /* Two lines make the row taller: widen the poster to stay near 2:3. */
   .suggestion-card-activate {
-    grid-template-columns: 3.25rem minmax(0, 1fr);
+    grid-template-columns: 4.5rem minmax(0, 1fr);
     row-gap: 0;
   }
 
