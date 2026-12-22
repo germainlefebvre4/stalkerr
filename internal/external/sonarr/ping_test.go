@@ -18,6 +18,9 @@ func TestPing(t *testing.T) {
 			if r.Method != http.MethodGet || r.URL.Path != "/base/ping" {
 				t.Errorf("unexpected request %s %s", r.Method, r.URL.Path)
 			}
+			if key := r.Header.Get("X-Api-Key"); key != "" {
+				t.Error("the health check must not carry the API key")
+			}
 			w.WriteHeader(status)
 		}
 	}

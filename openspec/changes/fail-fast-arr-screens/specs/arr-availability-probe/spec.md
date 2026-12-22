@@ -86,7 +86,7 @@ Forced download, path resync, duplicate handling, the on-demand connectivity tes
 - **THEN** a live check SHALL be made
 
 ### Requirement: Down services are identifiable in the logs
-The system SHALL log each change of a service between up and down with the cause of the probe failure. A screen request answered without contacting a down service SHALL be distinguishable in the logs from a timeout and from an open circuit breaker.
+The system SHALL log each change of a service between up and down with the cause of the probe failure, and SHALL also log a failed probe made with a changed URL or API key. A screen request answered without contacting a down service SHALL be distinguishable in the logs from a timeout and from an open circuit breaker.
 
 #### Scenario: Service goes down
 - **WHEN** a service that was up fails a probe
@@ -95,3 +95,7 @@ The system SHALL log each change of a service between up and down with the cause
 #### Scenario: Service stays down
 - **WHEN** later probes of the same service keep failing
 - **THEN** no further change entry SHALL be logged
+
+#### Scenario: New settings also fail
+- **WHEN** the URL or API key of a service considered down is changed and the next probe fails
+- **THEN** one log entry SHALL record that failure and its cause

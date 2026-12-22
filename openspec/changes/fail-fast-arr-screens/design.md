@@ -41,7 +41,7 @@ A small monitor in `internal/api`, owned by `Server`, holds per service: the URL
 
 ### 2. `/ping` with a 5 s budget, and fail open
 
-Each client gets a `Ping` method that sends `GET /ping` under the configured base URL, without retry and without going through `Execute`. A transport error, a timeout or a 5xx is a failure; any other status is a success, so an authenticating proxy or an unexpected 404 never hides a working service.
+Each client gets a `Ping` method that sends `GET /ping` under the configured base URL, without the API key (the endpoint needs none, and a redirect would forward it to another host), without retry and without going through `Execute`. A transport error, a timeout or a 5xx is a failure; any other status is a success, so an authenticating proxy or an unexpected 404 never hides a working service.
 
 *Alternative:* reusing `SystemStatus` (`/api/v3/system/status`) was rejected: it goes through the breaker, needs valid credentials and is heavier.
 
@@ -67,3 +67,5 @@ A gated handler returns the existing `radarr_unreachable` / `sonarr_unreachable`
 - [Breaker opens less often] Screens no longer feed it failures for a down service, so user actions and the status page wait their own budget (10 s and 5 s) more often than today. -> Accepted; both are explicit and bounded.
 - [Breaker still open after recovery] A screen can keep getting an immediate error for up to 60 s after the probe succeeds again, as today.
 - [Access logs] Radarr and Sonarr receive one `/ping` every 30 s. -> Documented.
+- [Suggestions read already in flight] A request arriving while a library read is running waits for it on the snapshot lock, up to 10 s, even if the probe has just marked the service down. -> Accepted; the read started before the outage was known.
+- [Redirect to an unreachable target] A `/ping` redirected to a host that cannot be reached counts as down, although the instance answered. -> Accepted; real calls follow redirects too.

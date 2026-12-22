@@ -219,6 +219,27 @@ func TestArrAvailability_LogsEachChangeOnce(t *testing.T) {
 	}
 }
 
+func TestArrAvailability_LogsFailureOfChangedSettings(t *testing.T) {
+	setupTestDB(t)
+	logs := captureAppLog(t)
+	first, second := newProbedArr(t, nil), newProbedArr(t, nil)
+	first.goDown()
+	second.goDown()
+	a := newArrAvailability()
+	probeTwice := func(url string) {
+		newForceDownloadTestConfig(t, url, "")
+		a.probeRadarr(context.Background())
+		a.probeRadarr(context.Background())
+	}
+
+	probeTwice(first.srv.URL)
+	probeTwice(second.srv.URL)
+
+	if n := logs.count("service is down"); n != 2 {
+		t.Errorf("%d down entries, want one per configuration", n)
+	}
+}
+
 func TestServer_ProbesOnlyBetweenRunAndShutdown(t *testing.T) {
 	setupTestDB(t)
 	logs := captureAppLog(t)

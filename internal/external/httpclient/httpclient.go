@@ -189,6 +189,9 @@ func (c *Client) Ping(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	// The endpoint needs no key, and a redirect to another host would carry
+	// this header there.
+	req.Header.Del("X-Api-Key")
 
 	resp, err := c.HTTP.Do(req)
 	if err != nil {

@@ -204,6 +204,27 @@ func TestLibraryLookup_DownService(t *testing.T) {
 		}
 	})
 
+	t.Run("Sonarr has its own gate", func(t *testing.T) {
+		setupTestDB(t)
+		sonarrFake := newProbedArr(t, sonarrAPI())
+		server, _ := libraryTestServer(t, "", sonarrFake.srv.URL)
+		sonarrFake.goDown()
+		server.availability.probeSonarr(context.Background())
+
+		if st := server.arrLibLookup().sonarr; st.status != arrLibUnavailable {
+			t.Errorf("status = %s, want unavailable", st.status)
+		}
+		if n := sonarrFake.calls.Load(); n != 0 {
+			t.Errorf("%d library requests sent to a down service", n)
+		}
+
+		sonarrFake.goUp()
+		server.availability.probeSonarr(context.Background())
+		if st := server.arrLibLookup().sonarr; st.status != arrLibApplied {
+			t.Errorf("after recovery: status = %s, want applied", st.status)
+		}
+	})
+
 	t.Run("valid snapshot is still used, expired one is not", func(t *testing.T) {
 		server, clock, fake, probe := setup(t)
 		server.arrLibLookup()

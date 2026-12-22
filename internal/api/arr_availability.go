@@ -57,7 +57,8 @@ func (a *arrServiceAvailability) blocks(url, key, screen string) bool {
 }
 
 // probe checks the service once and records the outcome, logging only the
-// changes between up and down. A service without URL or key is not contacted.
+// changes between up and down, and a failure with a new URL or key. A service
+// without URL or key is not contacted.
 func (a *arrServiceAvailability) probe(ctx context.Context, url, key string, client func() arrPinger) {
 	if url == "" || key == "" {
 		a.record("", nil)
@@ -76,13 +77,14 @@ func (a *arrServiceAvailability) probe(ctx context.Context, url, key string, cli
 func (a *arrServiceAvailability) record(fingerprint string, err error) {
 	a.mu.Lock()
 	wasDown := a.down
+	changed := a.fingerprint != fingerprint
 	a.fingerprint = fingerprint
 	a.down = err != nil
 	a.mu.Unlock()
 
 	log := logger.AppLogger()
 	switch {
-	case err != nil && !wasDown:
+	case err != nil && (!wasDown || changed):
 		log.WithFields(map[string]interface{}{
 			"service": a.name,
 			"error":   err.Error(),
