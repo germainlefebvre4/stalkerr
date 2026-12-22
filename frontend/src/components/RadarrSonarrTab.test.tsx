@@ -632,7 +632,7 @@ describe('RadarrSonarrTab mobile sidepanel lists', () => {
     expect(screen.getByText('1080p').closest('.mobile-list-card')).not.toBeNull();
   });
 
-  it('renders the season/episode list as mobile list cards instead of a table', async () => {
+  it('renders the season/episode list as rows instead of a table', async () => {
     vi.mocked(useIsMobile).mockReturnValue(true);
     vi.mocked(api.getSonarrSeriesEpisodes).mockResolvedValue(seriesEpisodesFixture);
     openExampleSeries();
@@ -641,7 +641,13 @@ describe('RadarrSonarrTab mobile sidepanel lists', () => {
     fireEvent.click(screen.getByText('Season 1'));
     expect(screen.getByText('S01 E01')).toBeInTheDocument();
     expect(screen.getByText('S01 E01').closest('table')).toBeNull();
-    expect(screen.getByText('S01 E01').closest('.mobile-list-card')).not.toBeNull();
+    const episode = screen.getByRole('button', { name: /S01 E01/ });
+    expect(episode).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.click(episode);
+    expect(episode).toHaveAttribute('aria-expanded', 'true');
+    expect(episode.closest('.arr-episode.is-open')?.querySelector('.mobile-episodes')).not.toBeNull();
+    expect(document.querySelector('.mobile-list-card')).toBeNull();
   });
 });
 

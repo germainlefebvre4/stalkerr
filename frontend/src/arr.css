@@ -843,12 +843,51 @@ button.arr-row:focus-visible {
   border-bottom: 1px solid var(--border-color);
 }
 
-.tree-occurrences {
-  margin-bottom: 0.75rem;
-  padding: 0.5rem;
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
+/* Phones: a season holds episode rows, and an open episode holds its files as
+   indented rows on the accent tint, as the Playlist list does. */
+.arr-episodes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--border-color);
+}
+
+.arr-episodes > li + li { border-top: 1px solid var(--border-color); }
+
+.arr-episode-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 0.75rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.6rem 1rem 0.6rem 1.5rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-main);
+  font: inherit;
+  font-size: 0.85rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.arr-episode-row:focus-visible { outline-offset: -2px; }
+
+.arr-episode.is-open > .mobile-episodes { border-top: 1px solid var(--border-color); }
+
+.arr-episode .mobile-episode-row {
+  flex-wrap: wrap;
+  padding-left: 2.75rem;
+}
+
+.arr-episode .mobile-episodes-note { padding-left: 2.75rem; }
+
+.arr-episode-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
 }
 
 .tree-table {

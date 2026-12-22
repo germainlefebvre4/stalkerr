@@ -230,6 +230,27 @@ export function RadarrSonarrTab({
     });
   };
 
+  const occurrenceBadges = (occ: OccurrenceResponse) => (
+    <>
+      <span className={`badge ${getProcessingStatusBadgeClass(getProcessingStatus(occ.state))}`}>{getProcessingStatus(occ.state)}</span>
+      <span className={`badge ${getDownloadStatusBadgeClass(getDownloadStatus(occ.state))}`}>{getDownloadStatus(occ.state) === 'not_downloaded' ? tPlaylist('pipelineStatus.notDownloaded') : getDownloadStatus(occ.state)}</span>
+    </>
+  );
+
+  // Phone only: the files of one episode are rows under it, not cards like it.
+  const renderEpisodeOccurrences = (occurrences: OccurrenceResponse[]) => (
+    <ul className="mobile-episode-list">
+      {occurrences.map(occ => (
+        <li key={occ.id}>
+          <button type="button" className="mobile-episode-row" onClick={() => handleOccurrenceClick(occ.id)}>
+            <span className="mobile-episode-label">{occ.resolution || t('drawer.unknownResolution')}</span>
+            <span className="arr-episode-chips">{occurrenceBadges(occ)}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+
   const renderOccurrences = (occurrences: OccurrenceResponse[]) => {
     if (isMobile) {
       return (
@@ -240,8 +261,7 @@ export function RadarrSonarrTab({
                 <span className="mobile-list-card-title">{occ.resolution || t('drawer.unknownResolution')}</span>
               </div>
               <div className="row-inline row-inline--fixed">
-                <span className={`badge ${getProcessingStatusBadgeClass(getProcessingStatus(occ.state))}`}>{getProcessingStatus(occ.state)}</span>
-                <span className={`badge ${getDownloadStatusBadgeClass(getDownloadStatus(occ.state))}`}>{getDownloadStatus(occ.state) === 'not_downloaded' ? tPlaylist('pipelineStatus.notDownloaded') : getDownloadStatus(occ.state)}</span>
+                {occurrenceBadges(occ)}
               </div>
             </div>
           ))}
@@ -544,42 +564,42 @@ export function RadarrSonarrTab({
                                 </div>
                                 {isSeasonExpanded && (
                                   isMobile ? (
-                                    <div className="tree-body">
+                                    <ul className="arr-episodes">
                                       {group.episodes.map(ep => {
                                         const isEpExpanded = expandedEpisode === ep.episode;
                                         return (
-                                          <React.Fragment key={ep.episode}>
-                                            <div
-                                              className={`mobile-list-card${isEpExpanded ? ' clickable-row--active' : ''}`}
+                                          <li key={ep.episode} className={`arr-episode${isEpExpanded ? ' is-open' : ''}`}>
+                                            <button
+                                              type="button"
+                                              className="arr-episode-row"
+                                              aria-expanded={isEpExpanded}
                                               onClick={() => setExpandedEpisode(isEpExpanded ? null : ep.episode)}
                                             >
-                                              <div className="mobile-list-card-main">
-                                                <span className="mobile-list-card-title">
-                                                  <ChevronRight size={14} className={`tree-caret${isEpExpanded ? ' is-open' : ''}`} aria-hidden="true" />
-                                                  <span>{t('drawer.episode', { season: padNumber(ep.season), episode: padNumber(ep.episode) })}</span>
-                                                </span>
-                                              </div>
-                                              <div className="row-inline row-inline--fixed">
+                                              <span className="tree-label">
+                                                <ChevronRight size={14} className={`tree-caret${isEpExpanded ? ' is-open' : ''}`} aria-hidden="true" />
+                                                <span className="tabular">{t('drawer.episode', { season: padNumber(ep.season), episode: padNumber(ep.episode) })}</span>
+                                              </span>
+                                              <span className="arr-episode-chips">
                                                 <SuiviChip monitored={ep.monitored} />
                                                 <FichierChip state={ep.file_state} monitored={ep.monitored} />
                                                 <span className={`badge ${ep.matched ? 'badge-success' : 'badge-pending'}`}>
                                                   {ep.matched ? t('drawer.episodeMatched') : t('drawer.episodeUnmatched')}
                                                 </span>
-                                              </div>
-                                            </div>
+                                              </span>
+                                            </button>
                                             {isEpExpanded && (
-                                              <div className="tree-occurrences">
+                                              <div className="mobile-episodes">
                                                 {ep.occurrences.length === 0 ? (
-                                                  <div className="dl-note">
+                                                  <div className="mobile-episodes-note">
                                                     {t('drawer.episodeNoOccurrences')}
                                                   </div>
-                                                ) : renderOccurrences(ep.occurrences)}
+                                                ) : renderEpisodeOccurrences(ep.occurrences)}
                                               </div>
                                             )}
-                                          </React.Fragment>
+                                          </li>
                                         );
                                       })}
-                                    </div>
+                                    </ul>
                                   ) : (
                                     <table className="custom-table tree-table">
                                       <thead>
