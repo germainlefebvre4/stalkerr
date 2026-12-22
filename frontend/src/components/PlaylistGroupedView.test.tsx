@@ -119,6 +119,25 @@ describe('PlaylistGroupedView', () => {
   });
 });
 
+describe('PlaylistGroupedView rows on a phone', () => {
+  beforeEach(() => {
+    vi.mocked(useIsMobile).mockReturnValue(true);
+    vi.mocked(api.getGroupItems).mockResolvedValue({ data: [item], total: 1, limit: 25, offset: 0, total_pages: 1 });
+  });
+
+  it('lists episodes as buttons inside the open title block, not as sibling cards', async () => {
+    const { onRowClick } = renderView();
+    await expandGroup();
+
+    const episode = screen.getByRole('button', { name: /Test Movie Item/ });
+    expect(episode.closest('.mobile-list-group.is-open')).toHaveTextContent('Test Movie');
+    expect(document.querySelectorAll('.mobile-list-card')).toHaveLength(1);
+
+    fireEvent.click(episode);
+    expect(onRowClick).toHaveBeenCalledWith(item);
+  });
+});
+
 describe('PlaylistGroupedView rows (Liste)', () => {
   beforeEach(() => {
     vi.mocked(useIsMobile).mockReturnValue(false);

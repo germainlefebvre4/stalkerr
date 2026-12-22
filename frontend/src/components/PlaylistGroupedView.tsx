@@ -157,9 +157,9 @@ export function PlaylistGroupedView({
     if (expandedLoading) {
       return asRows
         ? <tr><td colSpan={4} className="control-hint table-note table-note--tight">{t('table.loading')}</td></tr>
-        : <div className="mobile-list-empty">{t('table.loading')}</div>;
+        : <div className="mobile-episodes-note">{t('table.loading')}</div>;
     }
-    return expandedItems.map(item => {
+    const entries = expandedItems.map(item => {
       const label = episodeLabel(item) ?? item.tvg_name;
       const info = stateBadge(item.state);
       const badge = info && <StatusBadge kind={info.kind} label={t(`cards.badge.${info.labelKey}`)} />;
@@ -190,15 +190,16 @@ export function PlaylistGroupedView({
           </td>
         </tr>
       ) : (
-        <div key={item.id} className="mobile-list-card clickable-row" onClick={() => onRowClick?.(item)}>
-          <div className="mobile-list-card-main">
-            <span className="mobile-list-card-title tabular">{label}</span>
-            <span className="mobile-list-card-subtitle">{formatClock(item.created_at, i18n.language)}</span>
-          </div>
-          {badge}
-        </div>
+        <li key={item.id}>
+          <button type="button" className="mobile-episode-row" onClick={() => onRowClick?.(item)}>
+            <span className="mobile-episode-label tabular">{label}</span>
+            {badge}
+            <span className="mobile-episode-time tabular">{formatClock(item.created_at, i18n.language)}</span>
+          </button>
+        </li>
       );
     });
+    return asRows ? entries : <ul className="mobile-episode-list">{entries}</ul>;
   };
 
   const expandedPagination = expandedTotal > EXPANDED_LIMIT && (
@@ -225,7 +226,7 @@ export function PlaylistGroupedView({
                 const key = groupKey(group);
                 const isExpanded = expandedKey === key;
                 return (
-                  <React.Fragment key={key}>
+                  <div key={key} className={`mobile-list-group${isExpanded ? ' is-open' : ''}`}>
                     <div
                       className="mobile-list-card"
                       role="button"
@@ -241,12 +242,12 @@ export function PlaylistGroupedView({
                       <ChevronRight size={14} className={`row-chevron${isExpanded ? ' is-open' : ''}`} aria-hidden="true" />
                     </div>
                     {isExpanded && (
-                      <div>
+                      <div className="mobile-episodes">
                         {renderEpisodes(false)}
                         {expandedPagination}
                       </div>
                     )}
-                  </React.Fragment>
+                  </div>
                 );
               })}
             </React.Fragment>
