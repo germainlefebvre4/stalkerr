@@ -268,7 +268,7 @@
   text-transform: none;
 }
 
-@container (min-width: 40rem) {
+@container (min-width: 47rem) {
   .home-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -290,7 +290,7 @@
   .home-panel--errors { grid-column: span 4; }
 }
 
-@container (max-width: 30rem) {
+@container (max-width: 28rem) {
   .home-kv {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

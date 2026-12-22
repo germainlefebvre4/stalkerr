@@ -149,7 +149,7 @@ It refuses the grey SaaS dashboard and the mission-control console. Flat fills o
 - One indigo accent; every other hue is a status or a title ink.
 - Poster-slab rows (`.arr-poster[data-ink]`) shared by Playlist, Radarr/Sonarr, Downloads and Errors.
 - Status is always a word plus a dot or a shape, never colour alone.
-- Container-query reflow at 47rem for lists and 40rem/56rem for Home.
+- Container-query reflow at 47rem for lists and 47rem/56rem for Home.
 - Tokens live in `frontend/src/variables.css`; both themes share names, so components never branch on theme.
 
 ## Colors
@@ -206,7 +206,7 @@ One family at modest sizes with weight doing the hierarchy; the only large type 
 Desktop is a 232px navigation rail (`--rail-width`) plus a fluid main column; below 768px the rail is replaced by a 64px bottom tab bar (`--mobile-tab-bar-height`) and a mobile header. Pages are stacks of panels and lists with 1rem gaps.
 
 - **Rows** are grids: a 3.25rem poster slab, a flexible title, then fixed cells (Arr: 8rem, 8.5rem, 14.5rem; Downloads: 9.5rem, 15rem) and a 1rem chevron, 4.5rem minimum height, 1rem column gap.
-- **Container-query reflow**: lists, Home, Errors and Logs set `container-type: inline-size`. At or below 47rem the poster spans two lines, the header row disappears and the chips wrap under the title. Home goes 1 column, 2 columns from 40rem, a 12-column grid (7/5 then 4/4/4) from 56rem.
+- **Container-query reflow**: lists, Home, Errors and Logs set `container-type: inline-size`. At or below 47rem the poster spans two lines, the header row disappears and the chips wrap under the title. Home goes 1 column, 2 columns from 47rem, a 12-column grid (7/5 then 4/4/4) from 56rem.
 - **Spacing rhythm** is rem-based and recurs at 0.25, 0.4, 0.5, 0.75, 1, 1.25 and 2rem; panels pad 1.15rem to 1.25rem, dialogs 2rem.
 - **Drawers** are fixed to the right edge, `min(440px, 100%)` wide.
 - Hover effects are gated by `(hover: hover) and (pointer: fine)`.
