@@ -31,12 +31,12 @@
   },
   "stateFilter": {
     "all": "Tous les Statuts",
-    "processed": "Traité (Processed)",
-    "pending": "En Attente (Pending)",
-    "downloading": "En Cours (Downloading)",
-    "organizing": "En cours d'organisation (Organizing)",
-    "downloaded": "Téléchargé (Downloaded)",
-    "failed": "Échoué (Failed)",
+    "processed": "Traité",
+    "pending": "En Attente",
+    "downloading": "En Cours",
+    "organizing": "En cours d'organisation",
+    "downloaded": "Téléchargé",
+    "failed": "Échoué",
     "cancelled": "Annulé"
   },
   "pipelineStatus": {
