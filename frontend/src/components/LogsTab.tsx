@@ -18,7 +18,7 @@ interface LogsTabProps {
 type StatusFilter = '' | ProcessingLog['status'];
 
 // History of processing runs, one row each: status first (text + dot, never
-// colour alone), then what ran and when, then its outcome (counts, or the error
+// colour alone), then when it ran and for how long, then its outcome (counts, or the error
 // for a failed run), then how many items it touched. The status filter works on
 // the runs already loaded.
 export function LogsTab({ logs, logsLoading, onFetchLogs, onRowClick }: LogsTabProps) {
@@ -79,11 +79,8 @@ export function LogsTab({ logs, logsLoading, onFetchLogs, onRowClick }: LogsTabP
                       <span className={`badge badge--dot ${getLogStatusBadgeClass(log.status)}`}>{logStatusLabel(log.status, t)}</span>
                     </span>
                     <span className="log-run">
-                      <b className="mono">{log.action}</b>
-                      <span className="log-when">
-                        {formatDate(log.started_at, i18n.language)}
-                        {log.status !== 'in_progress' && duration && <> · <span className="tabular">{duration}</span></>}
-                      </span>
+                      <b className="tabular">{formatDate(log.started_at, i18n.language)}</b>
+                      {log.status !== 'in_progress' && duration && <span className="log-duration tabular">{duration}</span>}
                     </span>
                     <span className="log-outcome">
                       {log.error_message ? (

@@ -17,7 +17,7 @@
 
 .log-row {
   display: grid;
-  grid-template-columns: 8.5rem minmax(0, 1fr) 17rem 6rem 1rem;
+  grid-template-columns: 8.5rem 9rem minmax(0, 1fr) 6rem 1rem;
   column-gap: 1rem;
   align-items: center;
   width: 100%;
@@ -71,13 +71,7 @@ button.log-row:focus-visible {
   min-width: 0;
 }
 
-.log-run b {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.log-when {
+.log-duration {
   font-size: 0.8rem;
   color: var(--text-secondary);
 }
