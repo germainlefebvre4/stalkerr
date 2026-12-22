@@ -688,6 +688,12 @@ button.arr-row:focus-visible {
   color: var(--text-secondary);
 }
 
+/* A long match label (French) pushes its count under it rather than out of the column. */
+.arr-cell--playlist:not(.arr-cell--progress) {
+  flex-wrap: wrap;
+  row-gap: 0.25rem;
+}
+
 .arr-cell--progress {
   flex-direction: column;
   align-items: stretch;
