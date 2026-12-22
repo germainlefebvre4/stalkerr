@@ -1,7 +1,7 @@
 import React from 'react';
 import * as Tabs from '@radix-ui/react-tabs';
 import { useTranslation } from 'react-i18next';
-import { Search } from 'lucide-react';
+import { ChevronDown, Search } from 'lucide-react';
 import { PlaylistItem, MediaGroupItem } from '../types';
 import type { PlaylistDisplay } from '../hooks/usePlaylistDisplay';
 import { PlaylistItemsTable } from './PlaylistItemsTable';
@@ -141,7 +141,7 @@ export function PlaylistTab({
   return (
     <Tabs.Content value="playlist" className="tab-panel">
       <div className="playlist-controls">
-        <div className="playlist-controls-row">
+        <div className="playlist-controls-top">
           <label className="search-field">
             <Search size={16} aria-hidden="true" />
             <input
@@ -153,7 +153,49 @@ export function PlaylistTab({
             />
           </label>
 
-          <div className="control-group">
+          <div className="playlist-view">
+            <div className="control-group">
+              <span className="sr-only" id="playlist-display-label">{t('controls.display.label')}</span>
+              <div className="segmented" role="radiogroup" aria-labelledby="playlist-display-label">
+                {(['list', 'album'] as const).map(value => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={playlistDisplay === value}
+                    className="segmented-option"
+                    data-state={playlistDisplay === value ? 'active' : 'inactive'}
+                    onClick={() => setPlaylistDisplay(value)}
+                  >
+                    {t(`controls.display.${value}`)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="control-group">
+              <span className="sr-only" id="playlist-titles-label">{t('controls.titles.label')}</span>
+              <div className="segmented" role="radiogroup" aria-labelledby="playlist-titles-label">
+                {([['items', 'loose'], ['grouped', 'bySeries']] as const).map(([value, key]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={playlistView === value}
+                    className="segmented-option"
+                    data-state={playlistView === value ? 'active' : 'inactive'}
+                    onClick={() => setPlaylistView(value)}
+                  >
+                    {t(`controls.titles.${key}`)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="playlist-filters">
+          <div className="form-field">
             <label className="control-label" htmlFor="playlist-type">{t('controls.typeLabel')}</label>
             <select
               id="playlist-type"
@@ -167,7 +209,7 @@ export function PlaylistTab({
             </select>
           </div>
 
-          <div className="control-group">
+          <div className="form-field">
             <label className="control-label" htmlFor="playlist-state">{t('controls.stateLabel')}</label>
             <select
               id="playlist-state"
@@ -185,7 +227,7 @@ export function PlaylistTab({
             </select>
           </div>
 
-          <div className="control-group">
+          <div className="form-field">
             <label className="control-label" htmlFor="playlist-sort">{t('controls.sort.label')}</label>
             <select
               id="playlist-sort"
@@ -202,46 +244,6 @@ export function PlaylistTab({
               )}
             </select>
           </div>
-        </div>
-
-        <div className="playlist-controls-row">
-          <div className="control-group">
-            <span className="control-label" id="playlist-display-label">{t('controls.display.label')}</span>
-            <div className="segmented" role="radiogroup" aria-labelledby="playlist-display-label">
-              {(['list', 'album'] as const).map(value => (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={playlistDisplay === value}
-                  className="segmented-option"
-                  data-state={playlistDisplay === value ? 'active' : 'inactive'}
-                  onClick={() => setPlaylistDisplay(value)}
-                >
-                  {t(`controls.display.${value}`)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="control-group">
-            <span className="control-label" id="playlist-titles-label">{t('controls.titles.label')}</span>
-            <div className="segmented" role="radiogroup" aria-labelledby="playlist-titles-label">
-              {([['items', 'loose'], ['grouped', 'bySeries']] as const).map(([value, key]) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={playlistView === value}
-                  className="segmented-option"
-                  data-state={playlistView === value ? 'active' : 'inactive'}
-                  onClick={() => setPlaylistView(value)}
-                >
-                  {t(`controls.titles.${key}`)}
-                </button>
-              ))}
-            </div>
-          </div>
 
           <button
             type="button"
@@ -257,13 +259,13 @@ export function PlaylistTab({
                 </span>
               )}
             </span>
-            <span className={`advanced-filters-chevron${advancedFiltersOpen ? ' is-open' : ''}`} aria-hidden="true">▾</span>
+            <ChevronDown size={16} aria-hidden="true" className={`advanced-filters-chevron${advancedFiltersOpen ? ' is-open' : ''}`} />
           </button>
-        </div>
 
-        {isBySeries && (
-          <p id="playlist-sort-hint" className="control-hint">{t('controls.sort.lockedBySeries')}</p>
-        )}
+          {isBySeries && (
+            <p id="playlist-sort-hint" className="control-hint">{t('controls.sort.lockedBySeries')}</p>
+          )}
+        </div>
 
         {advancedFiltersOpen && (
           <div className="advanced-filters-grid">
