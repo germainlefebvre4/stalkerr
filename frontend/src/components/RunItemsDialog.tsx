@@ -107,6 +107,7 @@ export function RunItemsDialog({
             items={items}
             loading={loading}
             showDateGroups={false}
+            priorityColumns
             onRowClick={setSelectedItem}
             onOpenOverride={(item) => onOpenOverride(item, refetch)}
             onResetPipeline={(id, contentType) => onResetPipeline(id, contentType, refetch)}

@@ -499,6 +499,41 @@ tr[aria-expanded="true"] .row-chevron,
   border-radius: var(--radius-md);
 }
 
+/* Priority columns (opt-in): the name, its state and the actions always stay. The rest
+   gives way to the table's own width, not the window's. */
+.table-frame--priority {
+  container: items-table / inline-size;
+}
+
+/* The import date is dropped at every width: the item's details panel has it. */
+.table-frame--priority .col-created,
+.table-frame--priority .row-sub,
+.table-frame--priority .row-downloaded {
+  display: none;
+}
+
+/* A file name with no spaces must not push the actions out of view. */
+.table-frame--priority .row-title {
+  overflow-wrap: anywhere;
+}
+
+.table-frame--priority .row-text {
+  min-width: 0;
+}
+
+@container items-table (max-width: 55rem) {
+  .table-frame--priority .col-tmdb,
+  .table-frame--priority .col-downloaded {
+    display: none;
+  }
+
+  .table-frame--priority .row-sub,
+  .table-frame--priority .row-downloaded {
+    display: block;
+    margin-top: 0.25rem;
+  }
+}
+
 .table-note {
   padding: 4rem;
   font-weight: 600;

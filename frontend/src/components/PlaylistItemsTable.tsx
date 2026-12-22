@@ -25,6 +25,11 @@ interface PlaylistItemsTableProps {
   showDateGroups?: boolean;
   /** "list" (default): table on desktop, stacked cards on mobile. "album": grid of title cards. */
   display?: PlaylistDisplay;
+  /**
+   * Lets the table drop columns as it narrows (see `.table-frame--priority`): the name, the
+   * pipeline state and the actions always stay, the TMDB title and download date fold under them.
+   */
+  priorityColumns?: boolean;
   sort?: string;
   order?: string;
   onSort?: (column: string) => void;
@@ -38,6 +43,7 @@ export function PlaylistItemsTable({
   onRowClick,
   showDateGroups = true,
   display = 'list',
+  priorityColumns = false,
   sort,
   order,
   onSort,
@@ -65,15 +71,15 @@ export function PlaylistItemsTable({
     };
   };
 
-  const renderSortableHeader = (column: string, label: string, style?: React.CSSProperties) => {
+  const renderSortableHeader = (column: string, label: string, className?: string) => {
     if (!onSort) {
-      return <th style={style}>{label}</th>;
+      return <th className={className}>{label}</th>;
     }
     const isActive = sort === column;
     return (
       <th
         onClick={() => onSort(column)}
-        className="th-sortable" style={style}
+        className={className ? `th-sortable ${className}` : 'th-sortable'}
         title={t('table.sortBy', { column: label })}
         aria-sort={isActive ? (order === 'asc' ? 'ascending' : 'descending') : undefined}
       >
@@ -163,15 +169,15 @@ export function PlaylistItemsTable({
 
   const columnCount = 6;
   return (
-    <div className="table-flush table-frame">
+    <div className={`table-flush table-frame${priorityColumns ? ' table-frame--priority' : ''}`}>
       <table className="custom-table">
         <thead>
           <tr>
             {renderSortableHeader('tvg_name', t('table.headers.mediaName'))}
-            {renderSortableHeader('tmdb_title', t('table.headers.tmdbEnrichment'))}
+            {renderSortableHeader('tmdb_title', t('table.headers.tmdbEnrichment'), 'col-tmdb')}
             {renderSortableHeader('state', t('table.headers.pipelineState'))}
-            {renderSortableHeader('created_at', t('table.headers.createdAt'))}
-            {renderSortableHeader('downloaded_at', t('table.headers.downloadedAt'))}
+            {renderSortableHeader('created_at', t('table.headers.createdAt'), 'col-created')}
+            {renderSortableHeader('downloaded_at', t('table.headers.downloadedAt'), 'col-downloaded')}
             <th className="cell-end">{t('table.headers.actions')}</th>
           </tr>
         </thead>
@@ -200,24 +206,31 @@ export function PlaylistItemsTable({
                   const tmdb = item.content_type === 'movies' ? item.movie : item.tvshow;
                   const { processingStatus, downloadStatus } = stateLabels(item);
                   const downloadLabel = downloadStatus === 'not_downloaded' ? t('pipelineStatus.notDownloaded') : downloadStatus;
+                  const tmdbSummary = tmdb ? (
+                    <div>
+                      <strong className="cell-title">{tmdb.tmdb_title}</strong>{' '}
+                      <span className="tabular cell-muted">({tmdb.tmdb_year})</span>
+                    </div>
+                  ) : (
+                    <span className="cell-faint">{t('table.notEnriched')}</span>
+                  );
+                  const downloadedOn = item.downloaded_at ? formatDate(item.downloaded_at, i18n.language) : null;
                   return (
                     <tr key={item.id} className={onRowClick ? 'clickable-row' : undefined} onClick={() => onRowClick?.(item)}>
                       <td>
                         <span className="row-name">
                           <span className="row-swatch" data-ink={inkIndex(itemTitle(item))} aria-hidden="true" />
-                          <span className="row-title">{item.tvg_name}</span>
+                          {priorityColumns ? (
+                            <span className="row-text">
+                              <span className="row-title">{item.tvg_name}</span>
+                              <span className="row-sub">{tmdbSummary}</span>
+                            </span>
+                          ) : (
+                            <span className="row-title">{item.tvg_name}</span>
+                          )}
                         </span>
                       </td>
-                      <td>
-                        {tmdb ? (
-                          <div>
-                            <strong className="cell-title">{tmdb.tmdb_title}</strong>{' '}
-                            <span className="tabular cell-muted">({tmdb.tmdb_year})</span>
-                          </div>
-                        ) : (
-                          <span className="cell-faint">{t('table.notEnriched')}</span>
-                        )}
-                      </td>
+                      <td className="col-tmdb">{tmdbSummary}</td>
                       <td>
                         <div className="row-inline row-inline--wrap">
                           <span className={`badge ${getProcessingStatusBadgeClass(processingStatus)}`}>
@@ -227,11 +240,14 @@ export function PlaylistItemsTable({
                             {downloadLabel}
                           </span>
                         </div>
+                        {priorityColumns && downloadedOn && (
+                          <div className="row-downloaded tabular cell-muted">
+                            {t('table.headers.downloadedAt')} {downloadedOn}
+                          </div>
+                        )}
                       </td>
-                      <td className="tabular cell-muted">{formatDate(item.created_at, i18n.language)}</td>
-                      <td className="tabular cell-muted">
-                        {item.downloaded_at ? formatDate(item.downloaded_at, i18n.language) : '—'}
-                      </td>
+                      <td className="col-created tabular cell-muted">{formatDate(item.created_at, i18n.language)}</td>
+                      <td className="col-downloaded tabular cell-muted">{downloadedOn ?? '—'}</td>
                       <td className="cell-end">
                         <div className="row-inline row-inline--end">
                           <button
