@@ -651,9 +651,10 @@ POST /api/v1/tvshows/:id/reset  # Reset a TV show's stream state
 ```bash
 GET /api/v1/radarr/movies                  # List Radarr-monitored movies
 GET /api/v1/radarr/movies/:id/matches       # Get playlist matches for a Radarr movie
-GET /api/v1/sonarr/series                   # List Sonarr-monitored series
+GET /api/v1/sonarr/series                   # List Sonarr-monitored series (with tvdb_id)
 GET /api/v1/sonarr/series/:id/episodes      # Get episodes for a Sonarr series
 GET /api/v1/radarr-sonarr/stats             # Radarr/Sonarr reconciliation stats
+GET /api/v1/posters/series/:tvdbId          # Redirect to a series' TMDB poster (404 if none)
 ```
 
 ### Filters

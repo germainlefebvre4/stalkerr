@@ -226,6 +226,9 @@ func (s *Server) setupRoutes() {
 		v1.GET("/sonarr/series/:id/episodes", s.getSonarrSeriesEpisodes)
 		v1.GET("/radarr-sonarr/stats", s.listRadarrSonarrStats)
 
+		// Posters the lists cannot name up front, as redirects to TMDB's images
+		v1.GET("/posters/series/:tvdbId", s.getSeriesPoster)
+
 		// Filter endpoints
 		filters := v1.Group("/filters")
 		{

@@ -56,6 +56,8 @@ export function WorkSummary({ year, season, episode, duration }: WorkSummaryProp
 interface TitleHeroProps {
   title: string;
   posterPath: string | undefined;
+  /** Image to ask for when there is no poster path. */
+  posterFallbackUrl?: string;
   /** The item that describes the work; without a TMDB match nothing is told of it. */
   item?: HeroWork;
   /** The line under the title. */
@@ -66,9 +68,9 @@ interface TitleHeroProps {
  * Head of a detail panel: the whole presentation of the work, over its own
  * blurred poster, or over its ink when there is none.
  */
-export function TitleHero({ title, posterPath, item, children }: TitleHeroProps) {
+export function TitleHero({ title, posterPath, posterFallbackUrl, item, children }: TitleHeroProps) {
   const { t } = useTranslation('playlist');
-  const [posterUrl, onPosterError] = usePosterUrl(posterPath);
+  const [posterUrl, onPosterError] = usePosterUrl(posterPath, posterFallbackUrl);
   const tmdb = item?.content_type === 'movies' ? item.movie : item?.tvshow;
 
   return (

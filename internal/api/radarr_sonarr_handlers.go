@@ -51,14 +51,15 @@ type RadarrMovieListItem struct {
 	Matched         bool   `json:"matched"`
 	MovieID         *uint  `json:"movie_id,omitempty"`
 	OccurrenceCount int    `json:"occurrence_count"`
-	// PosterPath is the matched local movie's TMDB poster; absent when the
-	// movie is unmatched or has none.
+	// PosterPath is a TMDB poster: the matched local movie's, else the one
+	// Radarr reports; absent when neither gives one.
 	PosterPath *string `json:"poster_path,omitempty"`
 }
 
 // SonarrSeriesListItem is one row of the Sonarr monitoring list, aggregated per series.
 type SonarrSeriesListItem struct {
 	SonarrID         int    `json:"sonarr_id"`
+	TvdbID           int    `json:"tvdb_id,omitempty"`
 	Title            string `json:"title"`
 	Year             int    `json:"year"`
 	Monitored        bool   `json:"monitored"`
@@ -326,9 +327,9 @@ func (s *Server) listRadarrMonitoredMovies(c *gin.Context) {
 		if result.Matched && result.Movie != nil {
 			movieID := result.Movie.ID
 			item.MovieID = &movieID
-			item.PosterPath = result.Movie.PosterPath
 			item.OccurrenceCount = occurrenceCounts[movieID]
 		}
+		item.PosterPath = moviePosterPath(result, m)
 		items[i] = item
 	}
 
@@ -339,6 +340,18 @@ func (s *Server) listRadarrMonitoredMovies(c *gin.Context) {
 		Offset:     offset,
 		TotalPages: totalPagesFor(total, limit),
 	})
+}
+
+// moviePosterPath prefers the matched local movie's poster, which follows the
+// configured TMDB language and manual associations, over Radarr's.
+func moviePosterPath(match matcher.MovieMatchResult, movie radarr.Movie) *string {
+	if match.Matched && match.Movie != nil && match.Movie.PosterPath != nil && *match.Movie.PosterPath != "" {
+		return match.Movie.PosterPath
+	}
+	if posterPath := movie.TMDBPosterPath(); posterPath != "" {
+		return &posterPath
+	}
+	return nil
 }
 
 // listSonarrMonitoredSeries handles GET /api/v1/sonarr/series?limit&offset&filter&search&refresh&status.
@@ -514,6 +527,7 @@ func (s *Server) listSonarrMonitoredSeries(c *gin.Context) {
 
 		items[i] = SonarrSeriesListItem{
 			SonarrID:         series.ID,
+			TvdbID:           series.TvdbID,
 			Title:            series.Title,
 			Year:             series.Year,
 			Monitored:        series.Monitored,

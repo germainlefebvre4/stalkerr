@@ -101,3 +101,41 @@ func TestListSonarrMonitoredSeries_PosterOfMatchedSeries(t *testing.T) {
 		t.Errorf("expected no poster for an unmatched series, got %q", *got)
 	}
 }
+
+func TestListRadarrMonitoredMovies_PosterFromRadarr(t *testing.T) {
+	db := setupTestDB(t)
+	stored := "/stored.jpg"
+	for _, movie := range []models.Movie{
+		{TMDBID: 101, TMDBTitle: "Stored", TMDBYear: 2001, PosterPath: &stored},
+		{TMDBID: 303, TMDBTitle: "Bare", TMDBYear: 2003},
+	} {
+		if err := db.Create(&movie).Error; err != nil {
+			t.Fatalf("failed to seed movie: %v", err)
+		}
+	}
+
+	radarrPoster := []radarr.Image{{CoverType: "poster", RemoteURL: "https://image.tmdb.org/t/p/original/radarr.jpg"}}
+	calls := 0
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode([]radarr.Movie{
+			{ID: 1, Title: "Stored", Year: 2001, TMDBID: 101, Monitored: true, Images: radarrPoster},
+			{ID: 2, Title: "Unmatched", Year: 1950, TMDBID: 202, Monitored: true, Images: radarrPoster},
+			{ID: 3, Title: "Bare", Year: 2003, TMDBID: 303, Monitored: true, Images: radarrPoster},
+		})
+	}))
+	defer upstream.Close()
+	newForceDownloadTestConfig(t, upstream.URL, "")
+
+	posters := getPosterPaths(t, NewServer(), "/api/v1/radarr/movies")
+
+	for title, want := range map[string]string{"Stored": stored, "Unmatched": "/radarr.jpg", "Bare": "/radarr.jpg"} {
+		if got := posters[title]; got == nil || *got != want {
+			t.Errorf("%s: expected poster %q, got %v", title, want, got)
+		}
+	}
+	if calls != 1 {
+		t.Errorf("expected the movie list to be the only upstream call, got %d", calls)
+	}
+}

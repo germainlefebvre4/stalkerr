@@ -42,7 +42,9 @@ type Client struct {
 	logger          *logger.Logger
 	circuitBrk      *circuitbreaker.CircuitBreaker
 	requestInterval time.Duration     // minimum gap between HTTP requests; 0 = no limiting
-	lastRequestAt   time.Time         // when the last HTTP request was initiated
+	lastRequestAt   time.Time         // slot reserved by the latest HTTP request
+	rateMu          sync.Mutex        // protects lastRequestAt
+	backgroundGate  chan struct{}     // held by the one background request queuing for a slot
 	cache           map[string][]byte // URL → raw JSON response (scoped to client lifetime)
 	cacheMu         sync.RWMutex      // protects cache
 }
@@ -185,6 +187,7 @@ func NewClient(cfg Config) *Client {
 		circuitBrk:      cb,
 		requestInterval: requestInterval,
 		cache:           make(map[string][]byte),
+		backgroundGate:  make(chan struct{}, 1),
 	}
 }
 
@@ -276,6 +279,28 @@ func (c *Client) GetTVShowDetails(tvShowID int) (*TVShowDetails, error) {
 	return &details, nil
 }
 
+// FindTVShowByTVDBID returns the TV show TMDB knows under a TVDB identifier,
+// or nil when it knows none. It is a background lookup: a list asks for many at
+// once, so they queue without holding up searches, and ctx abandons one that is
+// still queued.
+func (c *Client) FindTVShowByTVDBID(ctx context.Context, tvdbID int) (*TVShowResult, error) {
+	params := url.Values{}
+	params.Set("external_source", "tvdb_id")
+
+	var response struct {
+		TVResults []TVShowResult `json:"tv_results"`
+	}
+	wait := func() error { return c.waitForBackgroundSlot(ctx) }
+	if err := c.request(fmt.Sprintf("/find/%d", tvdbID), params, &response, wait); err != nil {
+		return nil, err
+	}
+
+	if len(response.TVResults) == 0 {
+		return nil, nil
+	}
+	return &response.TVResults[0], nil
+}
+
 // GetMovieExternalIDs retrieves external IDs for a specific movie
 func (c *Client) GetMovieExternalIDs(movieID int) (*ExternalIDs, error) {
 	var externalIDs ExternalIDs
@@ -360,6 +385,54 @@ func (c *Client) SystemStatus(ctx context.Context) error {
 	return nil
 }
 
+// waitForSlot blocks until this request may start, keeping requestInterval
+// between requests. The slot is reserved under the lock and slept for outside
+// it, so concurrent callers queue one interval apart.
+func (c *Client) waitForSlot() {
+	if c.requestInterval <= 0 {
+		return
+	}
+
+	c.rateMu.Lock()
+	slot := time.Now()
+	if next := c.lastRequestAt.Add(c.requestInterval); next.After(slot) {
+		slot = next
+	}
+	c.lastRequestAt = slot
+	c.rateMu.Unlock()
+
+	time.Sleep(time.Until(slot))
+}
+
+// waitForBackgroundSlot is waitForSlot for requests nobody is waiting on at a
+// keyboard. Only one of them queues for a slot at a time, so any other request
+// waits behind one at most; a cancelled one leaves without reaching TMDB.
+func (c *Client) waitForBackgroundSlot(ctx context.Context) error {
+	select {
+	case c.backgroundGate <- struct{}{}:
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+	defer func() { <-c.backgroundGate }()
+
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	c.waitForSlot()
+	return ctx.Err()
+}
+
+// cached decodes the stored answer for requestURL into result, if there is one.
+func (c *Client) cached(requestURL string, result interface{}) (bool, error) {
+	c.cacheMu.RLock()
+	body, ok := c.cache[requestURL]
+	c.cacheMu.RUnlock()
+	if !ok {
+		return false, nil
+	}
+	return true, json.Unmarshal(body, result)
+}
+
 // withoutQuery drops the query, which holds the API key, from the URL a
 // transport error quotes, so that the error can be logged.
 func withoutQuery(err error) error {
@@ -374,6 +447,14 @@ func withoutQuery(err error) error {
 // makeRequest performs an HTTP request to the TMDB API with caching, rate limiting,
 // circuit breaker, and retry.
 func (c *Client) makeRequest(endpoint string, params url.Values, result interface{}) error {
+	return c.request(endpoint, params, result, func() error {
+		c.waitForSlot()
+		return nil
+	})
+}
+
+// request is makeRequest with the caller's way of waiting for its turn.
+func (c *Client) request(endpoint string, params url.Values, result interface{}, wait func() error) error {
 	// Add API key and language to parameters
 	params.Set("api_key", c.apiKey)
 	params.Set("language", c.language)
@@ -381,19 +462,16 @@ func (c *Client) makeRequest(endpoint string, params url.Values, result interfac
 	requestURL := fmt.Sprintf("%s%s?%s", baseURL, endpoint, params.Encode())
 
 	// Check cache first — no HTTP call, no rate-limit slot consumed on hit.
-	c.cacheMu.RLock()
-	if cached, ok := c.cache[requestURL]; ok {
-		c.cacheMu.RUnlock()
-		return json.Unmarshal(cached, result)
+	if hit, err := c.cached(requestURL, result); hit {
+		return err
 	}
-	c.cacheMu.RUnlock()
 
-	// Rate-limit: sleep until the minimum interval has elapsed since the last request.
-	if c.requestInterval > 0 {
-		if gap := c.requestInterval - time.Since(c.lastRequestAt); gap > 0 {
-			time.Sleep(gap)
-		}
-		c.lastRequestAt = time.Now()
+	if err := wait(); err != nil {
+		return err
+	}
+	// The same request may have been answered while this one waited.
+	if hit, err := c.cached(requestURL, result); hit {
+		return err
 	}
 
 	ctx := context.Background()

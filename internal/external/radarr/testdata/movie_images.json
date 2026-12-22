@@ -1,0 +1,23 @@
+[
+  {
+    "id": 1,
+    "title": "Sample 1",
+    "images": [
+      {
+        "coverType": "poster",
+        "url": "/MediaCover/1/poster.jpg?lastWrite=639335335378867112",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/zSqJ1qFq8NXFfi7JeIYMlzyR0dx.jpg"
+      },
+      {
+        "coverType": "fanart",
+        "url": "/MediaCover/1/fanart.jpg?lastWrite=639335335380257099",
+        "remoteUrl": "https://image.tmdb.org/t/p/original/8FCHJ21JBQOgATY2WI8vwYAiXg8.jpg"
+      },
+      {
+        "coverType": "clearlogo",
+        "url": "/MediaCover/1/clearlogo.png?lastWrite=639335335380577097",
+        "remoteUrl": "https://image.tmdb.org/t/p/w500/huCy699wpEPTWPyY5im5lCEmW65.png"
+      }
+    ]
+  }
+]

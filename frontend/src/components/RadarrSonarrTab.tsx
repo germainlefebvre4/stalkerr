@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { RadarrMovieListItem, SonarrSeriesListItem, RadarrMovieMatchesResponse, SonarrSeriesEpisodesResponse, SonarrSeriesEpisodeItem, OccurrenceResponse, PlaylistItem, RadarrSonarrStats, MatchStatusFilter, SuiviFilter, FileFilter, FileState } from '../types';
 import { useIsMobile } from '../hooks/useMediaQuery';
 import { useRadarrSonarrView } from '../hooks/useRadarrSonarrView';
+import { seriesPosterLookupUrl } from '../hooks/usePosterUrl';
 import { getProcessingStatus, getDownloadStatus, getProcessingStatusBadgeClass, getDownloadStatusBadgeClass } from '../utils/pipelineState';
 import { padNumber, seriesBadgeClass } from '../utils/arrStatus';
 import { Pagination } from './Pagination';
@@ -494,7 +495,7 @@ export function RadarrSonarrTab({
                   <div className="dl-section dl-section--spaced">
                     <TitleHero
                       title={selectedMovie.title}
-                      posterPath={movieDetail.movie?.poster_path}
+                      posterPath={movieDetail.movie?.poster_path || selectedMovie.poster_path}
                       item={movieDetail.movie && { id: movieDetail.occurrences[0]?.id, content_type: 'movies', movie: movieDetail.movie }}
                     >
                       {selectedMovie.year ? <span className="tabular">{selectedMovie.year}</span> : null}
@@ -523,7 +524,8 @@ export function RadarrSonarrTab({
                   <div className="dl-section dl-section--spaced">
                     <TitleHero
                       title={selectedSeries.title}
-                      posterPath={seriesDetail.tvshow?.poster_path}
+                      posterPath={seriesDetail.tvshow?.poster_path || selectedSeries.poster_path}
+                      posterFallbackUrl={seriesPosterLookupUrl(selectedSeries.tvdb_id)}
                       item={seriesDetail.tvshow && {
                         id: seriesDetail.episodes.flatMap(ep => ep.occurrences)[0]?.id,
                         content_type: 'tvshows',

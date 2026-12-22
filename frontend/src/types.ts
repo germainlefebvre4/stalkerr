@@ -336,6 +336,7 @@ export interface RadarrMovieListItem {
 
 export interface SonarrSeriesListItem {
   sonarr_id: number;
+  tvdb_id?: number;
   title: string;
   year: number;
   monitored: boolean;

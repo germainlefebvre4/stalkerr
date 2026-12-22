@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { RadarrMovieListItem, SonarrSeriesListItem } from '../types';
 import { FichierChip, MatchChip, SuiviChip } from './ArrChips';
 import { PosterSlab } from './PosterSlab';
+import { seriesPosterLookupUrl } from '../hooks/usePosterUrl';
 
 interface ListHeaderProps {
   playlistLabel: string;
@@ -41,7 +42,7 @@ export function MovieRow({ item, onOpen }: { item: RadarrMovieListItem; onOpen: 
   return (
     <li>
       <button type="button" className="arr-row" onClick={onOpen}>
-        <PosterSlab title={item.title} posterPath={item.poster_path} />
+        <PosterSlab title={item.title} posterPath={item.poster_path} retryKey={item} />
         <Title title={item.title} year={item.year} />
         <span className="arr-cells">
           <span className="arr-cell arr-cell--suivi"><SuiviChip monitored={item.monitored} /></span>
@@ -63,7 +64,13 @@ export function SeriesRow({ item, onOpen }: { item: SonarrSeriesListItem; onOpen
   return (
     <li>
       <button type="button" className="arr-row" onClick={onOpen}>
-        <PosterSlab title={item.title} posterPath={item.poster_path} className="is-stacked" />
+        <PosterSlab
+          title={item.title}
+          posterPath={item.poster_path}
+          posterFallbackUrl={seriesPosterLookupUrl(item.tvdb_id)}
+          retryKey={item}
+          className="is-stacked"
+        />
         <Title title={item.title} year={item.year} />
         <span className="arr-cells">
           <span className="arr-cell arr-cell--suivi"><SuiviChip monitored={item.monitored} /></span>

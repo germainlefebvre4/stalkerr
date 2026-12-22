@@ -6,7 +6,9 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"sort"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -495,6 +497,149 @@ func TestRateLimitExhaustedWrapsSentinel(t *testing.T) {
 	}
 	if attempts != 3 {
 		t.Errorf("expected 3 attempts, got %d", attempts)
+	}
+}
+
+func TestRateLimitingHoldsUnderConcurrentRequests(t *testing.T) {
+	const requests = 4
+	const interval = 100 * time.Millisecond
+	// Arrival times are read server-side, so allow for scheduling jitter.
+	const jitter = 30 * time.Millisecond
+
+	var mu sync.Mutex
+	var arrivals []time.Time
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		arrivals = append(arrivals, time.Now())
+		mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, movieJSON)
+	}))
+	defer server.Close()
+
+	client := newTestClient(server.URL, float64(time.Second/interval))
+
+	var wg sync.WaitGroup
+	for i := 0; i < requests; i++ {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			// Distinct titles, so that none is answered from the cache.
+			if _, err := client.SearchMovies(fmt.Sprintf("Movie%d", i), nil); err != nil {
+				t.Errorf("request %d failed: %v", i, err)
+			}
+		}(i)
+	}
+	wg.Wait()
+
+	if len(arrivals) != requests {
+		t.Fatalf("expected %d requests, got %d", requests, len(arrivals))
+	}
+	sort.Slice(arrivals, func(i, j int) bool { return arrivals[i].Before(arrivals[j]) })
+	for i := 1; i < len(arrivals); i++ {
+		if gap := arrivals[i].Sub(arrivals[i-1]); gap < interval-jitter {
+			t.Errorf("requests %d and %d are %v apart, want at least %v", i-1, i, gap, interval)
+		}
+	}
+}
+
+func TestFindTVShowByTVDBID(t *testing.T) {
+	calls := map[string]int{}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if got := r.URL.Query().Get("external_source"); got != "tvdb_id" {
+			t.Errorf("expected external_source=tvdb_id, got %q", got)
+		}
+		calls[r.URL.Path]++
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/find/1":
+			fmt.Fprint(w, `{"movie_results":[],"tv_results":[{"id":10,"name":"Found","poster_path":"/found.jpg"}]}`)
+		case "/find/2":
+			fmt.Fprint(w, `{"movie_results":[],"tv_results":[]}`)
+		default:
+			w.WriteHeader(http.StatusInternalServerError)
+		}
+	}))
+	defer server.Close()
+
+	client := newTestClient(server.URL, 0)
+
+	for i := 0; i < 2; i++ {
+		show, err := client.FindTVShowByTVDBID(context.Background(), 1)
+		if err != nil || show == nil || show.PosterPath == nil || *show.PosterPath != "/found.jpg" {
+			t.Fatalf("expected the show and its poster, got %+v, %v", show, err)
+		}
+		if show, err := client.FindTVShowByTVDBID(context.Background(), 2); err != nil || show != nil {
+			t.Fatalf("expected no show and no error, got %+v, %v", show, err)
+		}
+		if _, err := client.FindTVShowByTVDBID(context.Background(), 3); err == nil {
+			t.Fatal("expected an error for a failed lookup")
+		}
+	}
+
+	// Answers are reused, empty ones included; a failure is tried again.
+	for path, want := range map[string]int{"/find/1": 1, "/find/2": 1, "/find/3": 2} {
+		if calls[path] != want {
+			t.Errorf("expected %d requests to %s, got %d", want, path, calls[path])
+		}
+	}
+}
+
+func TestQueuedLookupsDoNotDelayASearch(t *testing.T) {
+	var mu sync.Mutex
+	var paths []string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		paths = append(paths, r.URL.Path)
+		mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"tv_results":[],"results":[]}`)
+	}))
+	defer server.Close()
+
+	client := newTestClient(server.URL, 10)
+
+	var wg sync.WaitGroup
+	for id := 1; id <= 5; id++ {
+		wg.Add(1)
+		go func(id int) {
+			defer wg.Done()
+			if _, err := client.FindTVShowByTVDBID(context.Background(), id); err != nil {
+				t.Errorf("lookup %d failed: %v", id, err)
+			}
+		}(id)
+	}
+	// Let the lookups queue before the search arrives.
+	time.Sleep(20 * time.Millisecond)
+	if _, err := client.SearchMovies("Typed", nil); err != nil {
+		t.Fatalf("search failed: %v", err)
+	}
+	wg.Wait()
+
+	// One lookup has been sent and one holds a slot: the search is next.
+	if len(paths) != 6 || paths[2] != "/search/movie" {
+		t.Errorf("expected the search to be the third request of six, got %v", paths)
+	}
+}
+
+func TestCancelledLookupSendsNothing(t *testing.T) {
+	calls := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"tv_results":[]}`)
+	}))
+	defer server.Close()
+
+	client := newTestClient(server.URL, 0)
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	if _, err := client.FindTVShowByTVDBID(ctx, 1); !errors.Is(err, context.Canceled) {
+		t.Errorf("expected the cancellation, got %v", err)
+	}
+	if calls != 0 {
+		t.Errorf("expected no request, got %d", calls)
 	}
 }
 
