@@ -379,6 +379,7 @@ tr[aria-expanded="true"] .row-chevron,
 
 /* Title panel: one movie or series */
 .title-panel {
+  container-type: inline-size;
   position: fixed;
   top: 0;
   right: 0;
@@ -396,14 +397,26 @@ tr[aria-expanded="true"] .row-chevron,
 }
 
 .title-panel-hero {
-  display: flex;
-  align-items: flex-end;
-  gap: 1.25rem;
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  flex: none;
+  grid-template-areas: 'heading' 'about';
+  align-content: end;
+  gap: 0.9rem 1.25rem;
   min-height: 9rem;
   padding: 1rem;
+  overflow: hidden;
   color: var(--on-ink);
   background: var(--ink-1);
   border-radius: var(--radius-lg);
+}
+
+.title-panel-hero.has-poster {
+  grid-template-areas: 'poster heading' 'poster about';
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  align-content: start;
 }
 
 .title-panel-hero[data-ink="1"] { background: var(--ink-2); }
@@ -412,9 +425,30 @@ tr[aria-expanded="true"] .row-chevron,
 .title-panel-hero[data-ink="4"] { background: var(--ink-5); }
 .title-panel-hero[data-ink="5"] { background: var(--ink-6); }
 
+/* The blurred poster behind the hero, dimmed enough for white text over any image. */
+.title-panel-ambient {
+  position: absolute;
+  inset: -4rem;
+  z-index: -2;
+  width: calc(100% + 8rem);
+  height: calc(100% + 8rem);
+  max-width: none;
+  object-fit: cover;
+  filter: blur(36px) saturate(1.4);
+}
+
+.title-panel-hero.has-poster::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: '';
+  background: var(--hero-scrim);
+}
+
 .title-panel-poster {
-  flex: none;
-  width: clamp(7rem, 34%, 12rem);
+  grid-area: poster;
+  align-self: start;
+  width: 12rem;
   aspect-ratio: 2 / 3;
   object-fit: cover;
   background: var(--ink-scrim);
@@ -425,7 +459,7 @@ tr[aria-expanded="true"] .row-chevron,
 
 .title-panel-heading {
   display: flex;
-  flex: 1;
+  grid-area: heading;
   flex-direction: column;
   gap: 0.5rem;
   min-width: 0;
@@ -435,6 +469,7 @@ tr[aria-expanded="true"] .row-chevron,
   font-size: 1.6rem;
   font-weight: 800;
   line-height: 1.05;
+  text-wrap: balance;
   overflow-wrap: break-word;
 }
 
@@ -444,6 +479,61 @@ tr[aria-expanded="true"] .row-chevron,
   align-items: center;
   gap: 0.6rem;
   font-size: 0.85rem;
+}
+
+.title-panel-about {
+  display: flex;
+  grid-area: about;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.title-panel-genres {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.title-panel-overview {
+  max-width: 70ch;
+  font-size: 0.85rem;
+  line-height: 1.55;
+}
+
+.title-panel-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-top: auto;
+}
+
+/* Scores and external pages on one line. */
+.title-panel-foot .media-links-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.title-panel-foot .ratings-row-placeholder { width: 8rem; }
+
+.title-panel-ref { font-size: 0.75rem; }
+
+/* The accent focus ring would vanish into some posters and inks. */
+.title-panel-hero a:focus-visible { outline-color: var(--on-ink); }
+
+/* Too narrow for text beside the poster: it keeps the title company only. */
+@container (max-width: 34rem) {
+  .title-panel-hero.has-poster {
+    grid-template-areas: 'poster heading' 'about about';
+    grid-template-rows: auto auto;
+  }
+
+  .title-panel-poster { width: 7rem; }
+
+  .title-panel-hero.has-poster .title-panel-heading { align-self: end; }
 }
 
 .episode-list {

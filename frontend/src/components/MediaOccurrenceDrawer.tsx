@@ -96,30 +96,43 @@ export function OccurrenceActions({ item, onOpenOverride, onDismiss }: MediaOccu
   );
 }
 
+/** Ratings and external pages of the movie or series behind an occurrence. */
+export function TmdbLinks({ item }: { item: PlaylistItem }) {
+  const isMovie = item.content_type === 'movies';
+  const tmdb = isMovie ? item.movie : item.tvshow;
+
+  // Ratings are requested only for an item matched to a movie or TV show, and
+  // load in the background: nothing else waits for them.
+  const { ratings, loading } = useItemRatings(item.id, !!tmdb);
+
+  if (!tmdb) return null;
+
+  const tmdbUrl = tmdb.tmdb_id ? `https://www.themoviedb.org/${isMovie ? 'movie' : 'tv'}/${tmdb.tmdb_id}` : null;
+  const imdbUrl = tmdb.imdb_id ? `https://www.imdb.com/title/${tmdb.imdb_id}` : null;
+  const tvdbUrl = tmdb.tvdb_id ? `https://thetvdb.com/?tab=series&id=${tmdb.tvdb_id}` : null;
+
+  return (
+    <div className="media-links-row">
+      <RatingsBadges ratings={ratings} loading={loading} tmdbUrl={tmdbUrl} />
+      <ExternalLinks imdbUrl={imdbUrl} tvdbUrl={tvdbUrl} />
+    </div>
+  );
+}
+
 interface TmdbOverviewProps {
   item: PlaylistItem;
   /** Off where the facts describe a whole series rather than one episode. */
   showPosition?: boolean;
-  /** Off where the poster is already shown above, in a panel hero. */
-  showPoster?: boolean;
 }
 
 /** What TMDB knows about the movie or series behind an occurrence. */
-export function TmdbOverview({ item, showPosition = true, showPoster = true }: TmdbOverviewProps) {
+export function TmdbOverview({ item, showPosition = true }: TmdbOverviewProps) {
   const { t } = useTranslation('playlist');
-
-  // Ratings are requested only for an item matched to a movie or TV show, and
-  // load in the background: nothing below waits for them.
-  const isMatchedItem = !!(item.content_type === 'movies' ? item.movie : item.tvshow);
-  const { ratings, loading: ratingsLoading } = useItemRatings(item.id, isMatchedItem);
 
   const isMovie = item.content_type === 'movies';
   const tmdb = isMovie ? item.movie : item.tvshow;
   const { season, episode } = seasonAndEpisode(item);
   const posterUrl = tmdb?.poster_path ? `https://image.tmdb.org/t/p/w342${tmdb.poster_path}` : null;
-  const tmdbUrl = tmdb?.tmdb_id ? `https://www.themoviedb.org/${isMovie ? 'movie' : 'tv'}/${tmdb.tmdb_id}` : null;
-  const imdbUrl = tmdb?.imdb_id ? `https://www.imdb.com/title/${tmdb.imdb_id}` : null;
-  const tvdbUrl = tmdb?.tvdb_id ? `https://thetvdb.com/?tab=series&id=${tmdb.tvdb_id}` : null;
 
   return (
     <section className="dl-section">
@@ -127,7 +140,7 @@ export function TmdbOverview({ item, showPosition = true, showPoster = true }: T
       {tmdb ? (
         <>
           <div className="occ-tmdb">
-            {showPoster && posterUrl && (
+            {posterUrl && (
               <img src={posterUrl} alt={t('drawer.posterAlt', { title: tmdb.tmdb_title })} className="occ-poster" />
             )}
             <dl className="dl-facts occ-facts">
@@ -144,10 +157,7 @@ export function TmdbOverview({ item, showPosition = true, showPoster = true }: T
           {tmdb.overview && (
             <p className="occ-overview"><strong>{t('drawer.synopsis')}</strong> {tmdb.overview}</p>
           )}
-          <div className="media-links-row">
-            <RatingsBadges ratings={ratings} loading={ratingsLoading} tmdbUrl={tmdbUrl} />
-            <ExternalLinks imdbUrl={imdbUrl} tvdbUrl={tvdbUrl} />
-          </div>
+          <TmdbLinks item={item} />
         </>
       ) : (
         <div className="arr-state occ-empty">{t('drawer.noTmdbAssociation', { type: item.content_type })}</div>

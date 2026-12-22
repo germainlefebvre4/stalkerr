@@ -59,13 +59,15 @@ const PAIRS = [
   ['status-neutral-text', 'status-neutral-bg'],
   ['status-success-text', 'bg-card'], ['status-failed-text', 'bg-card'], ['status-pending-text', 'bg-card'],
   ...[1, 2, 3, 4, 5, 6].map(n => ['on-ink', `ink-${n}`]),
+  // Worst case behind the scrim: a white poster.
+  ['on-ink', 'hero-scrim', 'on-ink'],
 ];
 
 let failures = 0;
 for (const [name, set] of [['dark', dark], ['light', light]]) {
   const base = rgb(resolve(set, set['bg-card']), [0, 0, 0]);
-  for (const [fg, bg] of PAIRS) {
-    const bgc = rgb(resolve(set, set[bg]), base);
+  for (const [fg, bg, under] of PAIRS) {
+    const bgc = rgb(resolve(set, set[bg]), under ? rgb(resolve(set, set[under]), base) : base);
     const fgc = rgb(resolve(set, set[fg]), bgc);
     const r = ratio(fgc, bgc);
     const ok = r >= 4.5;
