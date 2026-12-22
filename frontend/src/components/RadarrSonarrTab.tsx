@@ -9,13 +9,14 @@ import { useRadarrSonarrView } from '../hooks/useRadarrSonarrView';
 import { seriesPosterLookupUrl } from '../hooks/usePosterUrl';
 import { getProcessingStatus, getDownloadStatus, getProcessingStatusBadgeClass, getDownloadStatusBadgeClass } from '../utils/pipelineState';
 import { padNumber, seriesBadgeClass } from '../utils/arrStatus';
+import { seasonRangeLabel } from '../utils/playlistCards';
 import { Pagination } from './Pagination';
 import { MediaOccurrenceDrawer, MediaOccurrenceDrawerBody } from './MediaOccurrenceDrawer';
 import { TitleHero } from './TitleHero';
 import { ArrFilterBar } from './ArrFilterBar';
 import { ArrSummaryPanel } from './ArrSummaryPanel';
 import { ArrListHeader, MovieRow, SeriesRow } from './ArrRows';
-import { FichierChip, SuiviChip } from './ArrChips';
+import { FichierChip, HeroArrBadges, SuiviChip } from './ArrChips';
 import { api, ApiError } from '../services/api';
 import radarrIcon from '../assets/icons/radarr.svg';
 import sonarrIcon from '../assets/icons/sonarr.svg';
@@ -210,6 +211,9 @@ export function RadarrSonarrTab({
         return { season, matchedCount, totalCount: sortedEpisodes.length, episodes: sortedEpisodes };
       });
   }, [seriesDetail]);
+
+  // The seasons of the monitored episodes, sorted like their groups.
+  const heroSeasons = seasonRangeLabel(seasonGroups[0]?.season, seasonGroups[seasonGroups.length - 1]?.season);
 
   const handleOccurrenceClick = (occurrenceId: number) => {
     api.getItem(occurrenceId)
@@ -499,11 +503,8 @@ export function RadarrSonarrTab({
                       item={movieDetail.movie && { id: movieDetail.occurrences[0]?.id, content_type: 'movies', movie: movieDetail.movie }}
                     >
                       {selectedMovie.year ? <span className="tabular">{selectedMovie.year}</span> : null}
+                      <HeroArrBadges monitored={selectedMovie.monitored} state={selectedMovie.file_state} />
                     </TitleHero>
-                    <div className="arr-detail-chips">
-                      <SuiviChip monitored={selectedMovie.monitored} />
-                      <FichierChip state={selectedMovie.file_state} monitored={selectedMovie.monitored} />
-                    </div>
 
                     {!movieDetail.matched ? (
                       <div className="arr-state occ-empty">
@@ -533,11 +534,14 @@ export function RadarrSonarrTab({
                       }}
                     >
                       {selectedSeries.year ? <span className="tabular">{selectedSeries.year}</span> : null}
+                      {heroSeasons && <span className="tabular">{heroSeasons}</span>}
+                      {selectedSeries.episode_count > 0 && (
+                        <span className="tabular">
+                          {tPlaylist('titlePanel.downloadedCount', { done: selectedSeries.episode_file_count, total: selectedSeries.episode_count })}
+                        </span>
+                      )}
+                      <HeroArrBadges monitored={selectedSeries.monitored} state={selectedSeries.file_state} />
                     </TitleHero>
-                    <div className="arr-detail-chips">
-                      <SuiviChip monitored={selectedSeries.monitored} />
-                      <FichierChip state={selectedSeries.file_state} monitored={selectedSeries.monitored} counts={{ files: selectedSeries.episode_file_count, aired: selectedSeries.episode_count }} />
-                    </div>
 
                     <div className="dl-section">
                       <h3 className="drawer-section-title">{t('drawer.episodesSection')}</h3>

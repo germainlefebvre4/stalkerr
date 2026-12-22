@@ -499,8 +499,12 @@ describe('RadarrSonarrTab Suivi and Fichier filters', () => {
     fireEvent.click(screen.getByText('Example Series'));
 
     await waitFor(() => expect(screen.getByText('Season 1')).toBeInTheDocument());
-    // Header carries the series ratio badge (the table row behind the drawer also has one).
-    expect(screen.getAllByText('Partial 1/2').length).toBeGreaterThanOrEqual(2);
+    // The hero line reads like the title panel's: seasons, count, then verdicts.
+    const hero = document.querySelector('.title-panel-summary') as HTMLElement;
+    expect(within(hero).getByText('S01')).toBeInTheDocument();
+    expect(within(hero).getByText('1 of 2 downloaded')).toBeInTheDocument();
+    expect(within(hero).getByText('Monitored').dataset.kind).toBe('active');
+    expect(within(hero).getByText('Partial').dataset.kind).toBe('pending');
 
     fireEvent.click(screen.getByText('Season 1'));
     const downloadedRow = screen.getByText('S01 E01').closest('tr')!;

@@ -398,7 +398,7 @@ Wherever a movie, series, or episode shows its Fichier state, the badge SHALL re
 - **THEN** its Fichier badge SHALL read Téléchargé and be green, whether or not it is monitored
 
 ### Requirement: Sidepanel header shows the selected item's Suivi and Fichier
-The sidepanel opened for a selected movie or series SHALL display that item's Suivi (Surveillé or Non surveillé) and Fichier badge next to its title/year header, using the same badge conventions as the table.
+The sidepanel opened for a selected movie or series SHALL display that item's Suivi (Surveillé or Non surveillé) and Fichier badge in the line under the title of its header, with the table's wording and colour meanings, as solid status badges readable over a poster.
 
 #### Scenario: Sidepanel header for a movie
 - **WHEN** the user selects a movie row and its sidepanel opens
@@ -406,7 +406,14 @@ The sidepanel opened for a selected movie or series SHALL display that item's Su
 
 #### Scenario: Sidepanel header for a series
 - **WHEN** the user selects a series row and its sidepanel opens
-- **THEN** the header SHALL display that series' Suivi and Fichier badges, with the ratio when Partiel, alongside its title and year
+- **THEN** the header SHALL display, alongside its title and year, the monitored season range, the number of episodes downloaded out of those aired, and that series' Suivi and Fichier badges (without repeating the ratio)
+
+### Requirement: Sidepanel header presents the title whether or not the playlist holds it
+The header of the movie or series sidepanel SHALL show the same presentation as the Playlist title panel: genres, synopsis, ratings, external links and TMDB id. A title with no playlist match SHALL be described from TMDB in the configured language, and SHALL keep its title, year and badges when TMDB is disabled or does not answer in time.
+
+#### Scenario: Movie absent from the playlist
+- **WHEN** the user opens the sidepanel of a movie with no playlist match and TMDB is available
+- **THEN** the header SHALL show its genres, synopsis, ratings, external links and TMDB id
 
 ### Requirement: Episode rows display their own Suivi and Fichier
 Each monitored-episode row in the Séries sidepanel's per-episode breakdown SHALL display its own Suivi and Fichier (Téléchargé or Absent) from Sonarr's per-episode state, in addition to its existing matched/unmatched playlist badge.

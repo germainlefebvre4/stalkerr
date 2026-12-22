@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { HeroWork } from '../types';
-import { useItemRatings } from '../hooks/useItemRatings';
+import { useItemRatings, useTitleRatings } from '../hooks/useItemRatings';
 import { usePosterUrl } from '../hooks/usePosterUrl';
 import { inkIndex } from '../utils/playlistCards';
 import { RatingsBadges } from './RatingsBadges';
@@ -12,9 +12,13 @@ function TmdbLinks({ item }: { item: HeroWork }) {
   const isMovie = item.content_type === 'movies';
   const tmdb = isMovie ? item.movie : item.tvshow;
 
-  // Ratings are requested only for an item matched to a movie or TV show, and
-  // load in the background: nothing else waits for them.
-  const { ratings, loading } = useItemRatings(item.id ?? 0, !!tmdb && item.id !== undefined);
+  // Ratings are requested only for a known movie or TV show, and load in the
+  // background: nothing else waits for them. A title the playlist holds no item
+  // of is asked for by its TMDB id.
+  const hasItem = item.id !== undefined;
+  const byItem = useItemRatings(item.id ?? 0, !!tmdb && hasItem);
+  const byTitle = useTitleRatings(isMovie ? 'movie' : 'tv', tmdb?.tmdb_id, !hasItem);
+  const { ratings, loading } = hasItem ? byItem : byTitle;
 
   if (!tmdb) return null;
 

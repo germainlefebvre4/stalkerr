@@ -3,6 +3,7 @@ package api
 import (
 	"fmt"
 	"net/http"
+	"strconv"
 
 	"github.com/gin-gonic/gin"
 	"github.com/glefebvre/stalkeer/internal/database"
@@ -11,6 +12,23 @@ import (
 	"github.com/glefebvre/stalkeer/internal/ratings"
 	"gorm.io/gorm"
 )
+
+// getTitleRatings is getItemRatings for a title the playlist holds no item of,
+// named by its media type (movie or tv) and TMDB id.
+func (s *Server) getTitleRatings(c *gin.Context) {
+	mediaType := c.Param("media_type")
+	if mediaType != models.MediaTypeMovie && mediaType != models.MediaTypeTV {
+		respondError(c, http.StatusBadRequest, "invalid_media_type", "invalid media_type: "+mediaType+" (expected movie or tv)")
+		return
+	}
+	tmdbID, err := strconv.Atoi(c.Param("tmdb_id"))
+	if err != nil || tmdbID <= 0 {
+		respondError(c, http.StatusBadRequest, "invalid_tmdb_id", "invalid tmdb_id: expected a positive integer")
+		return
+	}
+
+	c.JSON(http.StatusOK, toItemRatingsResponse(s.ratings.Get(mediaType, tmdbID)))
+}
 
 // toItemRatingsResponse maps a service result to the API shape. The
 // Rotten Tomatoes link is built here as fixed origin + validated relative

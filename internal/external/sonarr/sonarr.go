@@ -43,6 +43,7 @@ type Series struct {
 	// TMDBID is returned by Sonarr v4 only; it is 0 on v3 or when Sonarr could
 	// not resolve the series.
 	TMDBID            int       `json:"tmdbId"`
+	IMDBID            string    `json:"imdbId"`
 	Path              string    `json:"path"`
 	Monitored         bool      `json:"monitored"`
 	SeasonCount       int       `json:"seasonCount"`

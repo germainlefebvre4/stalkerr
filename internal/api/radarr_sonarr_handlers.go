@@ -174,6 +174,7 @@ type OccurrenceResponse struct {
 }
 
 // RadarrMovieMatchesResponse is the sidepanel detail for a single Radarr movie.
+// Movie presents it, from the playlist when matched and from TMDB otherwise.
 type RadarrMovieMatchesResponse struct {
 	Matched     bool                 `json:"matched"`
 	Movie       *MovieResponse       `json:"movie,omitempty"`
@@ -193,8 +194,8 @@ type SonarrSeriesEpisodeItem struct {
 
 // SonarrSeriesEpisodesResponse is the sidepanel detail for a single Sonarr series.
 type SonarrSeriesEpisodesResponse struct {
-	// TVShow presents the series, from one of its matched episodes; absent when
-	// none is matched.
+	// TVShow presents the series, from one of its matched episodes, or from TMDB
+	// when none is matched.
 	TVShow   *TVShowResponse           `json:"tvshow,omitempty"`
 	Episodes []SonarrSeriesEpisodeItem `json:"episodes"`
 }
@@ -729,6 +730,9 @@ func (s *Server) getRadarrMovieMatches(c *gin.Context) {
 
 	result := matches[movie.ID]
 	response := RadarrMovieMatchesResponse{Matched: result.Matched, Occurrences: []OccurrenceResponse{}}
+	if !result.Matched {
+		response.Movie = s.presentRadarrMovie(c.Request.Context(), *movie)
+	}
 	if result.Matched && result.Movie != nil {
 		movieResp := toMovieResponse(*result.Movie)
 		response.Movie = &movieResp
@@ -826,7 +830,12 @@ func (s *Server) getSonarrSeriesEpisodes(c *gin.Context) {
 		items[i] = item
 	}
 
-	c.JSON(http.StatusOK, SonarrSeriesEpisodesResponse{TVShow: presentingEpisode(details), Episodes: items})
+	tvshow := presentingEpisode(details)
+	if tvshow == nil {
+		tvshow = s.presentSonarrSeries(c.Request.Context(), *series)
+	}
+
+	c.JSON(http.StatusOK, SonarrSeriesEpisodesResponse{TVShow: tvshow, Episodes: items})
 }
 
 // presentingEpisode picks the matched episode that presents its series: the

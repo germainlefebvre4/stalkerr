@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next';
 import type { FileState } from '../types';
+import type { BadgeKind } from './playlistCards';
 
 export function seriesBadgeClass(matched: number, monitored: number): string {
   if (monitored === 0 || matched === 0) return 'badge-pending';
@@ -24,6 +25,20 @@ export function fichierBadgeClass(state: FileState, monitored: boolean): string 
     case 'downloaded': return 'badge-success';
     case 'partial': return 'badge-pending';
     default: return monitored ? 'badge-failed' : 'badge-neutral';
+  }
+}
+
+// The same two verdicts as solid badges, for the title hero: the tinted chips
+// above are unreadable over a poster.
+export function suiviBadgeKind(monitored: boolean): BadgeKind {
+  return monitored ? 'active' : 'missing';
+}
+
+export function fichierBadgeKind(state: FileState, monitored: boolean): BadgeKind {
+  switch (state) {
+    case 'downloaded': return 'ok';
+    case 'partial': return 'pending';
+    default: return monitored ? 'error' : 'missing';
   }
 }
 

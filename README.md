@@ -696,6 +696,7 @@ GET /api/v1/tmdb/search   # Proxy a TMDB search query
 
 ```bash
 GET /api/v1/items/:id/ratings   # TMDB score + Rotten Tomatoes Tomatometer/Popcornmeter of the item's movie or series
+GET /api/v1/ratings/:media_type/:tmdb_id   # Same, for a movie or tv title with no playlist item
 ```
 
 ## Configuration

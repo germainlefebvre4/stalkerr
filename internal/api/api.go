@@ -194,6 +194,8 @@ func (s *Server) setupRoutes() {
 			items.GET("/:id/ratings", s.getItemRatings)
 		}
 
+		v1.GET("/ratings/:media_type/:tmdb_id", s.getTitleRatings)
+
 		// Suggestions: well-rated, not yet owned titles (stored scores; Radarr/Sonarr read-only snapshot)
 		v1.GET("/suggestions", s.listSuggestions)
 		// Dismissals: titles the user is not interested in (the only writes of the suggestions feature)
