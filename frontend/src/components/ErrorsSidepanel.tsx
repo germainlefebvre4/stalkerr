@@ -6,6 +6,7 @@ import { formatDate } from '../utils/date';
 import { errorTitle, errorTypeLabel, getErrorReasons } from '../utils/errorReasons';
 import { downloadWork } from '../utils/downloadsView';
 import { TitleHero, WorkSummary } from './TitleHero';
+import { SourceUrl } from './SourceUrl';
 import { api } from '../services/api';
 
 interface ErrorsSidepanelProps {
@@ -338,7 +339,7 @@ export function ErrorsSidepanel({ item, onOpenChange, onChanged }: ErrorsSidepan
 
               <section className="dl-section">
                 <h3 className="drawer-section-title">{t('drawer.sourceSection')}</h3>
-                <p className="dl-path-line">{item.url}</p>
+                <SourceUrl url={item.url} />
               </section>
             </div>
           )}

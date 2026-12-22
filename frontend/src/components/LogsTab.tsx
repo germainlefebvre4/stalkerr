@@ -7,6 +7,7 @@ import { formatDate, formatRunDuration } from '../utils/date';
 import { getLogStatusBadgeClass, logStatusLabel } from '../utils/logState';
 import { ChipGroup, type ChipOption } from './ChipGroup';
 import { FilterBar } from './FilterBar';
+import { redactUrls } from '../utils/urls';
 
 interface LogsTabProps {
   logs: ProcessingLog[];
@@ -84,7 +85,7 @@ export function LogsTab({ logs, logsLoading, onFetchLogs, onRowClick }: LogsTabP
                     </span>
                     <span className="log-outcome">
                       {log.error_message ? (
-                        <span className="log-error" title={log.error_message}>{log.error_message}</span>
+                        <span className="log-error" title={redactUrls(log.error_message)}>{redactUrls(log.error_message)}</span>
                       ) : hasCounts ? (
                         <span className="log-counts">
                           <span><b className="tabular">{log.movies_count?.toLocaleString()}</b> {t('counts.movies')}</span>

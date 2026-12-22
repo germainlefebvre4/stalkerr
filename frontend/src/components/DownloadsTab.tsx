@@ -11,6 +11,8 @@ import { DownloadsFilterBar } from './DownloadsFilterBar';
 import { DownloadsSummaryList } from './DownloadsSummaryList';
 import { Pagination } from './Pagination';
 import { TitleHero, WorkSummary } from './TitleHero';
+import { SourceUrl } from './SourceUrl';
+import { redactUrls } from '../utils/urls';
 
 interface DownloadsTabProps {
   downloads: DownloadEnriched[];
@@ -216,7 +218,7 @@ export function DownloadsTab({
                   )}
 
                   {item.status === 'failed' && item.error_message && (
-                    <div className="arr-panel-error" role="alert">{item.error_message}</div>
+                    <div className="arr-panel-error" role="alert">{redactUrls(item.error_message)}</div>
                   )}
 
                   {/* One well for the file and all that is known about it: its
@@ -262,18 +264,18 @@ export function DownloadsTab({
                       </>
                     )}
 
-                    <div className="dl-path-lines">
-                      {item.status === 'completed' && item.download_path ? (
+                    {item.status === 'completed' && item.download_path ? (
+                      <div className="dl-path-lines">
                         <p className="dl-path-line">{item.download_path}</p>
-                      ) : item.target_path || item.staging_path ? (
-                        <>
-                          {item.target_path && <p className="dl-path-line">{t('plannedPath', { path: item.target_path })}</p>}
-                          {item.staging_path && <p className="dl-path-line is-muted">{t('stagingPath', { path: item.staging_path })}</p>}
-                        </>
-                      ) : (
-                        <p className="dl-path-line">{item.url}</p>
-                      )}
-                    </div>
+                      </div>
+                    ) : item.target_path || item.staging_path ? (
+                      <div className="dl-path-lines">
+                        {item.target_path && <p className="dl-path-line">{t('plannedPath', { path: item.target_path })}</p>}
+                        {item.staging_path && <p className="dl-path-line is-muted">{t('stagingPath', { path: item.staging_path })}</p>}
+                      </div>
+                    ) : (
+                      <SourceUrl url={item.url} />
+                    )}
                   </div>
                 </section>
               </div>

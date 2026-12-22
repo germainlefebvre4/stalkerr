@@ -309,6 +309,25 @@ button.dl-row:focus-visible {
   border-radius: 0;
 }
 
+/* The source URL, folded: its own well, or the last row of the file's. */
+.source-url {
+  margin: 0;
+  background: var(--bg-app);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  overflow: clip;
+}
+
+.dl-file > .source-url {
+  padding: 0;
+  background: none;
+  border-width: 0;
+}
+
+.dl-file > * + .source-url {
+  border-top-width: 1px;
+}
+
 /* The three specs share one line, on phones too. */
 .dl-file .dl-facts {
   grid-template-columns: repeat(3, minmax(0, 1fr));

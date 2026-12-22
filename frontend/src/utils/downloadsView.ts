@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next';
 import type { DownloadEnriched, HeroWork } from '../types';
+import { sourceName } from './urls';
 
 export function filepathBase(path: string): string {
   const parts = path.split('/');
@@ -7,7 +8,7 @@ export function filepathBase(path: string): string {
 }
 
 export function downloadTitle(item: DownloadEnriched): string {
-  return item.content?.title || (item.download_path ? filepathBase(item.download_path) : item.url);
+  return item.content?.title || (item.download_path ? filepathBase(item.download_path) : sourceName(item.url));
 }
 
 /** The work a download was matched to; undefined when it has none. */

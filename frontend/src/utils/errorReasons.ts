@@ -1,5 +1,6 @@
 import { TFunction } from 'i18next';
 import { DownloadEnriched } from '../types';
+import { sourceName } from './urls';
 
 export interface ErrorReasonBadge {
   key: 'missing_year' | 'year_mismatch' | 'unknown_format' | 'duplicate_download';
@@ -25,7 +26,7 @@ export function getErrorReasons(item: DownloadEnriched, t: TFunction): ErrorReas
 }
 
 export function errorTitle(item: DownloadEnriched): string {
-  return item.content?.title || item.file_info?.file_name || item.file_info?.folder_name || item.url;
+  return item.content?.title || item.file_info?.file_name || item.file_info?.folder_name || sourceName(item.url);
 }
 
 export function errorTypeLabel(item: DownloadEnriched, t: TFunction): string {

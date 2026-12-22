@@ -75,7 +75,7 @@ function renderDownloadsTab(downloads: DownloadEnriched[], overrides: Pagination
 }
 
 function openDrawer(download: DownloadEnriched) {
-  const title = download.content?.title || download.url;
+  const title = download.content?.title || download.url.split('/').pop()!;
   fireEvent.click(screen.getByText(new RegExp(title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))));
 }
 
@@ -384,7 +384,7 @@ describe('DownloadsTab file section paths', () => {
     expect(screen.queryByText('/downloads/radarr/Prefilled Movie (2024)/Prefilled Movie (2024) [1080p]')).not.toBeInTheDocument();
   });
 
-  it('falls back to the url when none of download_path, target_path, or staging_path are present', () => {
+  it('falls back to the url, folded away, when none of download_path, target_path, or staging_path are present', () => {
     const download = {
       ...baseDownload,
       status: 'pending' as const,
@@ -393,7 +393,9 @@ describe('DownloadsTab file section paths', () => {
     renderDownloadsTab([download]);
     openDrawer(download);
 
-    expect(screen.getByText(download.url)).toBeInTheDocument();
+    expect(screen.getByText(download.url)).not.toBeVisible();
+    fireEvent.click(screen.getByText(i18n.t('playlist:drawer.rawUrlSection')));
+    expect(screen.getByText(download.url)).toBeVisible();
   });
 });
 

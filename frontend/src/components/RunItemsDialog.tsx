@@ -8,6 +8,7 @@ import { PlaylistItemsTable } from './PlaylistItemsTable';
 import { Pagination } from './Pagination';
 import { getLogStatusBadgeClass, logStatusLabel } from '../utils/logState';
 import { MediaOccurrenceDrawer } from './MediaOccurrenceDrawer';
+import { redactUrls } from '../utils/urls';
 
 const RUN_ITEMS_LIMIT = 10;
 
@@ -101,7 +102,7 @@ export function RunItemsDialog({
               <div><dt>{t('table.itemCount')}</dt><dd className="tabular">{log.item_count}</dd></div>
             </dl>
           )}
-          {log?.error_message && <div className="arr-panel-error" role="alert">{log.error_message}</div>}
+          {log?.error_message && <div className="arr-panel-error" role="alert">{redactUrls(log.error_message)}</div>}
 
           <PlaylistItemsTable
             items={items}
