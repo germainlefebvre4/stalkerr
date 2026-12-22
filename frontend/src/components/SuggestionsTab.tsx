@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import * as Tabs from '@radix-ui/react-tabs';
-import { ArrowLeft, EyeOff, RefreshCw } from 'lucide-react';
+import { ArrowLeft, EyeOff, LayoutGrid, List, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { SuggestionEntry, SuggestionMode, SuggestionType } from '../types';
-import { suggestionKey, useSuggestions } from '../hooks/useSuggestions';
+import { suggestionKey, useSuggestions, type SuggestionSection } from '../hooks/useSuggestions';
+import { useIsMobile } from '../hooks/useMediaQuery';
 import { ChipGroup, type ChipOption } from './ChipGroup';
 import { FilterBar, type ActiveFilter } from './FilterBar';
 import { DismissedSuggestionsView } from './DismissedSuggestionsView';
@@ -30,12 +31,13 @@ const LIBRARY_SERVICES: { key: 'radarr' | 'sonarr'; name: string; types: Suggest
 function SuggestionsPanel() {
   const { t, i18n } = useTranslation('suggestions');
   const {
-    type, setType, mode, setMode, display, setDisplay, genre, setGenre, decade, setDecade, clearFilters,
+    type, setType, mode, setMode, display, setDisplay, section, setSection, genre, setGenre, decade, setDecade, clearFilters,
     page, setPage, pageSize, zone, list, total, coverage, library, facets, dismissedCount,
     dismiss, dismissing, dismissError, clearDismissError, loading, error, reload,
   } = useSuggestions(true);
   const [selectedEntry, setSelectedEntry] = useState<SuggestionEntry | null>(null);
   const [showDismissed, setShowDismissed] = useState(false);
+  const isMobile = useIsMobile();
 
   const formatNumber = (n: number) => new Intl.NumberFormat(i18n.language).format(n);
 
@@ -77,8 +79,11 @@ function SuggestionsPanel() {
   const showInitialLoading = loading && !hasContent && !error;
   const scoresPending = !loading && !error && total === 0 && !filtersActive
     && coverage !== null && coverage.scored === 0 && coverage.eligible > 0;
-  const emptyForFilters = !loading && !error && total === 0 && filtersActive;
-  const emptyForType = !loading && !error && total === 0 && zone.length === 0 && !scoresPending && !filtersActive;
+  // The mode, the genre and the decade only rule the ranked list: they leave with it.
+  const onRanked = section === 'ranked';
+  const emptyForFilters = !loading && !error && onRanked && total === 0 && filtersActive;
+  const emptyForType = !loading && !error && total === 0 && (onRanked || zone.length === 0) && !scoresPending && !filtersActive;
+  const emptyRecent = !loading && !error && !onRanked && zone.length === 0 && !scoresPending && !emptyForType;
   const showCoverageHint = coverage !== null && coverage.scored < coverage.eligible;
   // Only a configured service that could not be read, and that can hold titles
   // of the selected type, warrants a notice.
@@ -106,14 +111,31 @@ function SuggestionsPanel() {
 
   const activeFilters: ActiveFilter[] = [
     ...(type !== 'all' ? [{ key: 'type', label: t(`typeSelector.${type}`), onRemove: () => setType('all') }] : []),
-    ...(genre !== '' ? [{ key: 'genre', label: genre, onRemove: () => setGenre('') }] : []),
-    ...(decade !== null ? [{ key: 'decade', label: t('filters.decadeSummary', { decade }), onRemove: () => setDecade(null) }] : []),
+    ...(onRanked && genre !== '' ? [{ key: 'genre', label: genre, onRemove: () => setGenre('') }] : []),
+    ...(onRanked && decade !== null ? [{ key: 'decade', label: t('filters.decadeSummary', { decade }), onRemove: () => setDecade(null) }] : []),
   ];
+
+  const rankedLabel = mode === 'discoveries' ? t('mode.discoveries') : t('list.heading');
+  // No count until something is known: a "0" while loading would read as an empty section.
+  const sectionTab = (value: SuggestionSection, label: string, count: number) => (
+    <Tabs.Trigger value={value} className="suggestions-tab">
+      {/* One run of text: the count sits on the label's baseline and wraps with it. */}
+      <span>
+        {label}
+        {!showInitialLoading && <> <span className="suggestions-tab-count tabular">{count}</span></>}
+      </span>
+    </Tabs.Trigger>
+  );
+
+  // On phones a single button flips the view: it shows the one it leads to.
+  const otherDisplay = display === 'list' ? 'album' : 'list';
+  const OtherDisplayIcon = otherDisplay === 'album' ? LayoutGrid : List;
+  const otherDisplayLabel = t(otherDisplay === 'album' ? 'display.showAlbum' : 'display.showList');
 
   return (
     <>
-      <header className="arr-header">
-        <div>
+      <header className={`arr-header${isMobile && !showDismissed ? ' suggestions-header--compact' : ''}`}>
+        <div className="suggestions-heading">
           <h2 className="arr-title">{showDismissed ? t('dismissed.heading') : t('heading')}</h2>
           <p className="arr-subtitle">{showDismissed ? t('dismissed.subtitle') : t('subtitle')}</p>
         </div>
@@ -125,23 +147,47 @@ function SuggestionsPanel() {
             </button>
           ) : (
             <>
-              <div className="suggestions-display">
-                <ViewSwitch
-                  id="suggestions-display-label"
-                  label={t('display.label')}
-                  value={display}
-                  options={(['list', 'album'] as const).map(value => ({ value, label: t(`display.${value}`) }))}
-                  onChange={setDisplay}
-                />
-              </div>
-              <button type="button" onClick={() => setShowDismissed(true)} className="btn-secondary suggestions-dismissed-toggle" aria-label={t('dismissed.openCount', { count: dismissedCount })}>
-                <EyeOff size={15} aria-hidden="true" />
-                {t('dismissed.open')}
-                <span className="suggestions-count tabular" aria-hidden="true">{dismissedCount}</span>
+              {isMobile ? (
+                <button
+                  type="button"
+                  className="suggestions-icon-button"
+                  onClick={() => setDisplay(otherDisplay)}
+                  aria-label={otherDisplayLabel}
+                  title={otherDisplayLabel}
+                >
+                  <OtherDisplayIcon size={20} aria-hidden="true" />
+                </button>
+              ) : (
+                <div className="suggestions-display">
+                  <ViewSwitch
+                    id="suggestions-display-label"
+                    label={t('display.label')}
+                    value={display}
+                    options={(['list', 'album'] as const).map(value => ({ value, label: t(`display.${value}`) }))}
+                    onChange={setDisplay}
+                  />
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => setShowDismissed(true)}
+                className={isMobile ? 'suggestions-icon-button' : 'btn-secondary suggestions-dismissed-toggle'}
+                aria-label={t('dismissed.openCount', { count: dismissedCount })}
+                title={isMobile ? t('dismissed.open') : undefined}
+              >
+                <EyeOff size={isMobile ? 20 : 15} aria-hidden="true" />
+                {!isMobile && t('dismissed.open')}
+                <span className={`${isMobile ? '' : 'suggestions-count '}tabular`} aria-hidden="true">{dismissedCount}</span>
               </button>
-              <button type="button" onClick={handleRefresh} className="btn-secondary arr-refresh suggestions-refresh">
-                <RefreshCw size={15} aria-hidden="true" />
-                {t('refresh')}
+              <button
+                type="button"
+                onClick={handleRefresh}
+                className={isMobile ? 'suggestions-icon-button' : 'btn-secondary arr-refresh suggestions-refresh'}
+                aria-label={isMobile ? t('refresh') : undefined}
+                title={isMobile ? t('refresh') : undefined}
+              >
+                <RefreshCw size={isMobile ? 20 : 15} aria-hidden="true" />
+                {!isMobile && t('refresh')}
               </button>
             </>
           )}
@@ -151,21 +197,26 @@ function SuggestionsPanel() {
       {showDismissed ? (
         <DismissedSuggestionsView onRestored={reload} />
       ) : (
-        <>
+        <Tabs.Root value={section} onValueChange={v => setSection(v as SuggestionSection)}>
+          <Tabs.List className="suggestions-tabs" aria-label={t('sections.label')}>
+            {sectionTab('recent', t('recent.heading'), zone.length)}
+            {sectionTab('ranked', rankedLabel, total)}
+          </Tabs.List>
+
           <FilterBar
-            view={<ChipGroup caption={t('mode.label')} id="suggestions-filter-mode" options={modeChips} value={mode} onChange={v => setMode(v as SuggestionMode)} />}
-            actions={filtersActive && (
+            view={onRanked && <ChipGroup caption={t('mode.label')} id="suggestions-filter-mode" options={modeChips} value={mode} onChange={v => setMode(v as SuggestionMode)} />}
+            actions={onRanked && filtersActive && (
               <button type="button" className="btn-secondary suggestions-filters-clear" onClick={clearFilters}>
                 {t('filters.clear')}
               </button>
             )}
             active={activeFilters}
-            isDefault={type === 'all' && !filtersActive}
+            isDefault={type === 'all' && !(onRanked && filtersActive)}
             // A type change also clears the genre and the decade.
             onReset={() => setType('all')}
           >
             <ChipGroup caption={t('typeSelector.label')} id="suggestions-filter-type" options={typeChips} value={type} onChange={v => setType(v as SuggestionType)} />
-            {showFilters && (
+            {onRanked && showFilters && (
               <>
                 <label className="filter-group suggestions-filter">
                   <span className="filter-caption">{t('filters.genre')}</span>
@@ -203,7 +254,7 @@ function SuggestionsPanel() {
             )}
           </FilterBar>
 
-          {mode === 'discoveries' && (
+          {onRanked && mode === 'discoveries' && (
             <p className="suggestions-notice" role="note">{t('mode.rotationNotice')}</p>
           )}
 
@@ -263,30 +314,37 @@ function SuggestionsPanel() {
             </div>
           )}
 
-          {zone.length > 0 && (
-            <section className="suggestions-section suggestions-zone" aria-labelledby="suggestions-zone-heading">
-              <h3 id="suggestions-zone-heading" className="suggestions-section-heading">
-                {t('recent.heading')} <span className="suggestions-count tabular" aria-hidden="true">{zone.length}</span>
-              </h3>
-              <p className="suggestions-section-subtitle">{t('recent.subtitle')}</p>
-              <div className={gridClass}>{zone.map(entry => renderCard(entry))}</div>
-            </section>
+          {emptyRecent && (
+            <div className="arr-state">
+              <p className="suggestions-state-title">{t('recent.emptyTitle')}</p>
+              <p className="suggestions-state-body">{t('recent.emptyBody')}</p>
+              <button type="button" className="btn-primary" onClick={() => setSection('ranked')}>
+                {t('recent.emptyAction', { section: rankedLabel })}
+              </button>
+            </div>
           )}
 
-          {list.length > 0 && (
-            <section className="suggestions-section suggestions-list" aria-labelledby="suggestions-list-heading" aria-busy={loading}>
-              <h3 id="suggestions-list-heading" className="suggestions-section-heading">
-                {mode === 'discoveries' ? t('list.discoveriesHeading') : t('list.heading')}{' '}
-                <span className="suggestions-count tabular" aria-hidden="true">{total}</span>
-              </h3>
-              <p className="suggestions-section-subtitle">{mode === 'discoveries' ? t('list.discoveriesSubtitle') : t('list.subtitle')}</p>
-              <div className={gridClass}>
-                {list.map((entry, index) => renderCard(entry, mode === 'best' ? rankOffset + index + 1 : undefined))}
-              </div>
-              <Pagination total={total} page={page} setPage={setPage} limit={pageSize} />
-            </section>
-          )}
-        </>
+          <Tabs.Content value="recent" className="suggestions-section suggestions-zone">
+            {zone.length > 0 && (
+              <>
+                <p className="suggestions-section-subtitle">{t('recent.subtitle')}</p>
+                <div className={gridClass}>{zone.map(entry => renderCard(entry))}</div>
+              </>
+            )}
+          </Tabs.Content>
+
+          <Tabs.Content value="ranked" className="suggestions-section suggestions-list" aria-busy={loading}>
+            {list.length > 0 && (
+              <>
+                <p className="suggestions-section-subtitle">{mode === 'discoveries' ? t('list.discoveriesSubtitle') : t('list.subtitle')}</p>
+                <div className={gridClass}>
+                  {list.map((entry, index) => renderCard(entry, mode === 'best' ? rankOffset + index + 1 : undefined))}
+                </div>
+                <Pagination total={total} page={page} setPage={setPage} limit={pageSize} />
+              </>
+            )}
+          </Tabs.Content>
+        </Tabs.Root>
       )}
 
       <MediaOccurrenceDrawer

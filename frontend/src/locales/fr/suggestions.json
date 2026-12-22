@@ -11,11 +11,19 @@
   "display": {
     "label": "Affichage",
     "list": "Liste",
-    "album": "Album"
+    "album": "Album",
+    "showAlbum": "Afficher en album",
+    "showList": "Afficher en liste"
+  },
+  "sections": {
+    "label": "Sections"
   },
   "recent": {
     "heading": "Récemment traités",
-    "subtitle": "Titres les mieux notés arrivés ces 7 derniers jours"
+    "subtitle": "Titres les mieux notés arrivés ces 7 derniers jours",
+    "emptyTitle": "Rien de nouveau ces 7 derniers jours",
+    "emptyBody": "Aucun titre noté que vous n'avez pas encore n'est arrivé cette semaine.",
+    "emptyAction": "Voir l'onglet {{section}}"
   },
   "list": {
     "heading": "Les mieux notés",

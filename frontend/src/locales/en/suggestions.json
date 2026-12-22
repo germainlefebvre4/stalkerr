@@ -11,11 +11,19 @@
   "display": {
     "label": "Display",
     "list": "List",
-    "album": "Album"
+    "album": "Album",
+    "showAlbum": "Show as album",
+    "showList": "Show as list"
+  },
+  "sections": {
+    "label": "Sections"
   },
   "recent": {
     "heading": "Recently processed",
-    "subtitle": "Best-rated titles that arrived in the last 7 days"
+    "subtitle": "Best-rated titles that arrived in the last 7 days",
+    "emptyTitle": "Nothing new in the last 7 days",
+    "emptyBody": "No rated title you do not have yet arrived this week.",
+    "emptyAction": "Go to {{section}}"
   },
   "list": {
     "heading": "Best rated",

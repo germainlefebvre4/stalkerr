@@ -16,17 +16,123 @@
   padding-inline: 0.85rem;
 }
 
-/* Phones: the switch takes its own full row, as on the Playlist. */
-@media (max-width: 767.98px) {
-  .suggestions-display,
-  .suggestions-display .control-group,
-  .suggestions-display .segmented,
-  .suggestions-display .segmented-option {
-    flex: 1 1 auto;
-    justify-content: center;
-  }
+/* The two sections: bare underline tabs on a hairline, above the filters that
+   change with them. They are navigation, unlike the List / Album switch. */
+.suggestions-tabs {
+  display: flex;
+  gap: 1.5rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--border-color);
+}
 
-  .suggestions-display { flex-basis: 100%; }
+.suggestions-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0 0.125rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.suggestions-tab:hover,
+.suggestions-tab[data-state="active"] {
+  color: var(--text-main);
+}
+
+.suggestions-tab[data-state="active"]::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--accent-text);
+}
+
+.suggestions-tab:focus-visible,
+.suggestions-icon-button:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.suggestions-tab-count {
+  margin-left: 0.2rem;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+/* Phones (the class is set by the page): the actions sit on the title's line as
+   bare icons, and the subtitle runs the full width below. */
+.suggestions-header--compact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 0.25rem;
+  row-gap: 0;
+}
+
+.suggestions-header--compact .suggestions-heading {
+  display: contents;
+}
+
+.suggestions-header--compact .arr-title {
+  grid-area: 1 / 1;
+}
+
+.suggestions-header--compact .arr-subtitle {
+  grid-area: 2 / 1 / 3 / -1;
+}
+
+.suggestions-header--compact .suggestions-header-actions {
+  grid-area: 1 / 2;
+  flex-wrap: nowrap;
+  gap: 0;
+  /* The icons' own padding already sets them in from the edge. */
+  margin-right: -0.6rem;
+}
+
+.suggestions-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  padding: 0 0.5rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.suggestions-icon-button:hover {
+  color: var(--text-main);
+  background: var(--bg-raised);
+}
+
+@media (max-width: 767.98px) {
+  /* Two halves of the width: larger targets, and the underline reads as a switch. */
+  .suggestions-tabs { gap: 0; }
+  .suggestions-tab { flex: 1; }
+}
+
+@media (min-width: 768px) {
+  /* Room for the focus ring around each label. */
+  .suggestions-tabs { gap: 1rem; }
+  .suggestions-tab { padding-inline: 0.5rem; }
+}
+
+@media (max-width: 359.98px) {
+  /* Keeps each French label and its count on one line: the longer one takes
+     more than half. */
+  .suggestions-tab { flex: auto; font-size: 0.8rem; }
 }
 
 .suggestions-dismissed-toggle {
@@ -125,16 +231,7 @@
 }
 
 .suggestions-section {
-  margin-top: 1.5rem;
-}
-
-.suggestions-section-heading {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  font-size: 1.05rem;
-  font-weight: 800;
-  color: var(--text-main);
+  margin-top: 1rem;
 }
 
 .suggestions-section-subtitle {
