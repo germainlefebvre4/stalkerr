@@ -285,6 +285,35 @@ button.dl-row:focus-visible {
   overflow-wrap: anywhere;
 }
 
+/* The file's tinted well: one surface, its parts set apart by a rule. */
+.dl-file {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-app);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.dl-file > * {
+  padding: 0.75rem;
+}
+
+.dl-file > * + * {
+  border-top: 1px solid var(--border-color);
+}
+
+/* Inside the well the name needs no box of its own. */
+.dl-file > .dl-path {
+  background: none;
+  border-width: 0;
+  border-radius: 0;
+}
+
+/* The three specs share one line, on phones too. */
+.dl-file .dl-facts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .dl-chips,
 .dl-actions {
   display: flex;

@@ -219,57 +219,63 @@ export function DownloadsTab({
                     <div className="arr-panel-error" role="alert">{item.error_message}</div>
                   )}
 
-                  {item.file_info && (
-                    <div className="dl-path">
-                      <div className="dl-path-folder">{t('folder', { name: item.file_info.folder_name })}</div>
-                      {item.file_info.file_name && <div className="dl-path-file">└─ {item.file_info.file_name}</div>}
-                    </div>
-                  )}
-                  {item.status === 'completed' && item.download_path ? (
-                    <p className="dl-path-line">{item.download_path}</p>
-                  ) : item.target_path || item.staging_path ? (
+                  {/* One well for the file and all that is known about it: its
+                      name, the checks it passed or failed, its specs, then where
+                      it is. */}
+                  <div className="dl-file">
+                    {item.file_info && (
+                      <>
+                        <div className="dl-path">
+                          <div className="dl-path-folder">{t('folder', { name: item.file_info.folder_name })}</div>
+                          {item.file_info.file_name && <div className="dl-path-file">└─ {item.file_info.file_name}</div>}
+                        </div>
+
+                        <div>
+                          <h4 className="sr-only">{t('drawer.validationSection')}</h4>
+                          <div className="dl-chips">
+                            {isLowQuality && (
+                              <span className="badge badge--dot badge-pending">{t('lowQualityBadge', { resolution: item.file_info.detected_resolution })}</span>
+                            )}
+                            {hasYearIssue ? (
+                              <span className="badge badge--dot badge-failed">{t('missingYearBadge')}</span>
+                            ) : hasYearMismatch ? (
+                              <span className="badge badge--dot badge-failed" title={t('incorrectYearTitle')}>{t('incorrectYearBadge')}</span>
+                            ) : (
+                              <span className="badge badge--dot badge-success">{t('yearOkBadge')}</span>
+                            )}
+                            {hasFormatIssue ? (
+                              <span className="badge badge--dot badge-failed">{t('unknownFormatBadge')}</span>
+                            ) : (
+                              <span className="badge badge--dot badge-success">{t('formatOkBadge')}</span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div>
+                          <h4 className="sr-only">{t('drawer.technicalSection')}</h4>
+                          <dl className="dl-facts">
+                            <div><dt>{t('facts.format')}</dt><dd>{item.file_info.extension.toUpperCase() || t('unknownFormat')}</dd></div>
+                            <div><dt>{t('facts.resolution')}</dt><dd className="tabular">{resolution || t('unknownResolution')}</dd></div>
+                            {item.file_size ? <div><dt>{t('facts.size')}</dt><dd className="tabular">{t('sizeMb', { size: megabytes(item.file_size, 1) })}</dd></div> : null}
+                          </dl>
+                        </div>
+                      </>
+                    )}
+
                     <div className="dl-path-lines">
-                      {item.target_path && <p className="dl-path-line">{t('plannedPath', { path: item.target_path })}</p>}
-                      {item.staging_path && <p className="dl-path-line is-muted">{t('stagingPath', { path: item.staging_path })}</p>}
+                      {item.status === 'completed' && item.download_path ? (
+                        <p className="dl-path-line">{item.download_path}</p>
+                      ) : item.target_path || item.staging_path ? (
+                        <>
+                          {item.target_path && <p className="dl-path-line">{t('plannedPath', { path: item.target_path })}</p>}
+                          {item.staging_path && <p className="dl-path-line is-muted">{t('stagingPath', { path: item.staging_path })}</p>}
+                        </>
+                      ) : (
+                        <p className="dl-path-line">{item.url}</p>
+                      )}
                     </div>
-                  ) : (
-                    <p className="dl-path-line">{item.url}</p>
-                  )}
+                  </div>
                 </section>
-
-                {item.file_info && (
-                  <section className="dl-section">
-                    <h3 className="drawer-section-title">{t('drawer.technicalSection')}</h3>
-                    <dl className="dl-facts">
-                      <div><dt>{t('facts.format')}</dt><dd>{item.file_info.extension.toUpperCase() || t('unknownFormat')}</dd></div>
-                      <div><dt>{t('facts.resolution')}</dt><dd className="tabular">{resolution || t('unknownResolution')}</dd></div>
-                      {item.file_size ? <div><dt>{t('facts.size')}</dt><dd className="tabular">{t('sizeMb', { size: megabytes(item.file_size, 1) })}</dd></div> : null}
-                    </dl>
-                  </section>
-                )}
-
-                {item.file_info && (
-                  <section className="dl-section">
-                    <h3 className="drawer-section-title">{t('drawer.validationSection')}</h3>
-                    <div className="dl-chips">
-                      {isLowQuality && (
-                        <span className="badge badge--dot badge-pending">{t('lowQualityBadge', { resolution: item.file_info.detected_resolution })}</span>
-                      )}
-                      {hasYearIssue ? (
-                        <span className="badge badge--dot badge-failed">{t('missingYearBadge')}</span>
-                      ) : hasYearMismatch ? (
-                        <span className="badge badge--dot badge-failed" title={t('incorrectYearTitle')}>{t('incorrectYearBadge')}</span>
-                      ) : (
-                        <span className="badge badge--dot badge-success">{t('yearOkBadge')}</span>
-                      )}
-                      {hasFormatIssue ? (
-                        <span className="badge badge--dot badge-failed">{t('unknownFormatBadge')}</span>
-                      ) : (
-                        <span className="badge badge--dot badge-success">{t('formatOkBadge')}</span>
-                      )}
-                    </div>
-                  </section>
-                )}
               </div>
             )}
           </Dialog.Content>

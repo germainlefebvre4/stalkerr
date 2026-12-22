@@ -9,9 +9,9 @@ Provides the Downloads tab's detail sidepanel: the click-triggered Radix UI draw
 ### Requirement: Download Item Details Sidepanel
 The Downloads tab SHALL open a sliding sidepanel (drawer), based on Radix UI `Dialog`, when the user clicks or taps any download's summary row (capability `downloads-display-ui`). The sidepanel SHALL display, for the selected download:
 - A status section: the status badge — following the same viewport-dependent emoji/text rule as the list's status badge (capability `downloads-display-ui`: emoji only on mobile, emoji plus text label on desktop) — and, when the status is `downloading` or `retrying`, a progress bar with percentage and downloaded/total size.
-- A file section: the folder and file names (from `file_info`) and the full `download_path` when the download is `completed`. When `download_path` is not yet available, the file section SHALL instead show, when present, the planned final location (`target_path`) labeled distinctly as a planned/not-yet-final location, and the temporary file location (`staging_path`) labeled distinctly as a temporary file that may no longer exist on disk. When none of `download_path`, `target_path`, or `staging_path` are available, the file section SHALL fall back to the source `url`.
-- A technical specifications section: format (extension), detected resolution, total file size, duration (when known), and completion date (when `completed_at` is set).
-- A validation section: the same badge chips previously shown inline (year OK/missing/mismatch, format OK/unknown, low-quality warning for 480p/360p).
+- A file section, grouping in one tinted well, in this order: the folder and file names, the validation checks, the technical specifications, then the paths. It takes the folder and file names from `file_info` and shows the full `download_path` when the download is `completed`. When `download_path` is not yet available, the file section SHALL instead show, when present, the planned final location (`target_path`) labeled distinctly as a planned/not-yet-final location, and the temporary file location (`staging_path`) labeled distinctly as a temporary file that may no longer exist on disk. When none of `download_path`, `target_path`, or `staging_path` are available, the file section SHALL fall back to the source `url`.
+- Within the file section, the technical specifications (format/extension, detected resolution and total file size), on one line. Duration is shown with the title, and the completion date (when `completed_at` is set) with the status.
+- Within the file section, the validation checks as badge chips (year OK/missing/mismatch, format OK/unknown, low-quality warning for 480p/360p), ahead of the specifications.
 - Genres, when `content.genres` is present.
 
 The sidepanel SHALL omit any of the above sections or fields that have no data, without rendering an empty placeholder or a layout gap.
@@ -22,7 +22,7 @@ The sidepanel SHALL omit any of the above sections or fields that have no data, 
 
 #### Scenario: Sidepanel omits sections with no data
 - **WHEN** the selected download has no `file_info` and no `content.genres`
-- **THEN** the sidepanel SHALL omit the file, technical specifications, validation, and genres sections entirely, without showing empty boxes or placeholders
+- **THEN** the sidepanel SHALL omit the file and folder names, the validation checks, the technical specifications and the genres, without showing empty boxes or placeholders; the file section SHALL still show the available path or source
 
 #### Scenario: In-progress download shows the planned location and the temporary file
 - **WHEN** the sidepanel is open for a download whose `status` is `downloading` or `retrying`, with `target_path` and `staging_path` both present and `download_path` absent
