@@ -115,9 +115,10 @@ export function PlaylistGroupedView({
   };
 
   if (display === 'album') {
-    if (placeholder) return <div className="mobile-list-empty">{placeholder}</div>;
+    // Cards already on screen stay while refetching, so a resize does not blink.
+    if (groups.length === 0) return <div className="mobile-list-empty">{placeholder}</div>;
     return (
-      <div>
+      <div aria-busy={groupsLoading}>
         {dayGroups.map((day, index) => (
           <React.Fragment key={index}>
             <DayHeader label={dayLabel(day.date)} count={day.entries.length} />

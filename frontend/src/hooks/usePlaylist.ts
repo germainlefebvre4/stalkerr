@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { api } from '../services/api';
 import { PlaylistItem } from '../types';
+import { fitPageSize } from '../utils/gridPageSize';
 import { useURLState, URLStateSchema } from './useURLState';
 
 const VALID_LIMITS = [10, 50, 100];
@@ -60,8 +61,11 @@ const PLAYLIST_URL_SCHEMA = {
   },
 } satisfies URLStateSchema;
 
-export function usePlaylist() {
+/** `gridColumns` is the album's column count, or 0 for the list display. */
+export function usePlaylist(gridColumns = 0) {
   const [urlState, patchURLState] = useURLState(PLAYLIST_URL_SCHEMA);
+  const pageSize = fitPageSize(urlState.limit, gridColumns);
+  const latestRequest = useRef(0);
 
   const [playlist, setPlaylist] = useState<PlaylistItem[]>([]);
   const [playlistTotal, setPlaylistTotal] = useState(0);
@@ -167,10 +171,12 @@ export function usePlaylist() {
   }, [urlState.search, urlState.searchName, urlState.tmdb, urlState.type, urlState.state, patchURLState]);
 
   const fetchPlaylist = useCallback(() => {
+    // A resize can start a request before the previous one has answered.
+    const request = ++latestRequest.current;
     setPlaylistLoading(true);
     api.getPlaylist(
       urlState.page,
-      urlState.limit,
+      pageSize,
       urlState.type,
       urlState.state,
       urlState.search,
@@ -180,15 +186,22 @@ export function usePlaylist() {
       urlState.order
     )
       .then(data => {
+        if (request !== latestRequest.current) return;
         setPlaylist(data.data || []);
         setPlaylistTotal(data.total || 0);
       })
       .catch(() => {})
-      .finally(() => setPlaylistLoading(false));
-  }, [urlState.page, urlState.limit, urlState.type, urlState.state, urlState.search, urlState.searchName, urlState.tmdb, urlState.sort, urlState.order]);
+      .finally(() => {
+        if (request === latestRequest.current) setPlaylistLoading(false);
+      });
+  }, [urlState.page, pageSize, urlState.type, urlState.state, urlState.search, urlState.searchName, urlState.tmdb, urlState.sort, urlState.order]);
 
   useEffect(() => {
-    void Promise.resolve().then(fetchPlaylist);
+    let superseded = false;
+    void Promise.resolve().then(() => {
+      if (!superseded) fetchPlaylist();
+    });
+    return () => { superseded = true; };
   }, [fetchPlaylist]);
 
   return {

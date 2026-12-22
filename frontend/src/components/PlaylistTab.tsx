@@ -7,6 +7,8 @@ import type { PlaylistDisplay } from '../hooks/usePlaylistDisplay';
 import { PlaylistItemsTable } from './PlaylistItemsTable';
 import { PlaylistGroupedView } from './PlaylistGroupedView';
 import { Pagination } from './Pagination';
+import { AlbumColumnsProbe } from './AlbumColumnsProbe';
+import { fitPageSize } from '../utils/gridPageSize';
 import { MediaOccurrenceDrawer } from './MediaOccurrenceDrawer';
 import { SeriesPanel } from './SeriesPanel';
 import { groupKey } from '../utils/playlistCards';
@@ -40,6 +42,9 @@ interface PlaylistTabProps {
   setPlaylistView: (view: 'items' | 'grouped') => void;
   playlistDisplay: PlaylistDisplay;
   setPlaylistDisplay: (display: PlaylistDisplay) => void;
+  /** The album's column count, or 0 for the list display. */
+  gridColumns?: number;
+  onAlbumColumns?: (columns: number) => void;
   groups: MediaGroupItem[];
   groupsLoading: boolean;
   groupsTotal: number;
@@ -76,6 +81,8 @@ export function PlaylistTab({
   setPlaylistView,
   playlistDisplay,
   setPlaylistDisplay,
+  gridColumns = 0,
+  onAlbumColumns = () => {},
   groups,
   groupsLoading,
   groupsTotal,
@@ -288,6 +295,8 @@ export function PlaylistTab({
         )}
       </div>
 
+      {playlistDisplay === 'album' && <AlbumColumnsProbe onColumns={onAlbumColumns} />}
+
       {playlistView === 'items' ? (
         <>
           <PlaylistItemsTable
@@ -308,6 +317,7 @@ export function PlaylistTab({
             limit={playlistLimit}
             setLimit={setPlaylistLimit}
             limitOptions={[10, 50, 100]}
+            pageSizeFor={option => fitPageSize(option, gridColumns)}
           />
         </>
       ) : (

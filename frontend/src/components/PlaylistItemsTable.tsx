@@ -88,10 +88,12 @@ export function PlaylistItemsTable({
   };
 
   if (display === 'album') {
-    if (loading) return <div className="mobile-list-empty">{t('table.loading')}</div>;
-    if (items.length === 0) return <div className="mobile-list-empty">{t('table.empty')}</div>;
+    // Cards already on screen stay while refetching, so a resize does not blink.
+    if (items.length === 0) {
+      return <div className="mobile-list-empty">{t(loading ? 'table.loading' : 'table.empty')}</div>;
+    }
     return (
-      <div>
+      <div aria-busy={loading}>
         {dayGroups.map((group, index) => (
           <React.Fragment key={index}>
             {byDay && <DayHeader label={dayLabel(group.date)} count={group.entries.length} />}
