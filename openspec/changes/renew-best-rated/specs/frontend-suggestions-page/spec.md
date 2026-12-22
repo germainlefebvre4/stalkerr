@@ -97,7 +97,7 @@ The page SHALL let the user restrict the ranked list to a genre and to a decade,
 ## MODIFIED Requirements
 
 ### Requirement: Ranked List
-Below the highlight zone the page SHALL show the ranked suggestions for the selected media type, paginated using the existing pagination control, with the page changing on demand and no automatic reordering. In the "Best" mode the list SHALL be ordered best first. In the "Discoveries" mode it SHALL be shown in the order returned by the API. A title SHALL appear in both the zone and the list when it qualifies for both.
+In its own tab the page SHALL show the ranked suggestions for the selected media type, paginated using the existing pagination control, with the page changing on demand and no automatic reordering. In the "Best" mode the list SHALL be ordered best first. In the "Discoveries" mode it SHALL be shown in the order returned by the API. A title SHALL appear in both the zone and the list when it qualifies for both.
 
 #### Scenario: Browsing pages
 - **WHEN** the user goes to page 2

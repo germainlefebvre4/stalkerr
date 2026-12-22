@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Gives the dashboard a Suggestions page that highlights well-rated movies and TV shows among the processed playlist items, with the most recently processed ones featured first, and lets the user open any suggestion in the existing item details to download it.
+Gives the dashboard a Suggestions page that highlights well-rated movies and TV shows among the processed playlist items, with the most recently processed ones in a tab of their own, shown as a list or as posters, and lets the user open any suggestion in the existing item details to download it.
 
 ## Requirements
 
@@ -25,29 +25,51 @@ Below the mobile breakpoint the Suggestions tab SHALL be present in the bottom t
 - **THEN** the bottom bar SHALL show the Suggestions entry together with the other mobile-eligible tabs, each with a tappable area of at least 44px in height and no horizontal scroll
 
 ### Requirement: Media Type Selector
-The page SHALL let the user choose to list movies, TV shows or both, defaulting to both, and SHALL remember the choice across sessions. Changing it SHALL reload the highlight zone and the ranked list for that selection and return the list to its first page.
+The page SHALL let the user choose to list movies, TV shows or both, defaulting to both, and SHALL remember the choice across sessions. Changing it SHALL reload the "Recently processed" zone and the ranked list for that selection and return the list to its first page.
 
 #### Scenario: Switching to series
 - **WHEN** the user selects TV shows
-- **THEN** the highlight zone and the ranked list SHALL show only TV shows and the list SHALL be on page 1
+- **THEN** the zone and the ranked list SHALL show only TV shows and the list SHALL be on page 1
 
 #### Scenario: Choice is remembered
 - **WHEN** the user selected movies and reloads the dashboard
 - **THEN** the Suggestions page SHALL open with movies selected
 
+### Requirement: Section Tabs
+The page SHALL show the "Recently processed" zone and the ranked list as two tabs, never both at once. The ranked list's tab SHALL be labelled after the ordering mode ("Best rated" or "Discoveries"), and each tab SHALL show the number of titles it holds, with no number while nothing is loaded yet. The page SHALL open on "Recently processed" the first time, and afterwards on the tab last consulted, remembered across sessions. Switching tabs SHALL NOT reload the titles.
+
+#### Scenario: First visit
+- **WHEN** the user opens the Suggestions page for the first time
+- **THEN** the "Recently processed" tab SHALL be selected and both tabs SHALL show their number of titles
+
+#### Scenario: Tab is remembered
+- **WHEN** the user selected the ranked list's tab and reloads the dashboard
+- **THEN** the Suggestions page SHALL open on that tab
+
+### Requirement: Filters Per Tab
+The media type SHALL apply to both tabs. The ordering mode and the genre and decade filters SHALL be offered on the ranked list's tab only, and SHALL keep their values while the other tab is selected.
+
+#### Scenario: Filters of the recent tab
+- **WHEN** the "Recently processed" tab is selected
+- **THEN** the page SHALL offer the media type and SHALL NOT offer the ordering mode, the genre or the decade
+
+#### Scenario: Coming back to the ranked list
+- **WHEN** the user picked a genre, went to "Recently processed" and came back without changing the media type
+- **THEN** the genre SHALL still be applied
+
 ### Requirement: Recently Processed Zone
-Above the ranked list the page SHALL show a "Recently processed" zone containing the best-ranked titles processed in the last 7 days for the selected media type, as returned by the suggestions API with `recent=true`. The zone SHALL be hidden when it has no title.
+The "Recently processed" tab SHALL contain the best-ranked titles processed in the last 7 days for the selected media type, as returned by the suggestions API with `recent=true`. When there is none, the tab SHALL remain, showing 0, and SHALL say that nothing new arrived in the last 7 days, with a control that leads to the ranked list. When there is no suggestion at all for the media type, the empty state for the type SHALL be shown instead.
 
 #### Scenario: Zone shows recent titles
 - **WHEN** recent eligible titles exist for the selected type
-- **THEN** the zone SHALL list the best-ranked ones first, above the main list
+- **THEN** the tab SHALL list them, best-ranked first
 
 #### Scenario: No recent title
 - **WHEN** no eligible title was processed in the last 7 days
-- **THEN** the zone SHALL NOT be rendered and the ranked list SHALL be the first content of the page
+- **THEN** the tab SHALL explain it and offer to go to the ranked list
 
 ### Requirement: Ranked List
-Below the highlight zone the page SHALL show the ranked suggestions for the selected media type, best first, paginated using the existing pagination control, with the page changing on demand and no automatic reordering. A title SHALL appear in both the zone and the list when it qualifies for both.
+In its own tab the page SHALL show the ranked suggestions for the selected media type, best first, paginated using the existing pagination control, with the page changing on demand and no automatic reordering. A title SHALL appear in both the zone and the list when it qualifies for both.
 
 #### Scenario: Browsing pages
 - **WHEN** the user goes to page 2
@@ -60,8 +82,30 @@ The ranked list SHALL contain at most the number of titles the API reports in `t
 - **WHEN** the API reports a `total` of 100 for a catalogue of 16,000 eligible titles
 - **THEN** the pagination SHALL offer 5 pages of 20 and no further page
 
+### Requirement: List And Album Views
+The page SHALL let the user show both tabs as a list or as an album of posters, defaulting to the list, and SHALL remember the choice across sessions. Switching SHALL NOT reload the titles or change the page of the ranked list.
+
+#### Scenario: Default view
+- **WHEN** the user opens the Suggestions page for the first time
+- **THEN** the titles SHALL be shown as a list
+
+#### Scenario: Switching to the album
+- **WHEN** the user selects the album view
+- **THEN** both tabs SHALL show posters, without a new request
+
+#### Scenario: View is remembered
+- **WHEN** the user selected the album view and reloads the dashboard
+- **THEN** the Suggestions page SHALL open in the album view
+
+### Requirement: Album Card Content
+In the album view a card SHALL show the title's poster (or the title on its ink without one), its title, year and TMDB score, and the "Not interested" action, and a TV show SHALL be drawn as a stack. The media type, and the rank in a ranked list, SHALL be part of the card's accessible name although not shown.
+
+#### Scenario: Card for a ranked TV show
+- **WHEN** a TV show of the ranked list is shown in the album view
+- **THEN** its card SHALL be a stack with its poster, title, year and score, and its accessible name SHALL include the TV show type and the rank
+
 ### Requirement: Suggestion Card Content
-Each suggestion SHALL show its TMDB title and year, whether it is a movie or a TV show, its genres when known, and its TMDB score as a percentage with the number of votes. A card SHALL show the title's TMDB poster when it has one; without a poster, or if it fails to load, it SHALL show a slab in the title's ink. A card in a ranked list SHALL keep its rank visible over the poster.
+In the list view, each suggestion SHALL show its TMDB title and year, whether it is a movie or a TV show, its genres when known, and its TMDB score as a percentage with the number of votes. A card SHALL show the title's TMDB poster when it has one; without a poster, or if it fails to load, it SHALL show a slab in the title's ink. A card in a ranked list SHALL keep its rank visible over the poster.
 
 #### Scenario: Card for a movie
 - **WHEN** a movie suggestion is displayed
@@ -98,7 +142,7 @@ While some eligible titles of the selected type have no stored score yet, the pa
 - **THEN** the hint SHALL NOT be shown
 
 ### Requirement: Library Unavailable Notice
-When the API reports `unavailable` for a service relevant to the selected media type (Radarr for movies, Sonarr for TV shows, both for all), the page SHALL show a notice above the highlight zone naming the affected service and stating that titles already in that library may appear in the list. The notice SHALL NOT be shown for a service that is `applied` or `not_configured`, nor for one that is unrelated to the selected media type.
+When the API reports `unavailable` for a service relevant to the selected media type (Radarr for movies, Sonarr for TV shows, both for all), the page SHALL show a notice above the titles, on either tab, naming the affected service and stating that titles already in that library may appear in the list. The notice SHALL NOT be shown for a service that is `applied` or `not_configured`, nor for one that is unrelated to the selected media type.
 
 #### Scenario: Radarr unavailable
 - **WHEN** the response reports `library.radarr` as `unavailable`
@@ -128,11 +172,18 @@ The page SHALL show a loading state while fetching, a distinct empty state when 
 - **THEN** the page SHALL show an error message and a retry control, and SHALL NOT remain in a loading state
 
 ### Requirement: Mobile Layout
-Below the mobile breakpoint the zone and the list SHALL render as vertically stacked cards without horizontal scrolling, with tappable areas of at least 44px in height, and the existing compact pagination. The details sidepanel SHALL behave as defined for the other views.
+Below the mobile breakpoint the list view SHALL render as vertically stacked rows and the album view as a grid of posters, without horizontal scrolling, with tappable areas of at least 44px in height, and the existing compact pagination. The two section tabs SHALL share the width of the page. The details sidepanel SHALL behave as defined for the other views.
 
 #### Scenario: Cards on a phone
 - **WHEN** the viewport is narrower than the mobile breakpoint
-- **THEN** each suggestion SHALL be a stacked card showing its title, type and score with no horizontal scroll
+- **THEN** each suggestion of the list view SHALL be a stacked row showing its title, type and score with no horizontal scroll
+
+### Requirement: Mobile Header Actions
+Below the mobile breakpoint the view switch, the dismissed titles control (with its count) and the refresh control SHALL sit on the line of the page title, as icon buttons with an accessible name and a tappable area of at least 44px. The view switch SHALL be a single button that shows the view it leads to.
+
+#### Scenario: Switching view on a phone
+- **WHEN** the list is shown on a phone
+- **THEN** a single button named "Show as album" SHALL switch to the album view and then be named "Show as list"
 
 ### Requirement: Translated Interface
 All text of the page SHALL be available in English and French and follow the active UI language, including the empty states, the coverage hint, the library notice and the media type labels.
