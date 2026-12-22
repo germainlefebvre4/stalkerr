@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -494,16 +495,25 @@ func (c *Config) IsUsingLegacyLogging() bool {
 	return c.Logging.Level != "" && c.Logging.App.Level == "" && c.Logging.Database.Level == ""
 }
 
-func parseDatabaseURL(url string) {
+// urlOption reads one option of a URL query string; empty when absent.
+func urlOption(query, name string) string {
+	values, err := url.ParseQuery(query)
+	if err != nil {
+		return ""
+	}
+	return values.Get(name)
+}
+
+func parseDatabaseURL(dbURL string) {
 	// Simple DATABASE_URL parser for postgres://user:password@host:port/dbname
 	// This is a basic implementation; consider using a URL parsing library for production
-	if strings.HasPrefix(url, "postgres://") || strings.HasPrefix(url, "postgresql://") {
+	if strings.HasPrefix(dbURL, "postgres://") || strings.HasPrefix(dbURL, "postgresql://") {
 		// Remove scheme
-		url = strings.TrimPrefix(url, "postgres://")
-		url = strings.TrimPrefix(url, "postgresql://")
+		dbURL = strings.TrimPrefix(dbURL, "postgres://")
+		dbURL = strings.TrimPrefix(dbURL, "postgresql://")
 
 		// Split credentials and host
-		parts := strings.Split(url, "@")
+		parts := strings.Split(dbURL, "@")
 		if len(parts) == 2 {
 			// Parse credentials
 			creds := strings.Split(parts[0], ":")
@@ -520,7 +530,12 @@ func parseDatabaseURL(url string) {
 				if len(hostPort) == 2 {
 					viper.Set("database.port", hostPort[1])
 				}
-				viper.Set("database.dbname", hostParts[1])
+				// Connection options follow the name: ".../stalkerr?sslmode=require".
+				dbname, options, _ := strings.Cut(hostParts[1], "?")
+				viper.Set("database.dbname", dbname)
+				if sslmode := urlOption(options, "sslmode"); sslmode != "" {
+					viper.Set("database.sslmode", sslmode)
+				}
 			}
 		}
 	}
