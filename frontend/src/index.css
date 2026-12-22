@@ -919,18 +919,6 @@ html {
   transform: rotate(180deg);
 }
 
-.advanced-filters-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 1rem;
-  margin-top: 0.75rem;
-}
-
-.advanced-filters-grid .custom-input,
-.advanced-filters-grid .custom-select {
-  width: 100%;
-}
-
 /* Toggle switch (boolean settings) */
 .view-toggle-switch {
   display: inline-flex;

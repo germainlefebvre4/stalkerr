@@ -127,6 +127,21 @@ describe('PlaylistTab controls', () => {
     fireEvent.click(screen.getByRole('button', { name: /More filters/ }));
     expect(screen.getByLabelText('Group / Category')).toBeInTheDocument();
   });
+
+  it('on phones keeps the view switches on the page and every filter in the sheet', () => {
+    vi.mocked(useIsMobile).mockReturnValue(true);
+    setup();
+    expect(screen.getByRole('radiogroup', { name: 'Display' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Sort')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Filters' }));
+    const sheet = screen.getByRole('dialog', { name: 'Filters' });
+    for (const name of ['Type', 'State', 'TMDB Enrichment']) {
+      expect(within(sheet).getByRole('group', { name })).toBeInTheDocument();
+    }
+    expect(within(sheet).getByLabelText('Group / Category')).toBeInTheDocument();
+    expect(within(sheet).getByLabelText('Sort')).toBeInTheDocument();
+    expect(within(sheet).queryByRole('button', { name: /More filters/ })).not.toBeInTheDocument();
+  });
 });
 
 describe('PlaylistTab title panel', () => {

@@ -259,6 +259,14 @@
   white-space: nowrap;
 }
 
+.arr-filter-top--wrap {
+  flex-wrap: wrap;
+}
+
+.arr-filter-top--wrap > .arr-search {
+  flex-basis: 14rem;
+}
+
 .arr-filter-main {
   display: flex;
   align-items: flex-start;
@@ -289,8 +297,28 @@
   grid-template-columns: subgrid;
 }
 
-.arr-filter-groups > .filter-group > select {
+.arr-filter-groups > .filter-group > :is(select, input) {
   justify-self: start;
+}
+
+.arr-filter-groups > .control-hint {
+  grid-column: 2;
+}
+
+.filter-select,
+.filter-input {
+  width: auto;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.85rem;
+}
+
+.filter-select {
+  min-width: 12rem;
+  padding-right: 1.75rem;
+}
+
+.filter-input {
+  width: min(20rem, 100%);
 }
 
 .arr-filter-groups > .filter-actions {
@@ -479,7 +507,7 @@
   min-height: 2.75rem;
 }
 
-.filter-sheet-body .suggestions-filter-select {
+.filter-sheet-body :is(select, .custom-input) {
   width: 100%;
   min-height: 2.75rem;
   font-size: 1rem;
@@ -509,8 +537,13 @@
 
 /* iOS zooms the page on focusing a field set under 16px */
 @media (pointer: coarse) {
-  .arr-search input {
+  .arr-search input,
+  .arr-filter-groups :is(select, .custom-input) {
     font-size: 1rem;
+  }
+
+  .arr-filter-groups .filter-chip {
+    min-height: 2.5rem;
   }
 }
 

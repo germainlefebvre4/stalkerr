@@ -1,127 +1,58 @@
 /* Playlist: controls, day headers, title cards, title panel. Tokens only. */
 
-.playlist-controls {
-  container: playlist-controls / inline-size;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
+/* A fixed caption column: opening "More filters" does not move the chips. */
+.playlist-filter-bar .arr-filter-groups {
+  grid-template-columns: 7.5rem minmax(0, 1fr);
 }
 
-/* Search and view switches */
-.playlist-controls-top {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
+/* "More filters" follows the sort control, at the height of the other controls. */
+.playlist-filter-bar .advanced-filters-toggle {
+  min-height: 0;
+  margin-left: 0;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.82rem;
+  border-radius: var(--radius-sm);
 }
 
+/* The note on the sort control stays close to it. */
+.playlist-filter-bar .control-hint {
+  margin: -0.35rem 0 0;
+}
+
+/* View switches */
 .playlist-view {
-  flex: 1 1 100%;
+  flex: none;
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;
 }
 
-.playlist-view .control-group { flex: 1 1 8rem; }
-.playlist-view .segmented { flex: 1; }
+.playlist-view .segmented {
+  flex: 1;
+}
 
 .playlist-view .segmented-option {
   flex: 1 0 auto;
   justify-content: center;
   min-height: 2.25rem;
-  padding-inline: 0.35rem;
+  padding-inline: 0.85rem;
 }
 
-/* Filters: label above control, two columns when narrow, one line when wide */
-.playlist-filters {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: end;
-  gap: 0.75rem;
+@media (max-width: 767.98px) {
+  .playlist-view .control-group { flex: 1 1 8rem; }
+  .playlist-view .segmented-option { padding-inline: 0.35rem; }
 }
 
-.playlist-filters .custom-select,
-.playlist-filters .advanced-filters-toggle {
-  height: 2.75rem;
-  padding-block: 0;
-}
-
-.playlist-filters .custom-select { padding-inline: 0.75rem; }
-
-.playlist-filters .advanced-filters-toggle {
-  margin-left: 0;
-  border-radius: var(--radius-sm);
-}
-
-.playlist-filters .control-hint { grid-column: 1 / -1; }
-
-.playlist-controls .advanced-filters-grid { margin-top: 0; }
-
-/* iOS zooms the page on focusing a field set under 16px */
 @media (pointer: coarse) {
-  .playlist-controls :is(.search-field input, select, .custom-input) { font-size: 1rem; }
+  .playlist-filter-bar .advanced-filters-toggle { min-height: 2.5rem; }
   .playlist-view .segmented { padding: 1px; }
   .playlist-view .segmented-option { min-height: 2.5rem; }
-}
-
-@container playlist-controls (max-width: 21.99rem) {
-  .playlist-filters { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
-  .playlist-filters > :nth-child(n + 3) { grid-column: 1 / -1; }
-}
-
-@container playlist-controls (min-width: 43.75rem) {
-  .playlist-view { flex: 0 0 auto; }
-  .playlist-view .control-group { flex: 0 0 auto; }
-  .playlist-view .segmented-option { padding-inline: 0.85rem; }
-
-  .playlist-filters {
-    display: flex;
-    flex-wrap: wrap;
-  }
-
-  .playlist-filters .form-field { flex: 0 1 12rem; }
-  .playlist-filters .form-field:first-child { flex-basis: 9rem; }
-  .playlist-filters .control-hint { flex-basis: 100%; }
-}
-
-.search-field {
-  flex: 1 1 14rem;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0 0.75rem;
-  color: var(--text-muted);
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-}
-
-.search-field:focus-within {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 1px;
-}
-
-.search-field input {
-  flex: 1;
-  min-width: 0;
-  height: 2.625rem;
-  font-size: 0.9rem;
-  color: var(--text-main);
-  background: none;
-  border: 0;
 }
 
 .control-group {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-}
-
-.control-label {
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--text-muted);
 }
 
 .control-hint {

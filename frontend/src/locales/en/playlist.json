@@ -12,6 +12,10 @@
     "tmdbEnrichment": "TMDB Enrichment",
     "pipelineState": "Pipeline State"
   },
+  "activeFilters": {
+    "tmdb": "TMDB: {{value}}",
+    "group": "Group: {{value}}"
+  },
   "advancedFilters": {
     "toggle": "Advanced filters",
     "activeCount": "{{count}} active filters"

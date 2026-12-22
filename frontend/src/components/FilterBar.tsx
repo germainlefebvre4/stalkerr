@@ -12,10 +12,12 @@ export interface ActiveFilter {
 }
 
 interface FilterBarProps {
-  search?: { value: string; placeholder: string; onChange: (value: string) => void };
+  search?: { value: string; placeholder: string; label?: string; onChange: (value: string) => void };
   refresh?: { label: string; onClick: () => void };
   /** A switch that changes the view rather than filtering it: never tucked away. */
   view?: React.ReactNode;
+  /** Controls beside the search, below it on phones: never tucked away. */
+  aside?: React.ReactNode;
   /** The filter groups. */
   children: React.ReactNode;
   /** Shortcut chips, shown after the groups. */
@@ -32,7 +34,7 @@ interface FilterBarProps {
 // (search, Filters, refresh), the active filters as removable chips, and the
 // groups in a bottom sheet so that the list starts near the top of the screen.
 export function FilterBar(props: FilterBarProps) {
-  const { search, refresh, view, children, presets, actions } = props;
+  const { search, refresh, view, aside, children, presets, actions } = props;
   const isMobile = useIsMobile();
 
   const searchField = search && (
@@ -43,7 +45,7 @@ export function FilterBar(props: FilterBarProps) {
         value={search.value}
         onChange={e => search.onChange(e.target.value)}
         placeholder={search.placeholder}
-        aria-label={search.placeholder}
+        aria-label={search.label ?? search.placeholder}
       />
     </label>
   );
@@ -67,8 +69,9 @@ export function FilterBar(props: FilterBarProps) {
   return (
     <div className="arr-filter-bar">
       {search && (
-        <div className="arr-filter-top">
+        <div className={`arr-filter-top${aside ? ' arr-filter-top--wrap' : ''}`}>
           {searchField}
+          {aside}
           {refreshButton}
         </div>
       )}
@@ -91,7 +94,7 @@ export function FilterBar(props: FilterBarProps) {
 
 // Mounted only on phones, so an open sheet is dropped when the screen widens.
 function CompactFilterBar({
-  view, children, presets, active, isDefault, onReset, searchField, refreshButton,
+  view, aside, children, presets, active, isDefault, onReset, searchField, refreshButton,
 }: FilterBarProps & { searchField: React.ReactNode; refreshButton: React.ReactNode }) {
   const { t } = useTranslation('common');
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -142,6 +145,7 @@ function CompactFilterBar({
         </Dialog.Root>
         {refreshButton}
       </div>
+      {aside}
       {count > 0 && (
         <ul className="arr-filter-active" aria-label={t('filterPanel.active')}>
           {active.map(filter => (
