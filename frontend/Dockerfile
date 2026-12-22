@@ -7,6 +7,8 @@ RUN npm install
 
 COPY tsconfig.json vite.config.ts index.html ./
 COPY src/ ./src/
+# Vite copies public/ (logo, touch icon) verbatim into dist/.
+COPY public/ ./public/
 
 RUN npm run build
 
