@@ -24,9 +24,9 @@ interface PlaylistGroupedViewProps {
   onOpenOverride: (item: PlaylistItem) => void;
   onResetPipeline: (id: number, contentType: string) => void;
   onRowClick?: (item: PlaylistItem) => void;
-  /** Album: a series card was activated; `trigger` is the element to refocus on close. */
-  onOpenSeries?: (group: MediaGroupItem, title: string, trigger: HTMLElement) => void;
-  selectedSeriesKey?: string | null;
+  /** Album: a movie or series card was activated; `trigger` is the element to refocus on close. */
+  onOpenTitle?: (group: MediaGroupItem, title: string, trigger: HTMLElement) => void;
+  selectedKey?: string | null;
 }
 
 const EXPANDED_LIMIT = 25;
@@ -42,8 +42,8 @@ export function PlaylistGroupedView({
   onOpenOverride,
   onResetPipeline,
   onRowClick,
-  onOpenSeries,
-  selectedSeriesKey,
+  onOpenTitle,
+  selectedKey,
 }: PlaylistGroupedViewProps) {
   const { t, i18n } = useTranslation('playlist');
   const isMobile = useIsMobile();
@@ -93,12 +93,6 @@ export function PlaylistGroupedView({
   const dayGroups = groupEntriesByDay(groups, g => g.latest_activity);
   const dayLabel = (date: Date) => getDateGroupLabel(date, t, i18n.language);
 
-  const openMovie = (group: MediaGroupItem) => {
-    api.getGroupItems(group, 1, 1)
-      .then(data => { if (data.data?.[0]) onRowClick?.(data.data[0]); })
-      .catch(() => {});
-  };
-
   const placeholder = groupsLoading
     ? t('grouped.table.loading')
     : groups.length === 0 ? t('grouped.table.empty') : null;
@@ -137,7 +131,7 @@ export function PlaylistGroupedView({
                         state: aggregateBadge(group.state_counts)?.state ?? 'processed',
                         posterPath: group.poster_path,
                       }}
-                      onOpen={() => openMovie(group)}
+                      onOpen={() => onOpenTitle?.(group, title, document.activeElement as HTMLElement)}
                     />
                   );
                 }
@@ -146,8 +140,8 @@ export function PlaylistGroupedView({
                     key={key}
                     group={group}
                     title={title}
-                    selected={selectedSeriesKey === key}
-                    onOpen={() => onOpenSeries?.(group, title, document.activeElement as HTMLElement)}
+                    selected={selectedKey === key}
+                    onOpen={() => onOpenTitle?.(group, title, document.activeElement as HTMLElement)}
                   />
                 );
               })}

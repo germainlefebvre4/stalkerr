@@ -10,7 +10,7 @@ import { Pagination } from './Pagination';
 import { AlbumColumnsProbe } from './AlbumColumnsProbe';
 import { fitPageSize } from '../utils/gridPageSize';
 import { MediaOccurrenceDrawer } from './MediaOccurrenceDrawer';
-import { SeriesPanel } from './SeriesPanel';
+import { TitlePanel } from './TitlePanel';
 import { groupKey } from '../utils/playlistCards';
 import { api } from '../services/api';
 
@@ -93,8 +93,7 @@ export function PlaylistTab({
   const { t } = useTranslation('playlist');
   const [selectedItem, setSelectedItem] = React.useState<PlaylistItem | null>(null);
   const [advancedFiltersOpen, setAdvancedFiltersOpen] = React.useState(false);
-  const [seriesPanel, setSeriesPanel] = React.useState<{ group: MediaGroupItem; title: string } | null>(null);
-  const [backToSeries, setBackToSeries] = React.useState<{ group: MediaGroupItem; title: string } | null>(null);
+  const [titlePanel, setTitlePanel] = React.useState<{ group: MediaGroupItem; title: string } | null>(null);
   const [panelTrigger, setPanelTrigger] = React.useState<HTMLElement | null>(null);
 
   const isBySeries = playlistView === 'grouped';
@@ -107,22 +106,9 @@ export function PlaylistTab({
     else if (preset === 'az') setPlaylistSortOrder('tvg_name', 'asc');
   };
 
-  const handleOpenSeries = (group: MediaGroupItem, title: string, trigger: HTMLElement) => {
+  const handleOpenTitle = (group: MediaGroupItem, title: string, trigger: HTMLElement) => {
     setPanelTrigger(trigger);
-    setBackToSeries(null);
-    setSeriesPanel({ group, title });
-  };
-
-  const handleOpenEpisode = (item: PlaylistItem) => {
-    setBackToSeries(seriesPanel);
-    setSeriesPanel(null);
-    setSelectedItem(item);
-  };
-
-  const handleBackToSeries = () => {
-    setSelectedItem(null);
-    setSeriesPanel(backToSeries);
-    setBackToSeries(null);
+    setTitlePanel({ group, title });
   };
 
   const handleDrawerOpenOverride = (item: PlaylistItem) => {
@@ -334,25 +320,23 @@ export function PlaylistTab({
           onOpenOverride={onOpenOverride}
           onResetPipeline={onResetPipeline}
           onRowClick={setSelectedItem}
-          onOpenSeries={handleOpenSeries}
-          selectedSeriesKey={seriesPanel ? groupKey(seriesPanel.group) : null}
+          onOpenTitle={handleOpenTitle}
+          selectedKey={titlePanel ? groupKey(titlePanel.group) : null}
         />
       )}
 
-      <SeriesPanel
-        group={seriesPanel?.group ?? null}
-        title={seriesPanel?.title ?? ''}
-        onClose={() => setSeriesPanel(null)}
-        onOpenItem={handleOpenEpisode}
+      <TitlePanel
+        group={titlePanel?.group ?? null}
+        title={titlePanel?.title ?? ''}
+        onClose={() => setTitlePanel(null)}
+        onOpenOverride={onOpenOverride}
         returnFocusTo={panelTrigger}
       />
 
       <MediaOccurrenceDrawer
         item={selectedItem}
-        onOpenChange={(open) => { if (!open) { setSelectedItem(null); setBackToSeries(null); } }}
+        onOpenChange={(open) => { if (!open) setSelectedItem(null); }}
         onOpenOverride={handleDrawerOpenOverride}
-        backLabel={backToSeries ? t('seriesPanel.backToSeries') : undefined}
-        onBack={backToSeries ? handleBackToSeries : undefined}
       />
     </Tabs.Content>
   );

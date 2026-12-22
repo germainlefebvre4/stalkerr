@@ -215,16 +215,27 @@
     "loading": "Chargement des titres...",
     "empty": "Aucun titre trouvé"
   },
-  "seriesPanel": {
-    "title": "Détails de la série",
+  "titlePanel": {
+    "heading": {
+      "series": "Détails de la série",
+      "movie": "Détails du film",
+      "unmatched": "Détails"
+    },
+    "description": {
+      "series": "La série, puis les épisodes de son dernier traitement",
+      "movie": "Le film, puis les fichiers de son dernier traitement",
+      "unmatched": "Éléments du dernier traitement sans association TMDB"
+    },
     "close": "Fermer",
-    "episodes": "Épisodes du dernier traitement",
+    "section": {
+      "episodes": "Épisodes du dernier traitement",
+      "file": "Fichier du dernier traitement",
+      "files": "Fichiers du dernier traitement",
+      "items": "Éléments du dernier traitement"
+    },
     "downloadedCount": "{{done}} sur {{total}} récupérés",
-    "loading": "Chargement des épisodes...",
-    "empty": "Aucun épisode trouvé",
-    "openEpisode": "Ouvrir le détail de {{label}}",
-    "backToSeries": "Retour à la série",
-    "unnamedEpisode": "Épisode"
+    "loading": "Chargement...",
+    "empty": "Rien à afficher pour le dernier traitement"
   },
   "list": {
     "expand": "Afficher les épisodes de {{title}}",

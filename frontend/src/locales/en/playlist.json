@@ -215,16 +215,27 @@
     "loading": "Loading titles...",
     "empty": "No titles found"
   },
-  "seriesPanel": {
-    "title": "Series details",
+  "titlePanel": {
+    "heading": {
+      "series": "Series details",
+      "movie": "Movie details",
+      "unmatched": "Details"
+    },
+    "description": {
+      "series": "The series, then the episodes of its latest run",
+      "movie": "The movie, then the files of its latest run",
+      "unmatched": "Items of the latest run without a TMDB association"
+    },
     "close": "Close",
-    "episodes": "Episodes of the latest run",
+    "section": {
+      "episodes": "Episodes of the latest run",
+      "file": "File of the latest run",
+      "files": "Files of the latest run",
+      "items": "Items of the latest run"
+    },
     "downloadedCount": "{{done}} of {{total}} downloaded",
-    "loading": "Loading episodes...",
-    "empty": "No episodes found",
-    "openEpisode": "Open details of {{label}}",
-    "backToSeries": "Back to series",
-    "unnamedEpisode": "Episode"
+    "loading": "Loading...",
+    "empty": "Nothing found for the latest run"
   },
   "list": {
     "expand": "Show episodes of {{title}}",

@@ -10,7 +10,7 @@ import {
   getDownloadStatusBadgeClass,
 } from '../utils/pipelineState';
 import { api, ApiError } from '../services/api';
-import { ArrowLeft, Check, Copy } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import { inkIndex } from '../utils/playlistCards';
 import { useItemRatings } from '../hooks/useItemRatings';
 import { RatingsBadges } from './RatingsBadges';
@@ -26,28 +26,27 @@ interface MediaOccurrenceDrawerBodyProps {
   onDismiss?: (item: PlaylistItem) => void;
 }
 
-/**
- * The item-detail content (TMDB, pipeline, force-download, M3U provenance, raw line/URL).
- * Exported separately so it can be embedded without its own `Dialog.Root` (see mobile usage
- * in `RadarrSonarrTab`, where a second dialog/overlay must never be mounted).
- */
-export function MediaOccurrenceDrawerBody({ item, onOpenOverride, onDismiss }: MediaOccurrenceDrawerBodyProps) {
-  const { t, i18n } = useTranslation('playlist');
+function seasonAndEpisode(item: PlaylistItem) {
+  const legacy = item as PlaylistItem & { season?: number; episode?: number };
+  return {
+    season: item.tvshow?.season ?? legacy.season,
+    episode: item.tvshow?.episode ?? legacy.episode,
+  };
+}
+
+/** Actions that apply to one occurrence: associate, force download, dismiss. */
+export function OccurrenceActions({ item, onOpenOverride, onDismiss }: MediaOccurrenceDrawerBodyProps) {
+  const { t } = useTranslation('playlist');
   const { t: tSuggestions } = useTranslation('suggestions');
-  const rawLineTitleId = React.useId();
-  const rawUrlTitleId = React.useId();
-  const [copiedText, setCopiedText] = React.useState<'content' | 'url' | null>(null);
   const [forceDownloadStatus, setForceDownloadStatus] = React.useState<'idle' | 'loading' | 'queued' | 'error'>('idle');
   const [forceDownloadError, setForceDownloadError] = React.useState<string | null>(null);
-
-  // Ratings are requested only for an item matched to a movie or TV show, and
-  // load in the background: nothing below waits for them.
-  const isMatchedItem = !!(item.content_type === 'movies' ? item.movie : item.tvshow);
-  const { ratings, loading: ratingsLoading } = useItemRatings(item.id, isMatchedItem);
 
   const isForceDownloadEligible = !!(item.movie || item.tvshow)
     && item.state !== 'downloaded'
     && item.state !== 'downloading';
+  const unavailableReason = !(item.movie || item.tvshow)
+    ? t('drawer.forceDownload.unavailableNotMatched')
+    : t('drawer.forceDownload.unavailableAlreadyHandled');
 
   const handleForceDownload = async () => {
     setForceDownloadStatus('loading');
@@ -61,6 +60,110 @@ export function MediaOccurrenceDrawerBody({ item, onOpenOverride, onDismiss }: M
     }
   };
 
+  return (
+    <section className="dl-section">
+      <div className="dl-actions">
+        {onOpenOverride && (
+          <button type="button" className="btn-primary" onClick={() => onOpenOverride(item)} title={t('drawer.associate.title')}>
+            {t('drawer.associate.action')}
+          </button>
+        )}
+        <button
+          type="button"
+          className="btn-secondary"
+          disabled={!isForceDownloadEligible || forceDownloadStatus === 'loading'}
+          onClick={handleForceDownload}
+          title={!isForceDownloadEligible ? unavailableReason : undefined}
+        >
+          {forceDownloadStatus === 'loading' ? t('drawer.forceDownload.loading') : t('drawer.forceDownload.action')}
+        </button>
+        {onDismiss && (
+          <button type="button" className="btn-secondary" onClick={() => onDismiss(item)}>
+            {tSuggestions('drawer.dismiss')}
+          </button>
+        )}
+      </div>
+      {!isForceDownloadEligible && <span className="dl-note">{unavailableReason}</span>}
+      {forceDownloadStatus === 'queued' && (
+        <span className="badge badge--dot badge-success occ-chip">{t('drawer.forceDownload.queued')}</span>
+      )}
+      {forceDownloadStatus === 'error' && (
+        <span className="badge badge--dot badge-failed occ-chip">
+          {t('drawer.forceDownload.errorPrefix')} {forceDownloadError}
+        </span>
+      )}
+    </section>
+  );
+}
+
+interface TmdbOverviewProps {
+  item: PlaylistItem;
+  /** Off where the facts describe a whole series rather than one episode. */
+  showPosition?: boolean;
+}
+
+/** What TMDB knows about the movie or series behind an occurrence. */
+export function TmdbOverview({ item, showPosition = true }: TmdbOverviewProps) {
+  const { t } = useTranslation('playlist');
+
+  // Ratings are requested only for an item matched to a movie or TV show, and
+  // load in the background: nothing below waits for them.
+  const isMatchedItem = !!(item.content_type === 'movies' ? item.movie : item.tvshow);
+  const { ratings, loading: ratingsLoading } = useItemRatings(item.id, isMatchedItem);
+
+  const isMovie = item.content_type === 'movies';
+  const tmdb = isMovie ? item.movie : item.tvshow;
+  const { season, episode } = seasonAndEpisode(item);
+  const posterUrl = tmdb?.poster_path ? `https://image.tmdb.org/t/p/w342${tmdb.poster_path}` : null;
+  const tmdbUrl = tmdb?.tmdb_id ? `https://www.themoviedb.org/${isMovie ? 'movie' : 'tv'}/${tmdb.tmdb_id}` : null;
+  const imdbUrl = tmdb?.imdb_id ? `https://www.imdb.com/title/${tmdb.imdb_id}` : null;
+  const tvdbUrl = tmdb?.tvdb_id ? `https://thetvdb.com/?tab=series&id=${tmdb.tvdb_id}` : null;
+
+  return (
+    <section className="dl-section">
+      <h3 className="drawer-section-title">{t('drawer.tmdbSection')}</h3>
+      {tmdb ? (
+        <>
+          <div className="occ-tmdb">
+            {posterUrl && (
+              <img src={posterUrl} alt={t('drawer.posterAlt', { title: tmdb.tmdb_title })} className="occ-poster" />
+            )}
+            <dl className="dl-facts occ-facts">
+              {tmdb.genres && <div><dt>{t('drawer.genres')}</dt><dd>{tmdb.genres}</dd></div>}
+              {isMovie && item.movie?.duration && (
+                <div><dt>{t('drawer.duration')}</dt><dd>{t('drawer.durationMinutes', { count: item.movie.duration })}</dd></div>
+              )}
+              {showPosition && !isMovie && season !== undefined && (
+                <div><dt>{t('drawer.position')}</dt><dd>{t('drawer.seasonEpisode', { season, episode })}</dd></div>
+              )}
+              <div><dt>{t('drawer.tmdbId')}</dt><dd className="tabular">{tmdb.tmdb_id}</dd></div>
+            </dl>
+          </div>
+          {tmdb.overview && (
+            <p className="occ-overview"><strong>{t('drawer.synopsis')}</strong> {tmdb.overview}</p>
+          )}
+          <div className="media-links-row">
+            <RatingsBadges ratings={ratings} loading={ratingsLoading} tmdbUrl={tmdbUrl} />
+            <ExternalLinks imdbUrl={imdbUrl} tvdbUrl={tvdbUrl} />
+          </div>
+        </>
+      ) : (
+        <div className="arr-state occ-empty">{t('drawer.noTmdbAssociation', { type: item.content_type })}</div>
+      )}
+    </section>
+  );
+}
+
+/** Where one occurrence stands in the pipeline and where it came from in the M3U. */
+export function OccurrenceRecord({ item }: { item: PlaylistItem }) {
+  const { t, i18n } = useTranslation('playlist');
+  const rawLineTitleId = React.useId();
+  const rawUrlTitleId = React.useId();
+  const [copiedText, setCopiedText] = React.useState<'content' | 'url' | null>(null);
+
+  const processingStatus = getProcessingStatus(item.state);
+  const downloadStatus = getDownloadStatus(item.state);
+
   const handleCopy = (text: string, type: 'content' | 'url') => {
     navigator.clipboard.writeText(text).then(() => {
       setCopiedText(type);
@@ -68,100 +171,8 @@ export function MediaOccurrenceDrawerBody({ item, onOpenOverride, onDismiss }: M
     });
   };
 
-  const isMovie = item.content_type === 'movies';
-  const tmdb = isMovie ? item.movie : item.tvshow;
-  const legacySeasonEpisode = item as PlaylistItem & { season?: number; episode?: number };
-  const season = item.tvshow?.season ?? legacySeasonEpisode.season;
-  const episode = item.tvshow?.episode ?? legacySeasonEpisode.episode;
-  const title = tmdb?.tmdb_title || item.tvg_name;
-  const posterUrl = tmdb?.poster_path ? `https://image.tmdb.org/t/p/w342${tmdb.poster_path}` : null;
-  const tmdbUrl = tmdb?.tmdb_id ? `https://www.themoviedb.org/${isMovie ? 'movie' : 'tv'}/${tmdb.tmdb_id}` : null;
-  const imdbUrl = tmdb?.imdb_id ? `https://www.imdb.com/title/${tmdb.imdb_id}` : null;
-  const tvdbUrl = tmdb?.tvdb_id ? `https://thetvdb.com/?tab=series&id=${tmdb.tvdb_id}` : null;
-  const unavailableReason = !(item.movie || item.tvshow)
-    ? t('drawer.forceDownload.unavailableNotMatched')
-    : t('drawer.forceDownload.unavailableAlreadyHandled');
-  const processingStatus = getProcessingStatus(item.state);
-  const downloadStatus = getDownloadStatus(item.state);
-
   return (
-    <div className="dl-drawer-body">
-      <div className="arr-hero" data-ink={inkIndex(title)}>
-        <h3>{title}</h3>
-        <span className="dl-hero-meta">
-          {tmdb?.tmdb_year ? <span className="tabular">{tmdb.tmdb_year}</span> : null}
-          <span className="occ-type">{item.content_type}</span>
-          {!isMovie && season !== undefined && (
-            <span>{t('drawer.seasonEpisode', { season, episode })}</span>
-          )}
-        </span>
-      </div>
-
-      <section className="dl-section">
-        <div className="dl-actions">
-          {onOpenOverride && (
-            <button type="button" className="btn-primary" onClick={() => onOpenOverride(item)} title={t('drawer.associate.title')}>
-              {t('drawer.associate.action')}
-            </button>
-          )}
-          <button
-            type="button"
-            className="btn-secondary"
-            disabled={!isForceDownloadEligible || forceDownloadStatus === 'loading'}
-            onClick={handleForceDownload}
-            title={!isForceDownloadEligible ? unavailableReason : undefined}
-          >
-            {forceDownloadStatus === 'loading' ? t('drawer.forceDownload.loading') : t('drawer.forceDownload.action')}
-          </button>
-          {onDismiss && (
-            <button type="button" className="btn-secondary" onClick={() => onDismiss(item)}>
-              {tSuggestions('drawer.dismiss')}
-            </button>
-          )}
-        </div>
-        {!isForceDownloadEligible && <span className="dl-note">{unavailableReason}</span>}
-        {forceDownloadStatus === 'queued' && (
-          <span className="badge badge--dot badge-success occ-chip">{t('drawer.forceDownload.queued')}</span>
-        )}
-        {forceDownloadStatus === 'error' && (
-          <span className="badge badge--dot badge-failed occ-chip">
-            {t('drawer.forceDownload.errorPrefix')} {forceDownloadError}
-          </span>
-        )}
-      </section>
-
-      <section className="dl-section">
-        <h3 className="drawer-section-title">{t('drawer.tmdbSection')}</h3>
-        {tmdb ? (
-          <>
-            <div className="occ-tmdb">
-              {posterUrl && (
-                <img src={posterUrl} alt={t('drawer.posterAlt', { title: tmdb.tmdb_title })} className="occ-poster" />
-              )}
-              <dl className="dl-facts occ-facts">
-                {tmdb.genres && <div><dt>{t('drawer.genres')}</dt><dd>{tmdb.genres}</dd></div>}
-                {isMovie && item.movie?.duration && (
-                  <div><dt>{t('drawer.duration')}</dt><dd>{t('drawer.durationMinutes', { count: item.movie.duration })}</dd></div>
-                )}
-                {!isMovie && season !== undefined && (
-                  <div><dt>{t('drawer.position')}</dt><dd>{t('drawer.seasonEpisode', { season, episode })}</dd></div>
-                )}
-                <div><dt>{t('drawer.tmdbId')}</dt><dd className="tabular">{tmdb.tmdb_id}</dd></div>
-              </dl>
-            </div>
-            {tmdb.overview && (
-              <p className="occ-overview"><strong>{t('drawer.synopsis')}</strong> {tmdb.overview}</p>
-            )}
-            <div className="media-links-row">
-              <RatingsBadges ratings={ratings} loading={ratingsLoading} tmdbUrl={tmdbUrl} />
-              <ExternalLinks imdbUrl={imdbUrl} tvdbUrl={tvdbUrl} />
-            </div>
-          </>
-        ) : (
-          <div className="arr-state occ-empty">{t('drawer.noTmdbAssociation', { type: item.content_type })}</div>
-        )}
-      </section>
-
+    <>
       <section className="dl-section">
         <h3 className="drawer-section-title">{t('drawer.pipelineSection')}</h3>
         <dl className="dl-facts">
@@ -237,6 +248,38 @@ export function MediaOccurrenceDrawerBody({ item, onOpenOverride, onDismiss }: M
           </pre>
         </section>
       )}
+    </>
+  );
+}
+
+/**
+ * The item-detail content (TMDB, pipeline, force-download, M3U provenance, raw line/URL).
+ * Exported separately so it can be embedded without its own `Dialog.Root` (see mobile usage
+ * in `RadarrSonarrTab`, where a second dialog/overlay must never be mounted).
+ */
+export function MediaOccurrenceDrawerBody({ item, onOpenOverride, onDismiss }: MediaOccurrenceDrawerBodyProps) {
+  const { t } = useTranslation('playlist');
+  const isMovie = item.content_type === 'movies';
+  const tmdb = isMovie ? item.movie : item.tvshow;
+  const { season, episode } = seasonAndEpisode(item);
+  const title = tmdb?.tmdb_title || item.tvg_name;
+
+  return (
+    <div className="dl-drawer-body">
+      <div className="arr-hero" data-ink={inkIndex(title)}>
+        <h3>{title}</h3>
+        <span className="dl-hero-meta">
+          {tmdb?.tmdb_year ? <span className="tabular">{tmdb.tmdb_year}</span> : null}
+          <span className="occ-type">{item.content_type}</span>
+          {!isMovie && season !== undefined && (
+            <span>{t('drawer.seasonEpisode', { season, episode })}</span>
+          )}
+        </span>
+      </div>
+
+      <OccurrenceActions item={item} onOpenOverride={onOpenOverride} onDismiss={onDismiss} />
+      <TmdbOverview item={item} />
+      <OccurrenceRecord item={item} />
     </div>
   );
 }
@@ -250,9 +293,6 @@ interface MediaOccurrenceDrawerProps {
   onOpenOverride?: (item: PlaylistItem) => void;
   /** Adds a "Not interested" action to the details; see MediaOccurrenceDrawerBody. */
   onDismiss?: (item: PlaylistItem) => void;
-  /** When set, a link above the details returns to the series panel the item was opened from. */
-  backLabel?: string;
-  onBack?: () => void;
 }
 
 export function MediaOccurrenceDrawer({
@@ -263,8 +303,6 @@ export function MediaOccurrenceDrawer({
   modal = true,
   onOpenOverride,
   onDismiss,
-  backLabel,
-  onBack,
 }: MediaOccurrenceDrawerProps) {
   const { t } = useTranslation('playlist');
 
@@ -279,13 +317,6 @@ export function MediaOccurrenceDrawer({
           </div>
 
           <Dialog.Description className="sr-only">{t('drawer.description')}</Dialog.Description>
-
-          {onBack && backLabel && (
-            <button type="button" className="back-link occ-back" onClick={onBack}>
-              <ArrowLeft size={14} aria-hidden="true" />
-              {backLabel}
-            </button>
-          )}
 
           {item && <MediaOccurrenceDrawerBody key={item.id} item={item} onOpenOverride={onOpenOverride} onDismiss={onDismiss} />}
         </Dialog.Content>
