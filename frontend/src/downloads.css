@@ -313,40 +313,6 @@ button.dl-row:focus-visible {
 
 /* ---------- Playlist item drawer (shares the Downloads drawer shell) ---------- */
 
-.occ-type {
-  text-transform: capitalize;
-}
-
-.occ-tmdb {
-  display: flex;
-  gap: 1rem;
-  align-items: flex-start;
-}
-
-.occ-poster {
-  flex: none;
-  width: 5rem;
-  height: auto;
-  object-fit: cover;
-  border-radius: var(--radius-sm);
-}
-
-.occ-facts {
-  flex: 1;
-  min-width: 0;
-}
-
-.occ-overview {
-  margin: 0;
-  font-size: 0.85rem;
-  line-height: 1.5;
-  color: var(--text-secondary);
-}
-
-.occ-link {
-  text-decoration: none;
-}
-
 .occ-chip {
   align-self: flex-start;
   text-transform: none;

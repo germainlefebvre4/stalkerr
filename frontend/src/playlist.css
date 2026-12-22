@@ -379,7 +379,6 @@ tr[aria-expanded="true"] .row-chevron,
 
 /* Title panel: one movie or series */
 .title-panel {
-  container-type: inline-size;
   position: fixed;
   top: 0;
   right: 0;
@@ -396,11 +395,15 @@ tr[aria-expanded="true"] .row-chevron,
   animation: panelIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.title-hero-frame {
+  container-type: inline-size;
+  flex: none;
+}
+
 .title-panel-hero {
   position: relative;
   isolation: isolate;
   display: grid;
-  flex: none;
   grid-template-areas: 'heading' 'about';
   align-content: end;
   gap: 0.9rem 1.25rem;

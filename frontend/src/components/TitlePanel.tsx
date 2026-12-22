@@ -5,10 +5,10 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../services/api';
 import type { MediaGroupItem, PlaylistItem } from '../types';
 import { StatusBadge } from './StatusBadge';
-import { OccurrenceStatus, OccurrenceOrigin, TmdbLinks, TmdbOverview } from './MediaOccurrenceDrawer';
+import { OccurrenceStatus, OccurrenceOrigin, TmdbMissing } from './MediaOccurrenceDrawer';
+import { TitleHero } from './TitleHero';
 import { formatClock } from '../utils/date';
-import { usePosterUrl } from '../hooks/usePosterUrl';
-import { aggregateBadge, episodeLabel, groupKey, inkIndex, seasonRangeLabel, seriesBadgeLabel, stateBadge } from '../utils/playlistCards';
+import { aggregateBadge, episodeLabel, groupKey, seasonRangeLabel, seriesBadgeLabel, stateBadge } from '../utils/playlistCards';
 
 // One request for the latest run's occurrences; a run with more than this many
 // of one title is far beyond what the household's playlists produce.
@@ -108,51 +108,21 @@ function TitlePanelBody({ group, title, onOpenOverride }: TitlePanelBodyProps) {
     : seriesBadgeLabel(t, group);
   const season = seasonRangeLabel(group.season_start, group.season_end);
   const year = group.year ?? described?.movie?.tmdb_year ?? described?.tvshow?.tmdb_year;
-  const [posterUrl, onPosterError] = usePosterUrl(
-    group.poster_path ?? described?.movie?.poster_path ?? described?.tvshow?.poster_path,
-  );
+  const posterPath = group.poster_path ?? described?.movie?.poster_path ?? described?.tvshow?.poster_path;
   const tmdb = described?.content_type === 'movies' ? described.movie : described?.tvshow;
   const section = isMovie ? (singleFile ? 'file' : 'files') : isMatched ? 'episodes' : 'items';
 
   return (
     <div className="dl-drawer-body">
-      <div className={`title-panel-hero${posterUrl ? ' has-poster' : ''}`} data-ink={inkIndex(title)}>
-        {posterUrl && (
-          <>
-            {/* The poster again, blurred: a backdrop that always matches it. */}
-            <img className="title-panel-ambient" src={posterUrl} alt="" referrerPolicy="no-referrer" />
-            <img
-              className="title-panel-poster"
-              src={posterUrl}
-              alt={t('drawer.posterAlt', { title })}
-              referrerPolicy="no-referrer"
-              onError={onPosterError}
-            />
-          </>
-        )}
-        <div className="title-panel-heading">
-          <h2>{title}</h2>
-          <div className="title-panel-summary">
-            {year ? <span className="tabular">{year}</span> : null}
-            {season && <span className="tabular">{season}</span>}
-            {!isMovie && <span className="tabular">{t('titlePanel.downloadedCount', { done, total: count })}</span>}
-            {badge && <StatusBadge kind={badge.kind} label={badge.label} />}
-          </div>
-        </div>
-        {described && tmdb && (
-          <div className="title-panel-about" key={described.id}>
-            {tmdb.genres && <p className="title-panel-genres">{tmdb.genres}</p>}
-            {tmdb.overview && <p className="title-panel-overview">{tmdb.overview}</p>}
-            <div className="title-panel-foot">
-              <TmdbLinks item={described} />
-              <span className="title-panel-ref tabular">{t('drawer.tmdbId')} {tmdb.tmdb_id}</span>
-            </div>
-          </div>
-        )}
-      </div>
+      <TitleHero title={title} posterPath={posterPath} item={described}>
+        {year ? <span className="tabular">{year}</span> : null}
+        {season && <span className="tabular">{season}</span>}
+        {!isMovie && <span className="tabular">{t('titlePanel.downloadedCount', { done, total: count })}</span>}
+        {badge && <StatusBadge kind={badge.kind} label={badge.label} />}
+      </TitleHero>
 
       {/* Says there is no TMDB association, when there is none. */}
-      {described && !tmdb && <TmdbOverview key={described.id} item={described} showPosition={false} />}
+      {described && !tmdb && <TmdbMissing key={described.id} item={described} />}
 
       <section className="dl-section">
         <h3 className="drawer-section-title">{t(`titlePanel.section.${section}`)}</h3>

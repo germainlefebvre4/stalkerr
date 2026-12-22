@@ -5,10 +5,8 @@ import { PlaylistItem } from '../types';
 import { formatDate } from '../utils/date';
 import { api, ApiError } from '../services/api';
 import { Check, ChevronRight, Copy } from 'lucide-react';
-import { inkIndex, stateBadge } from '../utils/playlistCards';
-import { useItemRatings } from '../hooks/useItemRatings';
-import { RatingsBadges } from './RatingsBadges';
-import { ExternalLinks } from './ExternalLinks';
+import { stateBadge } from '../utils/playlistCards';
+import { TitleHero } from './TitleHero';
 import { StatusBadge } from './StatusBadge';
 
 interface MediaOccurrenceDrawerBodyProps {
@@ -111,72 +109,14 @@ export function OccurrenceStatus({ item, onOpenOverride, onDismiss }: MediaOccur
   );
 }
 
-/** Ratings and external pages of the movie or series behind an occurrence. */
-export function TmdbLinks({ item }: { item: PlaylistItem }) {
-  const isMovie = item.content_type === 'movies';
-  const tmdb = isMovie ? item.movie : item.tvshow;
-
-  // Ratings are requested only for an item matched to a movie or TV show, and
-  // load in the background: nothing else waits for them.
-  const { ratings, loading } = useItemRatings(item.id, !!tmdb);
-
-  if (!tmdb) return null;
-
-  const tmdbUrl = tmdb.tmdb_id ? `https://www.themoviedb.org/${isMovie ? 'movie' : 'tv'}/${tmdb.tmdb_id}` : null;
-  const imdbUrl = tmdb.imdb_id ? `https://www.imdb.com/title/${tmdb.imdb_id}` : null;
-  const tvdbUrl = tmdb.tvdb_id ? `https://thetvdb.com/?tab=series&id=${tmdb.tvdb_id}` : null;
-
-  return (
-    <div className="media-links-row">
-      <RatingsBadges ratings={ratings} loading={loading} tmdbUrl={tmdbUrl} />
-      <ExternalLinks imdbUrl={imdbUrl} tvdbUrl={tvdbUrl} />
-    </div>
-  );
-}
-
-interface TmdbOverviewProps {
-  item: PlaylistItem;
-  /** Off where the facts describe a whole series rather than one episode. */
-  showPosition?: boolean;
-}
-
-/** What TMDB knows about the movie or series behind an occurrence. */
-export function TmdbOverview({ item, showPosition = true }: TmdbOverviewProps) {
+/** Says an occurrence has no TMDB association, so nothing describes the work. */
+export function TmdbMissing({ item }: { item: PlaylistItem }) {
   const { t } = useTranslation('playlist');
-
-  const isMovie = item.content_type === 'movies';
-  const tmdb = isMovie ? item.movie : item.tvshow;
-  const { season, episode } = seasonAndEpisode(item);
-  const posterUrl = tmdb?.poster_path ? `https://image.tmdb.org/t/p/w342${tmdb.poster_path}` : null;
 
   return (
     <section className="dl-section">
       <h3 className="drawer-section-title">{t('drawer.tmdbSection')}</h3>
-      {tmdb ? (
-        <>
-          <div className="occ-tmdb">
-            {posterUrl && (
-              <img src={posterUrl} alt={t('drawer.posterAlt', { title: tmdb.tmdb_title })} className="occ-poster" />
-            )}
-            <dl className="dl-facts occ-facts">
-              {tmdb.genres && <div><dt>{t('drawer.genres')}</dt><dd>{tmdb.genres}</dd></div>}
-              {isMovie && item.movie?.duration && (
-                <div><dt>{t('drawer.duration')}</dt><dd>{t('drawer.durationMinutes', { count: item.movie.duration })}</dd></div>
-              )}
-              {showPosition && !isMovie && season !== undefined && (
-                <div><dt>{t('drawer.position')}</dt><dd>{t('drawer.seasonEpisode', { season, episode })}</dd></div>
-              )}
-              <div><dt>{t('drawer.tmdbId')}</dt><dd className="tabular">{tmdb.tmdb_id}</dd></div>
-            </dl>
-          </div>
-          {tmdb.overview && (
-            <p className="occ-overview"><strong>{t('drawer.synopsis')}</strong> {tmdb.overview}</p>
-          )}
-          <TmdbLinks item={item} />
-        </>
-      ) : (
-        <div className="arr-state occ-empty">{t('drawer.noTmdbAssociation', { type: item.content_type })}</div>
-      )}
+      <div className="arr-state occ-empty">{t('drawer.noTmdbAssociation', { type: item.content_type })}</div>
     </section>
   );
 }
@@ -258,9 +198,10 @@ export function OccurrenceOrigin({ item }: { item: PlaylistItem }) {
 }
 
 /**
- * The item-detail content (TMDB, pipeline, force-download, M3U provenance, raw line/URL).
- * Exported separately so it can be embedded without its own `Dialog.Root` (see mobile usage
- * in `RadarrSonarrTab`, where a second dialog/overlay must never be mounted).
+ * The item-detail content, in the order of the title panel: the work, then the
+ * file (state, actions, M3U provenance). Exported separately so it can be
+ * embedded without its own `Dialog.Root` (see mobile usage in
+ * `RadarrSonarrTab`, where a second dialog/overlay must never be mounted).
  */
 export function MediaOccurrenceDrawerBody({ item, onOpenOverride, onDismiss }: MediaOccurrenceDrawerBodyProps) {
   const { t } = useTranslation('playlist');
@@ -271,20 +212,25 @@ export function MediaOccurrenceDrawerBody({ item, onOpenOverride, onDismiss }: M
 
   return (
     <div className="dl-drawer-body">
-      <div className="arr-hero" data-ink={inkIndex(title)}>
-        <h3>{title}</h3>
-        <span className="dl-hero-meta">
-          {tmdb?.tmdb_year ? <span className="tabular">{tmdb.tmdb_year}</span> : null}
-          <span className="occ-type">{item.content_type}</span>
-          {!isMovie && season !== undefined && (
-            <span>{t('drawer.seasonEpisode', { season, episode })}</span>
-          )}
-        </span>
-      </div>
+      <TitleHero title={title} posterPath={tmdb?.poster_path} item={item}>
+        {tmdb?.tmdb_year ? <span className="tabular">{tmdb.tmdb_year}</span> : null}
+        {!isMovie && season !== undefined && (
+          <span className="tabular">{t('drawer.seasonEpisode', { season, episode })}</span>
+        )}
+        {isMovie && item.movie?.duration ? (
+          <span className="tabular">{t('drawer.durationMinutes', { count: item.movie.duration })}</span>
+        ) : null}
+      </TitleHero>
 
-      <OccurrenceStatus item={item} onOpenOverride={onOpenOverride} onDismiss={onDismiss} />
-      <TmdbOverview item={item} />
-      <OccurrenceOrigin item={item} />
+      {!tmdb && <TmdbMissing item={item} />}
+
+      <section className="dl-section">
+        <h3 className="drawer-section-title">{t('drawer.fileSection')}</h3>
+        <div className="dl-drawer-body">
+          <OccurrenceStatus item={item} onOpenOverride={onOpenOverride} onDismiss={onDismiss} />
+          <OccurrenceOrigin item={item} />
+        </div>
+      </section>
     </div>
   );
 }
