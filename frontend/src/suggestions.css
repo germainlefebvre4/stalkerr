@@ -546,7 +546,7 @@
   align-self: stretch;
 }
 
-@container (max-width: 43.75rem) {
+@container (max-width: 47rem) {
   /* Two lines make the row taller: widen the poster to stay near 2:3. */
   .suggestion-card-activate {
     grid-template-columns: 4.5rem minmax(0, 1fr);

@@ -149,7 +149,7 @@ It refuses the grey SaaS dashboard and the mission-control console. Flat fills o
 - One indigo accent; every other hue is a status or a title ink.
 - Poster-slab rows (`.arr-poster[data-ink]`) shared by Playlist, Radarr/Sonarr, Downloads and Errors.
 - Status is always a word plus a dot or a shape, never colour alone.
-- Container-query reflow at 43.75rem for lists and 40rem/56rem for Home.
+- Container-query reflow at 47rem for lists and 40rem/56rem for Home.
 - Tokens live in `frontend/src/variables.css`; both themes share names, so components never branch on theme.
 
 ## Colors
@@ -206,7 +206,7 @@ One family at modest sizes with weight doing the hierarchy; the only large type 
 Desktop is a 232px navigation rail (`--rail-width`) plus a fluid main column; below 768px the rail is replaced by a 64px bottom tab bar (`--mobile-tab-bar-height`) and a mobile header. Pages are stacks of panels and lists with 1rem gaps.
 
 - **Rows** are grids: a 3.25rem poster slab, a flexible title, then fixed cells (Arr: 8rem, 8.5rem, 14.5rem; Downloads: 9.5rem, 15rem) and a 1rem chevron, 4.5rem minimum height, 1rem column gap.
-- **Container-query reflow**: lists, Home, Errors and Logs set `container-type: inline-size`. At or below 43.75rem the poster spans two lines, the header row disappears and the chips wrap under the title. Home goes 1 column, 2 columns from 40rem, a 12-column grid (7/5 then 4/4/4) from 56rem.
+- **Container-query reflow**: lists, Home, Errors and Logs set `container-type: inline-size`. At or below 47rem the poster spans two lines, the header row disappears and the chips wrap under the title. Home goes 1 column, 2 columns from 40rem, a 12-column grid (7/5 then 4/4/4) from 56rem.
 - **Spacing rhythm** is rem-based and recurs at 0.25, 0.4, 0.5, 0.75, 1, 1.25 and 2rem; panels pad 1.15rem to 1.25rem, dialogs 2rem.
 - **Drawers** are fixed to the right edge, `min(440px, 100%)` wide.
 - Hover effects are gated by `(hover: hover) and (pointer: fine)`.
@@ -266,7 +266,7 @@ Rail: card surface, right border, items 2.5rem tall with 10px radius; the curren
 - **Do** keep text on every token pair at or above 4.5:1 in dark and light; run `node scripts/check-contrast.mjs` from `frontend/`.
 - **Do** state status in words: a chip with text, plus a dot (`.badge--dot`) or dashed shape; colour reinforces, never carries, the meaning.
 - **Do** reuse the shared primitives (`.badge`, `.filter-chip`, `.segmented`, `.arr-poster`, `.dialog-*`, `.form-field`) before writing a new class.
-- **Do** reflow with `@container` on the list or page, using 43.75rem for lists, instead of viewport media queries.
+- **Do** reflow with `@container` on the list or page, using 47rem for lists, instead of viewport media queries. The value must stay above 742px, the widest a list gets on phones (767.98px minus gutters and border), so that a list reflows only once as the window grows past the point where the rail takes its width.
 - **Do** honour reduced motion: gate hover lifts on `[data-reduce-motion="true"]` and `prefers-reduced-motion`.
 - **Do** use `--focus-ring` with a 2px outline for keyboard focus on every interactive element.
 - **Do** use Lucide SVG icons for glyphs and keep mono with tabular figures for times, counts and sizes.

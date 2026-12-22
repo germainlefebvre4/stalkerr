@@ -149,7 +149,7 @@ button.dl-row:focus-visible {
 
 /* Narrow list: the poster spans two lines, status and progress wrap under the title.
    The column widens with the taller row, to stay near the artwork's 2:3. */
-@container (max-width: 43.75rem) {
+@container (max-width: 47rem) {
   .dl-row {
     grid-template-columns: 5rem minmax(0, 1fr) 1rem;
     column-gap: 0.9rem;
