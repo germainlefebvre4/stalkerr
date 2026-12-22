@@ -186,6 +186,9 @@ type SonarrSeriesEpisodeItem struct {
 
 // SonarrSeriesEpisodesResponse is the sidepanel detail for a single Sonarr series.
 type SonarrSeriesEpisodesResponse struct {
+	// TVShow presents the series, from one of its matched episodes; absent when
+	// none is matched.
+	TVShow   *TVShowResponse           `json:"tvshow,omitempty"`
 	Episodes []SonarrSeriesEpisodeItem `json:"episodes"`
 }
 
@@ -799,7 +802,30 @@ func (s *Server) getSonarrSeriesEpisodes(c *gin.Context) {
 		items[i] = item
 	}
 
-	c.JSON(http.StatusOK, SonarrSeriesEpisodesResponse{Episodes: items})
+	c.JSON(http.StatusOK, SonarrSeriesEpisodesResponse{TVShow: presentingEpisode(details), Episodes: items})
+}
+
+// presentingEpisode picks the matched episode that presents its series: the
+// first one with a poster, otherwise the first one.
+func presentingEpisode(details []matcher.SeriesEpisodeMatch) *TVShowResponse {
+	var chosen *models.TVShow
+	for _, d := range details {
+		if d.TVShow == nil {
+			continue
+		}
+		if chosen == nil {
+			chosen = d.TVShow
+		}
+		if d.TVShow.PosterPath != nil {
+			chosen = d.TVShow
+			break
+		}
+	}
+	if chosen == nil {
+		return nil
+	}
+	response := toTVShowResponse(*chosen)
+	return &response
 }
 
 // parsePaginationBounded is parsePagination with caller-supplied default/max

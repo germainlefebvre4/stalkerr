@@ -337,7 +337,7 @@ func enrichDownloadInfo(dl models.DownloadInfo, duplicateSiblings map[uint][]Dup
 }
 
 func buildContentInfo(pl models.ProcessedLine) *ContentInfo {
-	info := &ContentInfo{}
+	info := &ContentInfo{ItemID: pl.ID}
 
 	if pl.Resolution != nil {
 		info.Resolution = pl.Resolution
@@ -349,6 +349,8 @@ func buildContentInfo(pl models.ProcessedLine) *ContentInfo {
 		info.Year = &pl.Movie.TMDBYear
 		info.Genres = pl.Movie.TMDBGenres
 		info.Duration = pl.Movie.Duration
+		movie := toMovieResponse(*pl.Movie)
+		info.Movie = &movie
 		return info
 	}
 
@@ -363,6 +365,8 @@ func buildContentInfo(pl models.ProcessedLine) *ContentInfo {
 		info.Genres = pl.TVShow.TMDBGenres
 		info.Season = pl.TVShow.Season
 		info.Episode = pl.TVShow.Episode
+		show := toTVShowResponse(*pl.TVShow)
+		info.TVShow = &show
 		return info
 	}
 

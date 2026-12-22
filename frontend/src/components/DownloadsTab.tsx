@@ -4,13 +4,13 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { useTranslation } from 'react-i18next';
 import { DownloadEnriched } from '../types';
 import { formatDate } from '../utils/date';
-import { inkIndex } from '../utils/playlistCards';
 import {
-  downloadProgress, downloadResolution, downloadStatusInfo, downloadTitle, downloadTypeLabel, isProgressStatus, megabytes,
+  downloadProgress, downloadResolution, downloadStatusInfo, downloadTitle, downloadTypeLabel, downloadWork, isProgressStatus, megabytes,
 } from '../utils/downloadsView';
 import { DownloadsFilterBar } from './DownloadsFilterBar';
 import { DownloadsSummaryList } from './DownloadsSummaryList';
 import { Pagination } from './Pagination';
+import { TitleHero, WorkSummary } from './TitleHero';
 
 interface DownloadsTabProps {
   downloads: DownloadEnriched[];
@@ -60,6 +60,7 @@ export function DownloadsTab({
   onCancelDownload
 }: DownloadsTabProps) {
   const { t, i18n } = useTranslation('downloads');
+  const { t: tPlaylist } = useTranslation('playlist');
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const selectedItem = downloads.find(d => d.id === selectedId) ?? null;
   const [isResyncing, setIsResyncing] = useState(false);
@@ -87,7 +88,9 @@ export function DownloadsTab({
   const isCancelEligible = item?.status === 'pending' || item?.status === 'failed' || item?.status === 'retrying';
   const status = item ? downloadStatusInfo(item, t) : null;
   const resolution = item ? downloadResolution(item) : undefined;
-  const title = item ? downloadTitle(item) : '';
+  const work = item ? downloadWork(item) : undefined;
+  const tmdb = work?.content_type === 'movies' ? work.movie : work?.tvshow;
+  const heroTitle = tmdb?.tmdb_title ?? (item ? downloadTitle(item) : '');
   const hasYearIssue = item?.file_info && !item.file_info.has_year_in_path;
   const hasYearMismatch = item?.file_info?.year_mismatch;
   const hasFormatIssue = item?.file_info && !item.file_info.is_valid_format;
@@ -150,17 +153,47 @@ export function DownloadsTab({
 
             {item && status && (
               <div className="dl-drawer-body">
-                <div className="arr-hero" data-ink={inkIndex(title)}>
-                  <h3>{title}</h3>
-                  <span className="dl-hero-meta">
-                    {item.content?.year ? <span className="tabular">{item.content.year}</span> : null}
-                    <span>{downloadTypeLabel(item, t)}</span>
-                  </span>
-                </div>
+                <TitleHero title={heroTitle} posterPath={tmdb?.poster_path} item={work}>
+                  <WorkSummary
+                    year={item.content?.year}
+                    season={item.content?.season}
+                    episode={item.content?.episode}
+                    duration={item.content?.duration}
+                  />
+                  {!work && <span>{downloadTypeLabel(item, t)}</span>}
+                </TitleHero>
 
                 <section className="dl-section">
-                  <h3 className="drawer-section-title">{t('drawer.statusSection')}</h3>
-                  <div><span className={`badge badge--dot ${status.badgeClass}`}>{status.label}</span></div>
+                  <h3 className="drawer-section-title">{t('drawer.fileSection')}</h3>
+                  <div className="occ-status">
+                    <div className="occ-state">
+                      <span className={`badge badge--dot ${status.badgeClass}`}>{status.label}</span>
+                      {item.completed_at && (
+                        <p className="occ-dates tabular">
+                          <span>{tPlaylist('drawer.downloadedOn', { date: formatDate(item.completed_at, i18n.language) })}</span>
+                        </p>
+                      )}
+                    </div>
+                    {(isCompleted || isCancelEligible) && (
+                      <div className="dl-actions">
+                        {isCompleted && (
+                          <>
+                            <button onClick={() => onOpenMoveDialog(item)} className="btn-primary">{t('move')}</button>
+                            <button onClick={() => onOpenRenameDialog(item)} className="btn-secondary">{t('rename')}</button>
+                            <button onClick={handleResyncClick} disabled={isResyncing} className="btn-secondary">
+                              {isResyncing ? t('resync.inProgress') : t('resync.action')}
+                            </button>
+                          </>
+                        )}
+                        {isCancelEligible && (
+                          <button onClick={handleCancelClick} disabled={isCancelling} className="btn-danger">
+                            {isCancelling ? t('cancel.inProgress') : t('cancel.action')}
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
                   {isProgressStatus(item) && (
                     <div className="dl-progress">
                       <span className="dl-progress-text tabular">
@@ -181,36 +214,28 @@ export function DownloadsTab({
                       </span>
                     </div>
                   )}
-                </section>
 
-                {item.status === 'failed' && item.error_message && (
-                  <section className="dl-section">
-                    <h3 className="drawer-section-title">{t('drawer.errorSection')}</h3>
+                  {item.status === 'failed' && item.error_message && (
                     <div className="arr-panel-error" role="alert">{item.error_message}</div>
-                  </section>
-                )}
+                  )}
 
-                {(item.file_info || item.download_path || item.url) && (
-                  <section className="dl-section">
-                    <h3 className="drawer-section-title">{t('drawer.fileSection')}</h3>
-                    {item.file_info && (
-                      <div className="dl-path">
-                        <div className="dl-path-folder">{t('folder', { name: item.file_info.folder_name })}</div>
-                        {item.file_info.file_name && <div className="dl-path-file">└─ {item.file_info.file_name}</div>}
-                      </div>
-                    )}
-                    {item.status === 'completed' && item.download_path ? (
-                      <p className="dl-path-line">{item.download_path}</p>
-                    ) : item.target_path || item.staging_path ? (
-                      <div className="dl-path-lines">
-                        {item.target_path && <p className="dl-path-line">{t('plannedPath', { path: item.target_path })}</p>}
-                        {item.staging_path && <p className="dl-path-line is-muted">{t('stagingPath', { path: item.staging_path })}</p>}
-                      </div>
-                    ) : (
-                      <p className="dl-path-line">{item.url}</p>
-                    )}
-                  </section>
-                )}
+                  {item.file_info && (
+                    <div className="dl-path">
+                      <div className="dl-path-folder">{t('folder', { name: item.file_info.folder_name })}</div>
+                      {item.file_info.file_name && <div className="dl-path-file">└─ {item.file_info.file_name}</div>}
+                    </div>
+                  )}
+                  {item.status === 'completed' && item.download_path ? (
+                    <p className="dl-path-line">{item.download_path}</p>
+                  ) : item.target_path || item.staging_path ? (
+                    <div className="dl-path-lines">
+                      {item.target_path && <p className="dl-path-line">{t('plannedPath', { path: item.target_path })}</p>}
+                      {item.staging_path && <p className="dl-path-line is-muted">{t('stagingPath', { path: item.staging_path })}</p>}
+                    </div>
+                  ) : (
+                    <p className="dl-path-line">{item.url}</p>
+                  )}
+                </section>
 
                 {item.file_info && (
                   <section className="dl-section">
@@ -219,9 +244,6 @@ export function DownloadsTab({
                       <div><dt>{t('facts.format')}</dt><dd>{item.file_info.extension.toUpperCase() || t('unknownFormat')}</dd></div>
                       <div><dt>{t('facts.resolution')}</dt><dd className="tabular">{resolution || t('unknownResolution')}</dd></div>
                       {item.file_size ? <div><dt>{t('facts.size')}</dt><dd className="tabular">{t('sizeMb', { size: megabytes(item.file_size, 1) })}</dd></div> : null}
-                      {item.content?.duration ? <div><dt>{t('facts.duration')}</dt><dd className="tabular">{t('durationMin', { count: item.content.duration })}</dd></div> : null}
-                      {item.completed_at ? <div><dt>{t('facts.completed')}</dt><dd className="tabular">{formatDate(item.completed_at, i18n.language)}</dd></div> : null}
-                      {item.content?.genres ? <div><dt>{t('facts.genres')}</dt><dd>{item.content.genres}</dd></div> : null}
                     </dl>
                   </section>
                 )}
@@ -244,28 +266,6 @@ export function DownloadsTab({
                         <span className="badge badge--dot badge-failed">{t('unknownFormatBadge')}</span>
                       ) : (
                         <span className="badge badge--dot badge-success">{t('formatOkBadge')}</span>
-                      )}
-                    </div>
-                  </section>
-                )}
-
-                {(isCompleted || isCancelEligible) && (
-                  <section className="dl-section">
-                    <h3 className="drawer-section-title">{t('drawer.actionsSection')}</h3>
-                    <div className="dl-actions">
-                      {isCompleted && (
-                        <>
-                          <button onClick={() => onOpenMoveDialog(item)} className="btn-primary">{t('move')}</button>
-                          <button onClick={() => onOpenRenameDialog(item)} className="btn-secondary">{t('rename')}</button>
-                          <button onClick={handleResyncClick} disabled={isResyncing} className="btn-secondary">
-                            {isResyncing ? t('resync.inProgress') : t('resync.action')}
-                          </button>
-                        </>
-                      )}
-                      {isCancelEligible && (
-                        <button onClick={handleCancelClick} disabled={isCancelling} className="btn-danger">
-                          {isCancelling ? t('cancel.inProgress') : t('cancel.action')}
-                        </button>
                       )}
                     </div>
                   </section>

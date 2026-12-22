@@ -220,17 +220,6 @@ button.dl-row:focus-visible {
   padding-bottom: 1rem;
 }
 
-.dl-hero-meta {
-  display: flex;
-  gap: 0.5rem;
-  font-size: 0.85rem;
-}
-
-.dl-hero-meta > * + *::before {
-  content: '·';
-  margin-right: 0.5rem;
-}
-
 .dl-section {
   display: flex;
   flex-direction: column;
@@ -304,11 +293,6 @@ button.dl-row:focus-visible {
 
 .dl-chips .badge {
   text-transform: none;
-}
-
-/* The shared hero fills a wrapping row in Arr-Suite; here it sits in a column. */
-.dl-drawer-body .arr-hero {
-  flex: none;
 }
 
 /* ---------- Playlist item drawer (shares the Downloads drawer shell) ---------- */

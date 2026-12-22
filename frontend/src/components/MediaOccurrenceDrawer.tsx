@@ -6,7 +6,7 @@ import { formatDate } from '../utils/date';
 import { api, ApiError } from '../services/api';
 import { Check, ChevronRight, Copy } from 'lucide-react';
 import { stateBadge } from '../utils/playlistCards';
-import { TitleHero } from './TitleHero';
+import { TitleHero, WorkSummary } from './TitleHero';
 import { StatusBadge } from './StatusBadge';
 
 interface MediaOccurrenceDrawerBodyProps {
@@ -213,13 +213,12 @@ export function MediaOccurrenceDrawerBody({ item, onOpenOverride, onDismiss }: M
   return (
     <div className="dl-drawer-body">
       <TitleHero title={title} posterPath={tmdb?.poster_path} item={item}>
-        {tmdb?.tmdb_year ? <span className="tabular">{tmdb.tmdb_year}</span> : null}
-        {!isMovie && season !== undefined && (
-          <span className="tabular">{t('drawer.seasonEpisode', { season, episode })}</span>
-        )}
-        {isMovie && item.movie?.duration ? (
-          <span className="tabular">{t('drawer.durationMinutes', { count: item.movie.duration })}</span>
-        ) : null}
+        <WorkSummary
+          year={tmdb?.tmdb_year}
+          season={isMovie ? undefined : season}
+          episode={isMovie ? undefined : episode}
+          duration={isMovie ? item.movie?.duration : undefined}
+        />
       </TitleHero>
 
       {!tmdb && <TmdbMissing item={item} />}

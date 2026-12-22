@@ -4,7 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { DownloadEnriched, DuplicateCandidate, KeepDuplicateResponse, ResolveDuplicateOccurrence } from '../types';
 import { formatDate } from '../utils/date';
 import { errorTitle, errorTypeLabel, getErrorReasons } from '../utils/errorReasons';
-import { inkIndex } from '../utils/playlistCards';
+import { downloadWork } from '../utils/downloadsView';
+import { TitleHero, WorkSummary } from './TitleHero';
 import { api } from '../services/api';
 
 interface ErrorsSidepanelProps {
@@ -78,7 +79,9 @@ export function ErrorsSidepanel({ item, onOpenChange, onChanged }: ErrorsSidepan
   const reasons = item ? getErrorReasons(item, t) : [];
   const hasYearReason = reasons.some(r => r.key === 'missing_year' || r.key === 'year_mismatch');
   const isDuplicate = reasons.some(r => r.key === 'duplicate_download');
-  const title = item ? errorTitle(item) : '';
+  const work = item ? downloadWork(item) : undefined;
+  const tmdb = work?.content_type === 'movies' ? work.movie : work?.tvshow;
+  const heroTitle = tmdb?.tmdb_title ?? (item ? errorTitle(item) : '');
   const status = item ? getStatusChip(item, t) : null;
 
   const handleResolveDuplicate = () => {
@@ -165,16 +168,15 @@ export function ErrorsSidepanel({ item, onOpenChange, onChanged }: ErrorsSidepan
 
           {item && status && (
             <div className="dl-drawer-body">
-              <div className="arr-hero" data-ink={inkIndex(title)}>
-                <h3>{title}</h3>
-                <span className="dl-hero-meta">
-                  {item.content?.year ? <span className="tabular">{item.content.year}</span> : null}
-                  <span>{errorTypeLabel(item, t)}</span>
-                  {item.content?.season != null && item.content?.episode != null && (
-                    <span>{t('season', { season: item.content.season, episode: item.content.episode })}</span>
-                  )}
-                </span>
-              </div>
+              <TitleHero title={heroTitle} posterPath={tmdb?.poster_path} item={work}>
+                <WorkSummary
+                  year={item.content?.year}
+                  season={item.content?.season}
+                  episode={item.content?.episode}
+                  duration={item.content?.duration}
+                />
+                {!work && <span>{errorTypeLabel(item, t)}</span>}
+              </TitleHero>
 
               {/* Diagnostic leads: this tab is diagnostic-first. */}
               <section className="dl-section">
@@ -317,36 +319,21 @@ export function ErrorsSidepanel({ item, onOpenChange, onChanged }: ErrorsSidepan
                 </section>
               )}
 
-              {item.file_info && (
-                <section className="dl-section">
-                  <h3 className="drawer-section-title">{t('drawer.fileSection')}</h3>
+              <section className="dl-section">
+                <h3 className="drawer-section-title">{t('drawer.fileSection')}</h3>
+                <div className="occ-state">
+                  <span className={`badge badge--dot ${status.badgeClass}`}>{status.label}</span>
+                  <p className="occ-dates tabular">
+                    {item.completed_at && <span>{t('facts.completedAt')} {formatDate(item.completed_at, i18n.language)}</span>}
+                    {item.updated_at && <span>{t('facts.updatedAt')} {formatDate(item.updated_at, i18n.language)}</span>}
+                  </p>
+                </div>
+                {item.file_info && (
                   <div className="dl-path">
                     <div className="dl-path-folder">{t('folder', { name: item.file_info.folder_name })}</div>
                     {item.file_info.file_name && <div className="dl-path-file">└─ {item.file_info.file_name}</div>}
                   </div>
-                </section>
-              )}
-
-              {item.content && (
-                <section className="dl-section">
-                  <h3 className="drawer-section-title">{t('drawer.contentSection')}</h3>
-                  <dl className="dl-facts">
-                    <div><dt>{t('facts.title')}</dt><dd>{item.content.title}</dd></div>
-                    {item.content.season != null && item.content.episode != null && (
-                      <div><dt>{t('facts.episode')}</dt><dd>{t('season', { season: item.content.season, episode: item.content.episode })}</dd></div>
-                    )}
-                    {item.content.genres && <div><dt>{t('genres')}</dt><dd>{item.content.genres}</dd></div>}
-                  </dl>
-                </section>
-              )}
-
-              <section className="dl-section">
-                <h3 className="drawer-section-title">{t('drawer.statusSection')}</h3>
-                <div><span className={`badge badge--dot ${status.badgeClass}`}>{status.label}</span></div>
-                <dl className="dl-facts">
-                  {item.completed_at && <div><dt>{t('facts.completedAt')}</dt><dd className="tabular">{formatDate(item.completed_at, i18n.language)}</dd></div>}
-                  {item.updated_at && <div><dt>{t('facts.updatedAt')}</dt><dd className="tabular">{formatDate(item.updated_at, i18n.language)}</dd></div>}
-                </dl>
+                )}
               </section>
 
               <section className="dl-section">

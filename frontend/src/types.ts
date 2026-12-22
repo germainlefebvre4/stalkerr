@@ -56,6 +56,9 @@ export interface PlaylistItem {
   downloaded_at: string | null;
 }
 
+/** What presents a title in a detail panel. Its id, when known, fetches ratings. */
+export type HeroWork = Pick<PlaylistItem, 'content_type' | 'movie' | 'tvshow'> & { id?: number };
+
 export interface MediaGroupItem {
   type: 'movie' | 'tvshow' | 'unmatched_movies' | 'unmatched_tvshows';
   movie_id?: number;
@@ -126,6 +129,9 @@ export interface DownloadEnriched {
     episode?: number;
     genres?: string;
     duration?: number;
+    item_id?: number;
+    movie?: MovieResponse;
+    tvshow?: TVShowResponse;
   };
   
   file_info?: {
@@ -369,6 +375,7 @@ export interface SonarrSeriesEpisodeItem {
 }
 
 export interface SonarrSeriesEpisodesResponse {
+  tvshow?: TVShowResponse;
   episodes: SonarrSeriesEpisodeItem[];
 }
 

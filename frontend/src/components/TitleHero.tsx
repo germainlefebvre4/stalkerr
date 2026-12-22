@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { PlaylistItem } from '../types';
+import type { HeroWork } from '../types';
 import { useItemRatings } from '../hooks/useItemRatings';
 import { usePosterUrl } from '../hooks/usePosterUrl';
 import { inkIndex } from '../utils/playlistCards';
@@ -8,13 +8,13 @@ import { RatingsBadges } from './RatingsBadges';
 import { ExternalLinks } from './ExternalLinks';
 
 /** Ratings and external pages of the movie or series behind an occurrence. */
-function TmdbLinks({ item }: { item: PlaylistItem }) {
+function TmdbLinks({ item }: { item: HeroWork }) {
   const isMovie = item.content_type === 'movies';
   const tmdb = isMovie ? item.movie : item.tvshow;
 
   // Ratings are requested only for an item matched to a movie or TV show, and
   // load in the background: nothing else waits for them.
-  const { ratings, loading } = useItemRatings(item.id, !!tmdb);
+  const { ratings, loading } = useItemRatings(item.id ?? 0, !!tmdb && item.id !== undefined);
 
   if (!tmdb) return null;
 
@@ -30,11 +30,34 @@ function TmdbLinks({ item }: { item: PlaylistItem }) {
   );
 }
 
+interface WorkSummaryProps {
+  year?: number;
+  season?: number;
+  episode?: number;
+  /** In minutes. */
+  duration?: number;
+}
+
+/** The facts under the title of a single file: year, then episode or duration. */
+export function WorkSummary({ year, season, episode, duration }: WorkSummaryProps) {
+  const { t } = useTranslation('playlist');
+
+  return (
+    <>
+      {year ? <span className="tabular">{year}</span> : null}
+      {season != null && episode != null && (
+        <span className="tabular">{t('drawer.seasonEpisode', { season, episode })}</span>
+      )}
+      {duration ? <span className="tabular">{t('drawer.durationMinutes', { count: duration })}</span> : null}
+    </>
+  );
+}
+
 interface TitleHeroProps {
   title: string;
   posterPath: string | undefined;
   /** The item that describes the work; without a TMDB match nothing is told of it. */
-  item?: PlaylistItem;
+  item?: HeroWork;
   /** The line under the title. */
   children: ReactNode;
 }
@@ -70,7 +93,7 @@ export function TitleHero({ title, posterPath, item, children }: TitleHeroProps)
           <div className="title-panel-summary">{children}</div>
         </div>
         {item && tmdb && (
-          <div className="title-panel-about" key={item.id}>
+          <div className="title-panel-about" key={item.id ?? title}>
             {tmdb.genres && <p className="title-panel-genres">{tmdb.genres}</p>}
             {tmdb.overview && <p className="title-panel-overview">{tmdb.overview}</p>}
             <div className="title-panel-foot">

@@ -316,7 +316,7 @@
 
 /* Chips keep their sentence case (the shared .badge capitalises). */
 .arr-list .badge,
-.arr-hero-chips .badge {
+.arr-detail-chips .badge {
   text-transform: none;
 }
 
@@ -521,32 +521,7 @@ button.arr-row:focus-visible {
 
 /* ---------- Detail drawer ---------- */
 
-.arr-hero {
-  display: flex;
-  flex: 1 1 100%;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 0.4rem;
-  min-height: 7rem;
-  padding: 1rem;
-  color: var(--on-ink);
-  background: var(--ink-1);
-  border-radius: var(--radius-lg);
-}
-
-.arr-hero[data-ink="1"] { background: var(--ink-2); }
-.arr-hero[data-ink="2"] { background: var(--ink-3); }
-.arr-hero[data-ink="3"] { background: var(--ink-4); }
-.arr-hero[data-ink="4"] { background: var(--ink-5); }
-.arr-hero[data-ink="5"] { background: var(--ink-6); }
-
-.arr-hero h3 {
-  font-size: 1.5rem;
-  font-weight: 800;
-  line-height: 1.1;
-}
-
-.arr-hero-chips {
+.arr-detail-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;

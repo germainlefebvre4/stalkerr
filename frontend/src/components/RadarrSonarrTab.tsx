@@ -8,9 +8,9 @@ import { useIsMobile } from '../hooks/useMediaQuery';
 import { useRadarrSonarrView } from '../hooks/useRadarrSonarrView';
 import { getProcessingStatus, getDownloadStatus, getProcessingStatusBadgeClass, getDownloadStatusBadgeClass } from '../utils/pipelineState';
 import { padNumber, seriesBadgeClass } from '../utils/arrStatus';
-import { inkIndex } from '../utils/playlistCards';
 import { Pagination } from './Pagination';
 import { MediaOccurrenceDrawer, MediaOccurrenceDrawerBody } from './MediaOccurrenceDrawer';
+import { TitleHero } from './TitleHero';
 import { ArrFilterBar } from './ArrFilterBar';
 import { ArrSummaryPanel } from './ArrSummaryPanel';
 import { ArrListHeader, MovieRow, SeriesRow } from './ArrRows';
@@ -83,15 +83,6 @@ function isMissingPreset(status: SuiviFilter, file: FileFilter, presetFile: File
 // The default view is: any match status, Surveillé only, no Fichier selection.
 function isDefaultFilters(matchStatus: MatchStatusFilter, status: SuiviFilter, file: FileFilter): boolean {
   return matchStatus === '' && status.size === 1 && status.has('monitored') && file.size === 0;
-}
-
-function renderHero(title: string, year: number) {
-  return (
-    <div className="arr-hero" data-ink={inkIndex(title)}>
-      <h3>{title}</h3>
-      <span className="tabular">{year}</span>
-    </div>
-  );
 }
 
 export function RadarrSonarrTab({
@@ -481,12 +472,16 @@ export function RadarrSonarrTab({
 
                 {!detailLoading && !detailError && selectedMovie && movieDetail && (
                   <div className="dl-section dl-section--spaced">
-                    <div className="row-inline row-inline--wrap">
-                      {renderHero(selectedMovie.title, selectedMovie.year)}
-                      <div className="arr-hero-chips">
-                        <SuiviChip monitored={selectedMovie.monitored} />
-                        <FichierChip state={selectedMovie.file_state} monitored={selectedMovie.monitored} />
-                      </div>
+                    <TitleHero
+                      title={selectedMovie.title}
+                      posterPath={movieDetail.movie?.poster_path}
+                      item={movieDetail.movie && { id: movieDetail.occurrences[0]?.id, content_type: 'movies', movie: movieDetail.movie }}
+                    >
+                      {selectedMovie.year ? <span className="tabular">{selectedMovie.year}</span> : null}
+                    </TitleHero>
+                    <div className="arr-detail-chips">
+                      <SuiviChip monitored={selectedMovie.monitored} />
+                      <FichierChip state={selectedMovie.file_state} monitored={selectedMovie.monitored} />
                     </div>
 
                     {!movieDetail.matched ? (
@@ -506,12 +501,20 @@ export function RadarrSonarrTab({
 
                 {!detailLoading && !detailError && selectedSeries && seriesDetail && (
                   <div className="dl-section dl-section--spaced">
-                    <div className="row-inline row-inline--wrap">
-                      {renderHero(selectedSeries.title, selectedSeries.year)}
-                      <div className="arr-hero-chips">
-                        <SuiviChip monitored={selectedSeries.monitored} />
-                        <FichierChip state={selectedSeries.file_state} monitored={selectedSeries.monitored} counts={{ files: selectedSeries.episode_file_count, aired: selectedSeries.episode_count }} />
-                      </div>
+                    <TitleHero
+                      title={selectedSeries.title}
+                      posterPath={seriesDetail.tvshow?.poster_path}
+                      item={seriesDetail.tvshow && {
+                        id: seriesDetail.episodes.flatMap(ep => ep.occurrences)[0]?.id,
+                        content_type: 'tvshows',
+                        tvshow: seriesDetail.tvshow,
+                      }}
+                    >
+                      {selectedSeries.year ? <span className="tabular">{selectedSeries.year}</span> : null}
+                    </TitleHero>
+                    <div className="arr-detail-chips">
+                      <SuiviChip monitored={selectedSeries.monitored} />
+                      <FichierChip state={selectedSeries.file_state} monitored={selectedSeries.monitored} counts={{ files: selectedSeries.episode_file_count, aired: selectedSeries.episode_count }} />
                     </div>
 
                     <div className="dl-section">

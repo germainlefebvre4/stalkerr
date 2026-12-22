@@ -1,5 +1,5 @@
 import type { TFunction } from 'i18next';
-import type { DownloadEnriched } from '../types';
+import type { DownloadEnriched, HeroWork } from '../types';
 
 export function filepathBase(path: string): string {
   const parts = path.split('/');
@@ -8,6 +8,13 @@ export function filepathBase(path: string): string {
 
 export function downloadTitle(item: DownloadEnriched): string {
   return item.content?.title || (item.download_path ? filepathBase(item.download_path) : item.url);
+}
+
+/** The work a download was matched to; undefined when it has none. */
+export function downloadWork(item: DownloadEnriched): HeroWork | undefined {
+  const content = item.content;
+  if (!content?.movie && !content?.tvshow) return undefined;
+  return { id: content.item_id, content_type: content.type, movie: content.movie, tvshow: content.tvshow };
 }
 
 export function downloadResolution(item: DownloadEnriched): string | undefined {

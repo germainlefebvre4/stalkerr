@@ -276,9 +276,27 @@ describe('DownloadsTab status chip', () => {
     renderDownloadsTab([download]);
     openDrawer(download);
 
-    const hero = document.querySelector('.drawer-content .arr-hero')!;
+    const hero = document.querySelector('.drawer-content .title-panel-hero')!;
     expect(hero).toHaveAttribute('data-ink');
-    expect(hero.querySelector('h3')?.textContent).toBe('Hero Movie');
+    expect(hero.querySelector('h2')?.textContent).toBe('Hero Movie');
+  });
+
+  it('presents the matched work in the hero, titled without the episode code', () => {
+    const download = {
+      ...baseDownload,
+      content: {
+        type: 'tvshows' as const, title: 'Show S02E03', year: 2021, season: 2, episode: 3,
+        tvshow: { id: 1, tmdb_id: 42, tmdb_title: 'Show', tmdb_year: 2021, poster_path: '/p.jpg', overview: 'What happens.' },
+      },
+    };
+    renderDownloadsTab([download]);
+    openDrawer(download);
+
+    const hero = document.querySelector('.drawer-content .title-panel-hero')!;
+    expect(hero.querySelector('h2')?.textContent).toBe('Show');
+    expect(hero.querySelector('.title-panel-poster')).toHaveAttribute('src', 'https://image.tmdb.org/t/p/w342/p.jpg');
+    expect(hero).toHaveTextContent('Season 2, Episode 3');
+    expect(hero).toHaveTextContent('What happens.');
   });
 
   it('shows an in-progress download as a labelled progress bar', () => {
