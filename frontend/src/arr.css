@@ -734,8 +734,10 @@ button.arr-row:focus-visible {
 }
 
 /* Narrow list (measured on the list, not the viewport, since the rail eats width):
-   the poster spans two lines, the chips wrap under the title, offset past it. */
-@container (max-width: 47rem) {
+   the poster spans two lines, the chips wrap under the title, offset past it.
+   Wider than the other lists' 47rem: the three fixed state columns would
+   otherwise leave the title too little room and cut it off. */
+@container (max-width: 53rem) {
   .arr-row {
     grid-template-columns: 3.25rem minmax(0, 1fr) 1rem;
     column-gap: 0.9rem;
