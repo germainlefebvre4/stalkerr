@@ -687,3 +687,18 @@ func TestListItemGroups_PosterPath(t *testing.T) {
 		}
 	}
 }
+
+// A page past the end carries no row, so the totals must still be reported.
+func TestListItemGroups_PagePastTheEndKeepsTotal(t *testing.T) {
+	db := setupTestDB(t)
+
+	movie := models.Movie{TMDBID: 111, TMDBTitle: "The Matrix", TMDBYear: 1999}
+	db.Create(&movie)
+	db.Create(&models.ProcessedLine{LineContent: "l1", LineHash: "h1", TvgName: "Matrix", GroupTitle: "g", ContentType: "movies", State: "processed", MovieID: &movie.ID})
+
+	resp := listItemGroupsRequest(t, NewServer(), "?limit=10&offset=10")
+
+	if len(resp.Data) != 0 || resp.Total != 1 || resp.TotalPages != 1 {
+		t.Errorf("expected an empty page with total 1 and 1 page, got %d rows, total %d, %d pages", len(resp.Data), resp.Total, resp.TotalPages)
+	}
+}
