@@ -267,8 +267,13 @@ Selecting a playlist occurrence row (a movie's occurrence, or one of a series ep
 - **THEN** the full media detail drawer SHALL open for that occurrence, including its "Associate" action and its force-download action if eligible
 
 #### Scenario: Detail drawer stacks beside the occurrences sidepanel on desktop
-- **WHEN** the media detail drawer is opened from the occurrences sidepanel on a desktop-width viewport
+- **WHEN** the media detail drawer is opened from the occurrences sidepanel on a viewport at least 1200px wide
 - **THEN** the detail drawer SHALL appear as an additional panel positioned immediately to the left of the occurrences sidepanel, with both panels visible and the occurrences sidepanel unchanged
+- **AND** the detail drawer SHALL fit entirely inside the viewport, narrowing to the width the occurrences sidepanel leaves
+
+#### Scenario: Detail drawer covers the occurrences sidepanel on a narrow desktop
+- **WHEN** the media detail drawer is opened from the occurrences sidepanel on a viewport wider than the mobile breakpoint and narrower than 1200px
+- **THEN** the detail drawer SHALL cover the occurrences sidepanel from the right edge, and closing it SHALL reveal the occurrences sidepanel again
 
 #### Scenario: Detail view replaces the sidepanel on mobile
 - **WHEN** the media detail drawer is opened from the occurrences sidepanel on a mobile-width viewport

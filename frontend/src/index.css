@@ -537,7 +537,8 @@ html {
   top: 0;
   right: 750px;
   bottom: 0;
-  width: 100%;
+  /* Takes what the first drawer leaves, so it never starts off screen. */
+  width: calc(100% - 750px);
   max-width: 750px;
   padding: 2rem;
   z-index: 101;
@@ -548,6 +549,14 @@ html {
   flex-direction: column;
   height: 100vh;
   overflow-y: auto;
+}
+
+/* Too little room left beside the first drawer to read in: cover it instead. */
+@media (max-width: 1199.98px) {
+  .drawer-content--secondary {
+    right: 0;
+    width: 100%;
+  }
 }
 
 /* Raw M3U data: provenance for troubleshooting, closed until asked for. A
