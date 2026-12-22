@@ -100,10 +100,12 @@ interface TmdbOverviewProps {
   item: PlaylistItem;
   /** Off where the facts describe a whole series rather than one episode. */
   showPosition?: boolean;
+  /** Off where the poster is already shown above, in a panel hero. */
+  showPoster?: boolean;
 }
 
 /** What TMDB knows about the movie or series behind an occurrence. */
-export function TmdbOverview({ item, showPosition = true }: TmdbOverviewProps) {
+export function TmdbOverview({ item, showPosition = true, showPoster = true }: TmdbOverviewProps) {
   const { t } = useTranslation('playlist');
 
   // Ratings are requested only for an item matched to a movie or TV show, and
@@ -125,7 +127,7 @@ export function TmdbOverview({ item, showPosition = true }: TmdbOverviewProps) {
       {tmdb ? (
         <>
           <div className="occ-tmdb">
-            {posterUrl && (
+            {showPoster && posterUrl && (
               <img src={posterUrl} alt={t('drawer.posterAlt', { title: tmdb.tmdb_title })} className="occ-poster" />
             )}
             <dl className="dl-facts occ-facts">

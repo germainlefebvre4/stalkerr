@@ -397,9 +397,8 @@ tr[aria-expanded="true"] .row-chevron,
 
 .title-panel-hero {
   display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 0.5rem;
+  align-items: flex-end;
+  gap: 1.25rem;
   min-height: 9rem;
   padding: 1rem;
   color: var(--on-ink);
@@ -412,6 +411,25 @@ tr[aria-expanded="true"] .row-chevron,
 .title-panel-hero[data-ink="3"] { background: var(--ink-4); }
 .title-panel-hero[data-ink="4"] { background: var(--ink-5); }
 .title-panel-hero[data-ink="5"] { background: var(--ink-6); }
+
+.title-panel-poster {
+  flex: none;
+  width: clamp(7rem, 34%, 12rem);
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  background: var(--ink-scrim);
+  border: 1px solid var(--on-ink-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+}
+
+.title-panel-heading {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+}
 
 .title-panel-hero h2 {
   font-size: 1.6rem;

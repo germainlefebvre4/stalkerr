@@ -7,6 +7,7 @@ import type { MediaGroupItem, PlaylistItem } from '../types';
 import { StatusBadge } from './StatusBadge';
 import { OccurrenceActions, OccurrenceRecord, TmdbOverview } from './MediaOccurrenceDrawer';
 import { formatClock } from '../utils/date';
+import { usePosterUrl } from '../hooks/usePosterUrl';
 import { aggregateBadge, episodeLabel, groupKey, inkIndex, seasonRangeLabel, seriesBadgeLabel, stateBadge } from '../utils/playlistCards';
 
 // One request for the latest run's occurrences; a run with more than this many
@@ -107,21 +108,35 @@ function TitlePanelBody({ group, title, onOpenOverride }: TitlePanelBodyProps) {
     : seriesBadgeLabel(t, group);
   const season = seasonRangeLabel(group.season_start, group.season_end);
   const year = group.year ?? described?.movie?.tmdb_year ?? described?.tvshow?.tmdb_year;
+  const [posterUrl, onPosterError] = usePosterUrl(
+    group.poster_path ?? described?.movie?.poster_path ?? described?.tvshow?.poster_path,
+  );
   const section = isMovie ? (singleFile ? 'file' : 'files') : isMatched ? 'episodes' : 'items';
 
   return (
     <div className="dl-drawer-body">
       <div className="title-panel-hero" data-ink={inkIndex(title)}>
-        <h2>{title}</h2>
-        <div className="title-panel-summary">
-          {year ? <span className="tabular">{year}</span> : null}
-          {season && <span className="tabular">{season}</span>}
-          {!isMovie && <span className="tabular">{t('titlePanel.downloadedCount', { done, total: count })}</span>}
-          {badge && <StatusBadge kind={badge.kind} label={badge.label} />}
+        {posterUrl && (
+          <img
+            className="title-panel-poster"
+            src={posterUrl}
+            alt={t('drawer.posterAlt', { title })}
+            referrerPolicy="no-referrer"
+            onError={onPosterError}
+          />
+        )}
+        <div className="title-panel-heading">
+          <h2>{title}</h2>
+          <div className="title-panel-summary">
+            {year ? <span className="tabular">{year}</span> : null}
+            {season && <span className="tabular">{season}</span>}
+            {!isMovie && <span className="tabular">{t('titlePanel.downloadedCount', { done, total: count })}</span>}
+            {badge && <StatusBadge kind={badge.kind} label={badge.label} />}
+          </div>
         </div>
       </div>
 
-      {described && <TmdbOverview key={described.id} item={described} showPosition={false} />}
+      {described && <TmdbOverview key={described.id} item={described} showPosition={false} showPoster={false} />}
 
       <section className="dl-section">
         <h3 className="drawer-section-title">{t(`titlePanel.section.${section}`)}</h3>
