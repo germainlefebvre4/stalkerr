@@ -1,8 +1,8 @@
 import { ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { RadarrMovieListItem, SonarrSeriesListItem } from '../types';
-import { inkIndex } from '../utils/playlistCards';
 import { FichierChip, MatchChip, SuiviChip } from './ArrChips';
+import { PosterSlab } from './PosterSlab';
 
 interface ListHeaderProps {
   playlistLabel: string;
@@ -24,10 +24,6 @@ export function ArrListHeader({ playlistLabel }: ListHeaderProps) {
   );
 }
 
-function Poster({ title, stacked }: { title: string; stacked?: boolean }) {
-  return <span className={`arr-poster${stacked ? ' is-stacked' : ''}`} data-ink={inkIndex(title)} aria-hidden="true" />;
-}
-
 function Title({ title, year }: { title: string; year: number }) {
   return (
     <span className="arr-row-title">
@@ -45,7 +41,7 @@ export function MovieRow({ item, onOpen }: { item: RadarrMovieListItem; onOpen: 
   return (
     <li>
       <button type="button" className="arr-row" onClick={onOpen}>
-        <Poster title={item.title} />
+        <PosterSlab title={item.title} posterPath={item.poster_path} />
         <Title title={item.title} year={item.year} />
         <span className="arr-cells">
           <span className="arr-cell arr-cell--suivi"><SuiviChip monitored={item.monitored} /></span>
@@ -67,7 +63,7 @@ export function SeriesRow({ item, onOpen }: { item: SonarrSeriesListItem; onOpen
   return (
     <li>
       <button type="button" className="arr-row" onClick={onOpen}>
-        <Poster title={item.title} stacked />
+        <PosterSlab title={item.title} posterPath={item.poster_path} className="is-stacked" />
         <Title title={item.title} year={item.year} />
         <span className="arr-cells">
           <span className="arr-cell arr-cell--suivi"><SuiviChip monitored={item.monitored} /></span>

@@ -440,6 +440,20 @@ describe('RadarrSonarrTab Suivi and Fichier filters', () => {
     expect(poster).not.toHaveClass('is-stacked');
   });
 
+  it('shows the poster of a matched movie and series in its row slab, stacked for a series', () => {
+    const movie: RadarrMovieListItem = { radarr_id: 1, title: 'Poster Movie', year: 2020, monitored: true, file_state: 'none', matched: true, occurrence_count: 1, poster_path: '/m.jpg' };
+    const series: SonarrSeriesListItem = { sonarr_id: 1, title: 'Poster Series', year: 2019, monitored: true, file_state: 'none', episode_file_count: 0, episode_count: 8, matched_count: 1, monitored_count: 8, occurrence_count: 1, poster_path: '/s.jpg' };
+    renderTab({ filmsItems: [movie], seriesItems: [series] });
+    const slab = (title: string) => screen.getByText(title).closest('button')!.querySelector('.arr-poster')!;
+
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Radarr' }), { button: 0 });
+    expect(slab('Poster Movie').querySelector('img')).toHaveAttribute('src', 'https://image.tmdb.org/t/p/w342/m.jpg');
+
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Sonarr' }), { button: 0 });
+    expect(slab('Poster Series').querySelector('img')).toHaveAttribute('src', 'https://image.tmdb.org/t/p/w342/s.jpg');
+    expect(slab('Poster Series')).toHaveClass('is-stacked');
+  });
+
   it('renders a partial series as a yellow Fichier chip with the downloaded/aired ratio and an episode coverage bar', () => {
     const series: SonarrSeriesListItem[] = [
       { sonarr_id: 1, title: 'Partial Series', year: 2019, monitored: true, file_state: 'partial', episode_file_count: 18, episode_count: 28, matched_count: 2, monitored_count: 4, occurrence_count: 5 },

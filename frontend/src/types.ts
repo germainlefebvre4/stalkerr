@@ -331,6 +331,7 @@ export interface RadarrMovieListItem {
   matched: boolean;
   movie_id?: number;
   occurrence_count: number;
+  poster_path?: string;
 }
 
 export interface SonarrSeriesListItem {
@@ -344,6 +345,7 @@ export interface SonarrSeriesListItem {
   matched_count: number;
   monitored_count: number;
   occurrence_count: number;
+  poster_path?: string;
 }
 
 export type MatchStatusFilter = '' | 'matched' | 'no_match';

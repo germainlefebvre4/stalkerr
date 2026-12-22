@@ -51,6 +51,9 @@ type RadarrMovieListItem struct {
 	Matched         bool   `json:"matched"`
 	MovieID         *uint  `json:"movie_id,omitempty"`
 	OccurrenceCount int    `json:"occurrence_count"`
+	// PosterPath is the matched local movie's TMDB poster; absent when the
+	// movie is unmatched or has none.
+	PosterPath *string `json:"poster_path,omitempty"`
 }
 
 // SonarrSeriesListItem is one row of the Sonarr monitoring list, aggregated per series.
@@ -65,6 +68,9 @@ type SonarrSeriesListItem struct {
 	MatchedCount     int    `json:"matched_count"`
 	MonitoredCount   int    `json:"monitored_count"`
 	OccurrenceCount  int    `json:"occurrence_count"`
+	// PosterPath is the series' TMDB poster, from a matched monitored episode;
+	// absent when none is matched or none has one.
+	PosterPath *string `json:"poster_path,omitempty"`
 }
 
 // matchStatusFilter parses the "matched"/"no_match" match-status filter query
@@ -320,6 +326,7 @@ func (s *Server) listRadarrMonitoredMovies(c *gin.Context) {
 		if result.Matched && result.Movie != nil {
 			movieID := result.Movie.ID
 			item.MovieID = &movieID
+			item.PosterPath = result.Movie.PosterPath
 			item.OccurrenceCount = occurrenceCounts[movieID]
 		}
 		items[i] = item
@@ -516,6 +523,9 @@ func (s *Server) listSonarrMonitoredSeries(c *gin.Context) {
 			MatchedCount:     matchedCount,
 			MonitoredCount:   len(details[i].details),
 			OccurrenceCount:  occurrenceCount,
+		}
+		if tvshow := presentingEpisode(details[i].details); tvshow != nil {
+			items[i].PosterPath = tvshow.PosterPath
 		}
 	}
 

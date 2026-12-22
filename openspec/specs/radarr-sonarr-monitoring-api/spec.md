@@ -71,6 +71,17 @@ The Radarr movies listing endpoint and the Sonarr series listing endpoint SHALL 
 - **WHEN** a listing request supplies both a `search` term and a match-status filter
 - **THEN** the endpoint SHALL apply both constraints together before pagination, returning only entries satisfying both
 
+### Requirement: List entries carry the matched title's poster
+Each entry of the Radarr movies listing and the Sonarr series listing SHALL carry `poster_path`, the TMDB poster of the matched local movie, or of a matched monitored episode of the series. The field SHALL be omitted when the title is unmatched or no poster is stored. Providing it SHALL NOT add upstream calls.
+
+#### Scenario: Matched title with a poster
+- **WHEN** a listed movie or series is matched and a poster is stored for it
+- **THEN** its entry SHALL include that `poster_path`
+
+#### Scenario: Unmatched title
+- **WHEN** a listed movie or series has no playlist match
+- **THEN** its entry SHALL omit `poster_path`
+
 ### Requirement: Occurrence count per Radarr movie and Sonarr series
 Each entry in the Radarr movies listing and the Sonarr series listing SHALL include the total number of matching local playlist occurrences for that entry, counting every occurrence (including duplicates at different resolutions or qualities) rather than only distinct matched episodes or movies. This count SHALL be computed only for the entries in the requested page, following the same page-scoped cost model as match status for unfiltered requests.
 

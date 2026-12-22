@@ -78,6 +78,17 @@ The Radarr sub-tab SHALL provide a match-status filter control (All / Matched / 
 - **WHEN** the user selects "All" in the Films filter control
 - **THEN** the table SHALL return to showing every monitored movie regardless of match status
 
+### Requirement: Rows show the title's poster
+Each Films and Séries row SHALL show the entry's TMDB poster when it has one, and otherwise, or if it fails to load, a slab in the title's ink.
+
+#### Scenario: Row with a poster
+- **WHEN** a listed entry has a `poster_path`
+- **THEN** its row SHALL show that poster
+
+#### Scenario: Row without a poster
+- **WHEN** a listed entry has no `poster_path`
+- **THEN** its row SHALL show the slab in the title's ink
+
 ### Requirement: Occurrence count column in the Films table
 The Films table SHALL include a column showing each movie's total playlist occurrence count, counting every matching playlist entry including duplicates at different resolutions or qualities.
 

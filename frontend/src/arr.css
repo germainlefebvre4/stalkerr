@@ -770,6 +770,13 @@ button.arr-row:focus-visible {
   }
 }
 
+/* Phone width: the chips wrap twice, so the poster widens to stay near 2:3. */
+@container (max-width: 26rem) {
+  .arr-row {
+    grid-template-columns: 4.5rem minmax(0, 1fr) 1rem;
+  }
+}
+
 /* ---------- Detail drawer ---------- */
 
 .arr-detail-chips {
