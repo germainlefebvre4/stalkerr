@@ -247,10 +247,10 @@ The system SHALL maintain an in-memory, per-process cache mapping each Sonarr-mo
 - **THEN** the cache SHALL start empty; cached status SHALL NOT be persisted to the database or any external store
 
 ### Requirement: Monitoring endpoints tolerate slow Radarr and Sonarr responses
-The Radarr/Sonarr monitoring endpoints (movie and series listings, per-item match detail, and stats) SHALL allow each live upstream call up to 30 seconds to complete, and the stats endpoint SHALL allow up to 60 seconds overall, since it queries both services under one budget. These budgets SHALL be independent of the shorter fail-fast budget used by forced-download and other single-lookup checks.
+The Radarr/Sonarr monitoring endpoints (movie and series listings, per-item match detail, and stats) SHALL allow each live upstream call up to 30 seconds to complete, and the stats endpoint SHALL allow up to 60 seconds overall, since it queries both services under one budget. These budgets SHALL be independent of the shorter fail-fast budget used by forced-download and other single-lookup checks. They apply to the calls that are made: a service considered down by `arr-availability-probe` is not called.
 
 #### Scenario: Upstream answers slower than the fail-fast budget
-- **WHEN** Radarr or Sonarr takes longer than 10 seconds but less than 30 seconds to return its catalog
+- **WHEN** Radarr or Sonarr is not considered down and takes longer than 10 seconds but less than 30 seconds to return its catalog
 - **THEN** the listing endpoint SHALL return the normal successful response instead of an upstream-unavailable error
 
 #### Scenario: Upstream exceeds the monitoring budget
