@@ -568,9 +568,11 @@ tr[aria-expanded="true"] .row-chevron,
 .episode-button .episode-time { color: var(--text-muted); font-size: 0.78rem; }
 
 .episode-detail {
-  padding: 1rem 0.75rem 0;
+  padding: 0.75rem 0.75rem 0;
   border-top: 1px solid var(--border-color);
 }
+
+.episode-detail.dl-drawer-body { gap: 0.75rem; }
 
 @keyframes panelIn {
   from { transform: translateX(100%); }

@@ -3,18 +3,13 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { useTranslation } from 'react-i18next';
 import { PlaylistItem } from '../types';
 import { formatDate } from '../utils/date';
-import {
-  getProcessingStatus,
-  getDownloadStatus,
-  getProcessingStatusBadgeClass,
-  getDownloadStatusBadgeClass,
-} from '../utils/pipelineState';
 import { api, ApiError } from '../services/api';
 import { Check, ChevronRight, Copy } from 'lucide-react';
-import { inkIndex } from '../utils/playlistCards';
+import { inkIndex, stateBadge } from '../utils/playlistCards';
 import { useItemRatings } from '../hooks/useItemRatings';
 import { RatingsBadges } from './RatingsBadges';
 import { ExternalLinks } from './ExternalLinks';
+import { StatusBadge } from './StatusBadge';
 
 interface MediaOccurrenceDrawerBodyProps {
   item: PlaylistItem;
@@ -34,19 +29,21 @@ function seasonAndEpisode(item: PlaylistItem) {
   };
 }
 
-/** Actions that apply to one occurrence: associate, force download, dismiss. */
-export function OccurrenceActions({ item, onOpenOverride, onDismiss }: MediaOccurrenceDrawerBodyProps) {
-  const { t } = useTranslation('playlist');
+/**
+ * Where one occurrence stands and what can be done with it: the head of its
+ * details. State and dates read on one side, the actions sit beside them.
+ */
+export function OccurrenceStatus({ item, onOpenOverride, onDismiss }: MediaOccurrenceDrawerBodyProps) {
+  const { t, i18n } = useTranslation('playlist');
   const { t: tSuggestions } = useTranslation('suggestions');
   const [forceDownloadStatus, setForceDownloadStatus] = React.useState<'idle' | 'loading' | 'queued' | 'error'>('idle');
   const [forceDownloadError, setForceDownloadError] = React.useState<string | null>(null);
 
-  const isForceDownloadEligible = !!(item.movie || item.tvshow)
-    && item.state !== 'downloaded'
-    && item.state !== 'downloading';
-  const unavailableReason = !(item.movie || item.tvshow)
-    ? t('drawer.forceDownload.unavailableNotMatched')
-    : t('drawer.forceDownload.unavailableAlreadyHandled');
+  const matched = !!(item.movie || item.tvshow);
+  // Nothing left to force once the file is here or on its way: the state says so.
+  const handled = item.state === 'downloaded' || item.state === 'downloading';
+  const badge = stateBadge(item.state);
+  const date = (value: string) => formatDate(value, i18n.language);
 
   const handleForceDownload = async () => {
     setForceDownloadStatus('loading');
@@ -62,33 +59,51 @@ export function OccurrenceActions({ item, onOpenOverride, onDismiss }: MediaOccu
 
   return (
     <section className="dl-section">
-      <div className="dl-actions">
-        {onOpenOverride && (
-          <button type="button" className="btn-primary" onClick={() => onOpenOverride(item)} title={t('drawer.associate.title')}>
-            {t('drawer.associate.action')}
-          </button>
-        )}
-        <button
-          type="button"
-          className="btn-secondary"
-          disabled={!isForceDownloadEligible || forceDownloadStatus === 'loading'}
-          onClick={handleForceDownload}
-          title={!isForceDownloadEligible ? unavailableReason : undefined}
-        >
-          {forceDownloadStatus === 'loading' ? t('drawer.forceDownload.loading') : t('drawer.forceDownload.action')}
-        </button>
-        {onDismiss && (
-          <button type="button" className="btn-secondary" onClick={() => onDismiss(item)}>
-            {tSuggestions('drawer.dismiss')}
-          </button>
-        )}
+      <h3 className="sr-only">{t('drawer.pipelineSection')}</h3>
+      <div className="occ-status">
+        <div className="occ-state">
+          <StatusBadge
+            kind={badge?.kind ?? 'missing'}
+            label={badge ? t(`cards.badge.${badge.labelKey}`) : t('pipelineStatus.notDownloaded')}
+          />
+          <p className="occ-dates tabular">
+            {item.downloaded_at && <span>{t('drawer.downloadedOn', { date: date(item.downloaded_at) })}</span>}
+            <span>{t('drawer.importedOn', { date: date(item.created_at) })}</span>
+            {item.override_by && <span>{t('drawer.overriddenBy')} {item.override_by}</span>}
+            {item.override_at && <span>{t('drawer.overriddenAt')} {date(item.override_at)}</span>}
+          </p>
+        </div>
+        <div className="dl-actions">
+          {!handled && (
+            <button
+              type="button"
+              className={matched ? 'btn-primary' : 'btn-secondary'}
+              disabled={!matched || forceDownloadStatus === 'loading'}
+              onClick={handleForceDownload}
+              title={matched ? undefined : t('drawer.forceDownload.unavailableNotMatched')}
+            >
+              {forceDownloadStatus === 'loading' ? t('drawer.forceDownload.loading') : t('drawer.forceDownload.action')}
+            </button>
+          )}
+          {onOpenOverride && (
+            // The main action while nothing is matched; a correction otherwise.
+            <button type="button" className={matched ? 'btn-secondary' : 'btn-primary'} onClick={() => onOpenOverride(item)} title={t('drawer.associate.title')}>
+              {t('drawer.associate.action')}
+            </button>
+          )}
+          {onDismiss && (
+            <button type="button" className="btn-secondary" onClick={() => onDismiss(item)}>
+              {tSuggestions('drawer.dismiss')}
+            </button>
+          )}
+        </div>
       </div>
-      {!isForceDownloadEligible && <span className="dl-note">{unavailableReason}</span>}
+      {!matched && !handled && <span className="dl-note">{t('drawer.forceDownload.unavailableNotMatched')}</span>}
       {forceDownloadStatus === 'queued' && (
-        <span className="badge badge--dot badge-success occ-chip">{t('drawer.forceDownload.queued')}</span>
+        <span role="status" className="badge badge--dot badge-success occ-chip">{t('drawer.forceDownload.queued')}</span>
       )}
       {forceDownloadStatus === 'error' && (
-        <span className="badge badge--dot badge-failed occ-chip">
+        <span role="alert" className="badge badge--dot badge-failed occ-chip">
           {t('drawer.forceDownload.errorPrefix')} {forceDownloadError}
         </span>
       )}
@@ -166,15 +181,12 @@ export function TmdbOverview({ item, showPosition = true }: TmdbOverviewProps) {
   );
 }
 
-/** Where one occurrence stands in the pipeline and where it came from in the M3U. */
-export function OccurrenceRecord({ item }: { item: PlaylistItem }) {
-  const { t, i18n } = useTranslation('playlist');
+/** Where one occurrence came from in the M3U: provenance, kept quiet. */
+export function OccurrenceOrigin({ item }: { item: PlaylistItem }) {
+  const { t } = useTranslation('playlist');
   const rawLineTitleId = React.useId();
   const rawUrlTitleId = React.useId();
   const [copiedText, setCopiedText] = React.useState<'content' | 'url' | null>(null);
-
-  const processingStatus = getProcessingStatus(item.state);
-  const downloadStatus = getDownloadStatus(item.state);
 
   const handleCopy = (text: string, type: 'content' | 'url') => {
     navigator.clipboard.writeText(text).then(() => {
@@ -184,88 +196,64 @@ export function OccurrenceRecord({ item }: { item: PlaylistItem }) {
   };
 
   return (
-    <>
-      <section className="dl-section">
-        <h3 className="drawer-section-title">{t('drawer.pipelineSection')}</h3>
-        <dl className="dl-facts">
-          <div>
-            <dt>{t('drawer.processingStatus')}</dt>
-            <dd><span className={`badge badge--dot ${getProcessingStatusBadgeClass(processingStatus)}`}>{processingStatus}</span></dd>
+    <section className="dl-section occ-origin">
+      <h3 className="sr-only">{t('drawer.m3uSection')}</h3>
+      <dl className="occ-source">
+        <div><dt>{t('drawer.originalName')}</dt><dd>{item.tvg_name}</dd></div>
+        <div><dt>{t('drawer.originalCategory')}</dt><dd>{item.group_title}</dd></div>
+      </dl>
+
+      <details className="occ-raw">
+        <summary>
+          <ChevronRight size={14} aria-hidden="true" />
+          {t('drawer.rawDataSection')}
+        </summary>
+        <div className="occ-raw-body">
+          <p className="occ-raw-line">
+            {t('drawer.m3uLineNumber')}{' · '}
+            {item.line_number > 0
+              ? <span className="tabular">{t('drawer.line', { number: item.line_number })}</span>
+              : <span className="occ-muted">{t('drawer.unknownLegacyImport')}</span>}
+          </p>
+
+          <div className="occ-raw-head">
+            <h4 id={rawLineTitleId}>{t('drawer.rawLineSection')}</h4>
+            <button
+              type="button"
+              className={`copy-btn${copiedText === 'content' ? ' copy-btn--done' : ''}`}
+              aria-label={t('drawer.copyRawLine')}
+              onClick={() => handleCopy(item.line_content, 'content')}
+            >
+              {copiedText === 'content' ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+              <span aria-live="polite">{copiedText === 'content' ? t('drawer.copiedBang') : t('drawer.copyIcon')}</span>
+            </button>
           </div>
-          <div>
-            <dt>{t('drawer.downloadStatus')}</dt>
-            <dd>
-              <span className={`badge badge--dot ${getDownloadStatusBadgeClass(downloadStatus)}`}>
-                {downloadStatus === 'not_downloaded' ? t('pipelineStatus.notDownloaded') : downloadStatus}
-              </span>
-            </dd>
-          </div>
-          <div><dt>{t('drawer.importDate')}</dt><dd className="tabular">{formatDate(item.created_at, i18n.language)}</dd></div>
-          <div><dt>{t('drawer.downloadDate')}</dt><dd className="tabular">{item.downloaded_at ? formatDate(item.downloaded_at, i18n.language) : '—'}</dd></div>
-          {item.override_by && <div><dt>{t('drawer.overriddenBy')}</dt><dd>{item.override_by}</dd></div>}
-          {item.override_at && <div><dt>{t('drawer.overriddenAt')}</dt><dd className="tabular">{formatDate(item.override_at, i18n.language)}</dd></div>}
-        </dl>
-      </section>
+          <pre className="technical-block" tabIndex={0} role="region" aria-labelledby={rawLineTitleId}>
+            {item.line_content}
+          </pre>
 
-      <section className="dl-section">
-        <h3 className="drawer-section-title">{t('drawer.m3uSection')}</h3>
-        <dl className="dl-facts">
-          <div><dt>{t('drawer.originalName')}</dt><dd>{item.tvg_name}</dd></div>
-          <div><dt>{t('drawer.originalCategory')}</dt><dd>{item.group_title}</dd></div>
-        </dl>
-
-        <details className="occ-raw">
-          <summary>
-            <ChevronRight size={14} aria-hidden="true" />
-            {t('drawer.rawDataSection')}
-          </summary>
-          <div className="occ-raw-body">
-            <p className="occ-raw-line">
-              {t('drawer.m3uLineNumber')}{' · '}
-              {item.line_number > 0
-                ? <span className="tabular">{t('drawer.line', { number: item.line_number })}</span>
-                : <span className="occ-muted">{t('drawer.unknownLegacyImport')}</span>}
-            </p>
-
-            <div className="occ-raw-head">
-              <h4 id={rawLineTitleId}>{t('drawer.rawLineSection')}</h4>
-              <button
-                type="button"
-                className={`copy-btn${copiedText === 'content' ? ' copy-btn--done' : ''}`}
-                aria-label={t('drawer.copyRawLine')}
-                onClick={() => handleCopy(item.line_content, 'content')}
-              >
-                {copiedText === 'content' ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-                <span aria-live="polite">{copiedText === 'content' ? t('drawer.copiedBang') : t('drawer.copyIcon')}</span>
-              </button>
-            </div>
-            <pre className="technical-block" tabIndex={0} role="region" aria-labelledby={rawLineTitleId}>
-              {item.line_content}
-            </pre>
-
-            {item.line_url && (
-              <>
-                <div className="occ-raw-head">
-                  <h4 id={rawUrlTitleId}>{t('drawer.rawUrlSection')}</h4>
-                  <button
-                    type="button"
-                    className={`copy-btn${copiedText === 'url' ? ' copy-btn--done' : ''}`}
-                    aria-label={t('drawer.copyRawUrl')}
-                    onClick={() => handleCopy(item.line_url!, 'url')}
-                  >
-                    {copiedText === 'url' ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-                    <span aria-live="polite">{copiedText === 'url' ? t('drawer.copiedBang') : t('drawer.copyIcon')}</span>
-                  </button>
-                </div>
-                <pre className="technical-block technical-block--url" tabIndex={0} role="region" aria-labelledby={rawUrlTitleId}>
-                  {item.line_url}
-                </pre>
-              </>
-            )}
-          </div>
-        </details>
-      </section>
-    </>
+          {item.line_url && (
+            <>
+              <div className="occ-raw-head">
+                <h4 id={rawUrlTitleId}>{t('drawer.rawUrlSection')}</h4>
+                <button
+                  type="button"
+                  className={`copy-btn${copiedText === 'url' ? ' copy-btn--done' : ''}`}
+                  aria-label={t('drawer.copyRawUrl')}
+                  onClick={() => handleCopy(item.line_url!, 'url')}
+                >
+                  {copiedText === 'url' ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+                  <span aria-live="polite">{copiedText === 'url' ? t('drawer.copiedBang') : t('drawer.copyIcon')}</span>
+                </button>
+              </div>
+              <pre className="technical-block technical-block--url" tabIndex={0} role="region" aria-labelledby={rawUrlTitleId}>
+                {item.line_url}
+              </pre>
+            </>
+          )}
+        </div>
+      </details>
+    </section>
   );
 }
 
@@ -294,9 +282,9 @@ export function MediaOccurrenceDrawerBody({ item, onOpenOverride, onDismiss }: M
         </span>
       </div>
 
-      <OccurrenceActions item={item} onOpenOverride={onOpenOverride} onDismiss={onDismiss} />
+      <OccurrenceStatus item={item} onOpenOverride={onOpenOverride} onDismiss={onDismiss} />
       <TmdbOverview item={item} />
-      <OccurrenceRecord item={item} />
+      <OccurrenceOrigin item={item} />
     </div>
   );
 }

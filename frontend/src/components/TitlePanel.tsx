@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../services/api';
 import type { MediaGroupItem, PlaylistItem } from '../types';
 import { StatusBadge } from './StatusBadge';
-import { OccurrenceActions, OccurrenceRecord, TmdbLinks, TmdbOverview } from './MediaOccurrenceDrawer';
+import { OccurrenceStatus, OccurrenceOrigin, TmdbLinks, TmdbOverview } from './MediaOccurrenceDrawer';
 import { formatClock } from '../utils/date';
 import { usePosterUrl } from '../hooks/usePosterUrl';
 import { aggregateBadge, episodeLabel, groupKey, inkIndex, seasonRangeLabel, seriesBadgeLabel, stateBadge } from '../utils/playlistCards';
@@ -162,8 +162,8 @@ function TitlePanelBody({ group, title, onOpenOverride }: TitlePanelBodyProps) {
           <p className="control-hint">{t('titlePanel.empty')}</p>
         ) : singleFile ? (
           <div className="dl-drawer-body">
-            <OccurrenceActions item={items[0]} onOpenOverride={handleOpenOverride} />
-            <OccurrenceRecord item={items[0]} />
+            <OccurrenceStatus item={items[0]} onOpenOverride={handleOpenOverride} />
+            <OccurrenceOrigin item={items[0]} />
           </div>
         ) : (
           <ul className="episode-list">
@@ -214,8 +214,8 @@ function OccurrenceRow({ item, open, onToggle, onOpenOverride }: OccurrenceRowPr
       </button>
       {open && (
         <div className="episode-detail dl-drawer-body" id={detailId}>
-          <OccurrenceActions item={item} onOpenOverride={onOpenOverride} />
-          <OccurrenceRecord item={item} />
+          <OccurrenceStatus item={item} onOpenOverride={onOpenOverride} />
+          <OccurrenceOrigin item={item} />
         </div>
       )}
     </li>

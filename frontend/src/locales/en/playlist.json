@@ -110,8 +110,8 @@
     "processingStatus": "Processing",
     "downloadStatus": "Download",
     "contentType": "Content type",
-    "importDate": "Import date",
-    "downloadDate": "Download date",
+    "importedOn": "Imported {{date}}",
+    "downloadedOn": "Downloaded {{date}}",
     "overriddenBy": "Forced by",
     "overriddenAt": "Forced on",
     "m3uSection": "M3U Playlist Origin",
@@ -135,7 +135,6 @@
       "action": "Force download",
       "loading": "Sending…",
       "unavailableNotMatched": "Unavailable: this item isn't associated with a movie or TV show.",
-      "unavailableAlreadyHandled": "Unavailable: this item is already downloaded or currently downloading.",
       "queued": "Download queued",
       "errorPrefix": "Failed:",
       "genericError": "An unexpected error occurred."

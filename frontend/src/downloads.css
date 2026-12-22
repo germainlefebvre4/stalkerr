@@ -352,6 +352,51 @@ button.dl-row:focus-visible {
   text-transform: none;
 }
 
+/* Head of an occurrence: its state, and beside it what can be done. */
+.occ-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+}
+
+.occ-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.occ-dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.occ-origin {
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-color);
+}
+
+/* Label column and value: two quiet lines rather than two headline fields. */
+.occ-source {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.occ-source > div { display: contents; }
+.occ-source dt { color: var(--text-muted); }
+.occ-source dd { margin: 0; color: var(--text-secondary); overflow-wrap: anywhere; }
+
 .occ-empty {
   padding: 1rem;
   font-size: 0.85rem;
