@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="./media/logo/stalkerr-black.svg" alt="Stalkerr Logo" style="width:250px;"/>
+  <img src="./media/logo/stalkerr.svg" alt="Stalkerr Logo" style="width:250px;"/>
 
 # Stalkerr
 
@@ -22,11 +22,11 @@ Parse M3U playlists and download missing media items from Radarr and Sonarr via 
 - ⬇️ Download missing items via direct links
 - 🚀 REST API for querying and managing media items
 - 📊 Processing logs and statistics
-- 🖥️ **Web Dashboard (IHM)** - Modern light-themed dashboard built with React 19 and Radix UI to explore playlists, monitor download progress, view processing logs, and execute folder-level media moves. Fully responsive on mobile.
+- 🖥️ **Web Dashboard (IHM)** - Poster-based dashboard built with React 19 and Radix UI, with dark (default), light and system themes, to explore playlists, browse suggestions, monitor download progress, view processing logs, and execute folder-level media moves. Fully responsive on mobile.
 - 🔗 **Radarr/Sonarr path reconciliation** - Automatic reconciliation of download destinations against Radarr/Sonarr root folders and monitored items
 - 🏷️ Automatic quality/language tagging of downloaded filenames
 - ⚠️ Dedicated downloads error tab with cancel, resync-path, and rename actions
-- 🗂️ Grouped playlist view with per-group filters and expandable latest-run details
+- 🗂️ Playlist organised by processing day, as a list or a poster album, with every episode or one entry per series
 
 ## Architecture
 
