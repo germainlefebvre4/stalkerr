@@ -191,3 +191,24 @@ describe('MediaOccurrenceDrawer "Not interested" action', () => {
     expect(screen.getByRole('button', { name: 'Pas intéressé' })).toBeInTheDocument();
   });
 });
+
+describe('MediaOccurrenceDrawerBody raw M3U data', () => {
+  beforeEach(async () => {
+    await i18n.changeLanguage('en');
+    vi.mocked(api.getItemRatings).mockResolvedValue({});
+  });
+  afterEach(() => {
+    cleanup();
+    vi.resetAllMocks();
+  });
+
+  it('keeps the line number, raw line and URL behind a closed disclosure', () => {
+    renderDrawer({ ...baseItem, line_url: 'http://example.test/stream.mkv' });
+
+    const disclosure = screen.getByText('Raw M3U data').closest('details')!;
+    expect(disclosure).not.toHaveAttribute('open');
+    expect(disclosure).toHaveTextContent('M3U line · Line 1');
+    expect(disclosure).toHaveTextContent('#EXTINF:-1,MobLand');
+    expect(disclosure).toHaveTextContent('http://example.test/stream.mkv');
+  });
+});

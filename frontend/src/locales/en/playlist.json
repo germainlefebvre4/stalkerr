@@ -122,6 +122,7 @@
     "unknownLegacyImport": "Unknown (legacy import)",
     "copied": "Copied",
     "copy": "Copy",
+    "rawDataSection": "Raw M3U data",
     "rawLineSection": "Raw Line Content",
     "copiedBang": "Copied",
     "copyIcon": "Copy",

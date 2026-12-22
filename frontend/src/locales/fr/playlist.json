@@ -122,6 +122,7 @@
     "unknownLegacyImport": "Inconnue (Ancien import)",
     "copied": "Copié",
     "copy": "Copier",
+    "rawDataSection": "Données M3U brutes",
     "rawLineSection": "Contenu Brut de la Ligne",
     "copiedBang": "Copié",
     "copyIcon": "Copier",

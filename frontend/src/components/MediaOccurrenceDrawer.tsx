@@ -10,7 +10,7 @@ import {
   getDownloadStatusBadgeClass,
 } from '../utils/pipelineState';
 import { api, ApiError } from '../services/api';
-import { Check, Copy } from 'lucide-react';
+import { Check, ChevronRight, Copy } from 'lucide-react';
 import { inkIndex } from '../utils/playlistCards';
 import { useItemRatings } from '../hooks/useItemRatings';
 import { RatingsBadges } from './RatingsBadges';
@@ -212,54 +212,59 @@ export function OccurrenceRecord({ item }: { item: PlaylistItem }) {
         <dl className="dl-facts">
           <div><dt>{t('drawer.originalName')}</dt><dd>{item.tvg_name}</dd></div>
           <div><dt>{t('drawer.originalCategory')}</dt><dd>{item.group_title}</dd></div>
-          <div>
-            <dt>{t('drawer.m3uLineNumber')}</dt>
-            <dd>
+        </dl>
+
+        <details className="occ-raw">
+          <summary>
+            <ChevronRight size={14} aria-hidden="true" />
+            {t('drawer.rawDataSection')}
+          </summary>
+          <div className="occ-raw-body">
+            <p className="occ-raw-line">
+              {t('drawer.m3uLineNumber')}{' · '}
               {item.line_number > 0
                 ? <span className="tabular">{t('drawer.line', { number: item.line_number })}</span>
                 : <span className="occ-muted">{t('drawer.unknownLegacyImport')}</span>}
-            </dd>
-          </div>
-        </dl>
-      </section>
+            </p>
 
-      <section className="drawer-raw">
-        <div className="drawer-section-head">
-          <h3 className="drawer-section-title" id={rawLineTitleId}>{t('drawer.rawLineSection')}</h3>
-          <button
-            type="button"
-            className={`copy-btn${copiedText === 'content' ? ' copy-btn--done' : ''}`}
-            aria-label={t('drawer.copyRawLine')}
-            onClick={() => handleCopy(item.line_content, 'content')}
-          >
-            {copiedText === 'content' ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-            <span aria-live="polite">{copiedText === 'content' ? t('drawer.copiedBang') : t('drawer.copyIcon')}</span>
-          </button>
-        </div>
-        <pre className="technical-block" tabIndex={0} role="region" aria-labelledby={rawLineTitleId}>
-          {item.line_content}
-        </pre>
-      </section>
+            <div className="occ-raw-head">
+              <h4 id={rawLineTitleId}>{t('drawer.rawLineSection')}</h4>
+              <button
+                type="button"
+                className={`copy-btn${copiedText === 'content' ? ' copy-btn--done' : ''}`}
+                aria-label={t('drawer.copyRawLine')}
+                onClick={() => handleCopy(item.line_content, 'content')}
+              >
+                {copiedText === 'content' ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+                <span aria-live="polite">{copiedText === 'content' ? t('drawer.copiedBang') : t('drawer.copyIcon')}</span>
+              </button>
+            </div>
+            <pre className="technical-block" tabIndex={0} role="region" aria-labelledby={rawLineTitleId}>
+              {item.line_content}
+            </pre>
 
-      {item.line_url && (
-        <section className="drawer-raw">
-          <div className="drawer-section-head">
-            <h3 className="drawer-section-title" id={rawUrlTitleId}>{t('drawer.rawUrlSection')}</h3>
-            <button
-              type="button"
-              className={`copy-btn${copiedText === 'url' ? ' copy-btn--done' : ''}`}
-              aria-label={t('drawer.copyRawUrl')}
-              onClick={() => handleCopy(item.line_url!, 'url')}
-            >
-              {copiedText === 'url' ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
-              <span aria-live="polite">{copiedText === 'url' ? t('drawer.copiedBang') : t('drawer.copyIcon')}</span>
-            </button>
+            {item.line_url && (
+              <>
+                <div className="occ-raw-head">
+                  <h4 id={rawUrlTitleId}>{t('drawer.rawUrlSection')}</h4>
+                  <button
+                    type="button"
+                    className={`copy-btn${copiedText === 'url' ? ' copy-btn--done' : ''}`}
+                    aria-label={t('drawer.copyRawUrl')}
+                    onClick={() => handleCopy(item.line_url!, 'url')}
+                  >
+                    {copiedText === 'url' ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+                    <span aria-live="polite">{copiedText === 'url' ? t('drawer.copiedBang') : t('drawer.copyIcon')}</span>
+                  </button>
+                </div>
+                <pre className="technical-block technical-block--url" tabIndex={0} role="region" aria-labelledby={rawUrlTitleId}>
+                  {item.line_url}
+                </pre>
+              </>
+            )}
           </div>
-          <pre className="technical-block technical-block--url" tabIndex={0} role="region" aria-labelledby={rawUrlTitleId}>
-            {item.line_url}
-          </pre>
-        </section>
-      )}
+        </details>
+      </section>
     </>
   );
 }
