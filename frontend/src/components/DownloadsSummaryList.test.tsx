@@ -110,6 +110,31 @@ describe('DownloadsSummaryList', () => {
     expect(screen.getByRole('button', { name: /Ink Movie/ }).querySelector('.arr-poster')).toHaveAttribute('data-ink');
   });
 
+  it('shows the TMDB poster of the movie or the series in the slab', () => {
+    const work = { id: 1, tmdb_id: 1, tmdb_title: 'x', tmdb_year: 2020 };
+    renderList([
+      { ...baseDownload, id: 1, content: { type: 'movies', title: 'Some Movie', movie: { ...work, poster_path: '/m.jpg' } } },
+      { ...baseDownload, id: 2, content: { type: 'tvshows', title: 'Some Show', tvshow: { ...work, poster_path: '/s.jpg' } } },
+    ]);
+
+    const img = (name: RegExp) => screen.getByRole('button', { name }).querySelector('.arr-poster img');
+    expect(img(/Some Movie/)).toHaveAttribute('src', 'https://image.tmdb.org/t/p/w342/m.jpg');
+    expect(img(/Some Show/)).toHaveAttribute('src', 'https://image.tmdb.org/t/p/w342/s.jpg');
+    expect(img(/Some Movie/)).toHaveAttribute('alt', '');
+  });
+
+  it('keeps the inked slab when the poster fails to load', () => {
+    renderList([
+      { ...baseDownload, content: { type: 'movies', title: 'Broken', movie: { id: 1, tmdb_id: 1, tmdb_title: 'Broken', tmdb_year: 2020, poster_path: '/b.jpg' } } },
+    ]);
+
+    const slab = screen.getByRole('button', { name: /Broken/ }).querySelector('.arr-poster')!;
+    fireEvent.error(slab.querySelector('img')!);
+
+    expect(slab.querySelector('img')).toBeNull();
+    expect(slab).toHaveAttribute('data-ink');
+  });
+
   it('shows size and a full green bar for a completed download', () => {
     renderList([{ ...baseDownload, status: 'completed', file_size: 2 * 1024 * 1024 * 1024 }]);
 

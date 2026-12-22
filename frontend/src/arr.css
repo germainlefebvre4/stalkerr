@@ -376,9 +376,19 @@ button.arr-row:focus-visible {
 
 /* Poster: a full-height slab in the title's ink, as in the Playlist cards. */
 .arr-poster {
+  position: relative;
   align-self: stretch;
   min-height: 4.5rem;
   background: var(--ink-1);
+}
+
+/* Out of flow, so the artwork never sets the row height. */
+.arr-poster img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
 .arr-poster[data-ink="1"] { background: var(--ink-2); }

@@ -147,10 +147,11 @@ button.dl-row:focus-visible {
   border-style: dashed;
 }
 
-/* Narrow list: the poster spans two lines, status and progress wrap under the title. */
+/* Narrow list: the poster spans two lines, status and progress wrap under the title.
+   The column widens with the taller row, to stay near the artwork's 2:3. */
 @container (max-width: 43.75rem) {
   .dl-row {
-    grid-template-columns: 3.25rem minmax(0, 1fr) 1rem;
+    grid-template-columns: 5rem minmax(0, 1fr) 1rem;
     column-gap: 0.9rem;
     padding-right: 0.9rem;
   }
