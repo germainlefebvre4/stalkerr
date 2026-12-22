@@ -72,6 +72,8 @@
     "episodePlaceholder": "E.g.: 5",
     "associating": "Associating...",
     "forceAssociation": "Force association",
+    "forceAssociationBatch": "Force association ({{total}} entries)",
+    "showAllResults": "Show all results ({{total}})",
     "successMessage": "TMDB association updated successfully!",
     "candidatesTitle": "Also associate these entries:",
     "candidateCheckboxLabel": "Also associate {{title}}",
