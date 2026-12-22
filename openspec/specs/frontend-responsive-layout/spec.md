@@ -154,15 +154,19 @@ On every viewport, the page container SHALL be the only element that sets the pa
 - **THEN** the frontend SHALL leave the last element fully visible above the bottom tab bar, with a gap between them.
 
 ### Requirement: Playlist Controls Fit On Mobile
-Below the mobile breakpoint, the Playlist controls (search, content-type filter, state filter, sort, "Affichage" and "Titres") SHALL be arranged on as few rows as fit, each fully visible and operable from `360px` width, with no horizontal scrolling.
+Below the mobile breakpoint, the Playlist controls SHALL take two rows at rest: the title search beside the "Filters" button, then the "Affichage" and "Titres" switches, with a further row of removable chips only while filters are active. The content-type, state, TMDB enrichment, group and sort controls SHALL be in the filter sheet (capability `frontend-ihm-dashboard`). Every control SHALL be fully visible and operable from `360px` width, with no horizontal scrolling.
 
 #### Scenario: Controls fit on a narrow viewport
 - **WHEN** the viewport width is `360px` and the Playlist view is active
-- **THEN** every control SHALL be fully visible, none truncated to an unreadable width, with no horizontal scroll
+- **THEN** every control on the page SHALL be fully visible, none truncated to an unreadable width, with no horizontal scroll
+
+#### Scenario: Filter sheet on a short viewport
+- **WHEN** the filter sheet's content is taller than the space available to it
+- **THEN** its content SHALL scroll, while its title, close button, "Reset" and "Show results" SHALL stay visible
 
 #### Scenario: Desktop arrangement is unchanged by the mobile one
 - **WHEN** the viewport is at or above the mobile breakpoint
-- **THEN** the controls SHALL be rendered on their desktop rows, without the mobile row-filling arrangement
+- **THEN** the filters SHALL be rendered on the page, without the "Filters" button or the sheet
 
 ### Requirement: Desktop Sidebar Navigation
 At or above the mobile breakpoint, the frontend SHALL render section navigation as a fixed left rail listing the same sections as the mobile bar plus the desktop-only ones (such as Erreurs), each with a vector icon and a label, the active section visibly highlighted, and a count badge on Erreurs when errors exist. Mobile eligibility of sections SHALL NOT change.
