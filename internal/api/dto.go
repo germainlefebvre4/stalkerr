@@ -182,6 +182,7 @@ type ItemGroupResponse struct {
 	// attributed, after the active filters. StateCounts omits zero entries.
 	ItemCount   int            `json:"item_count"`
 	StateCounts map[string]int `json:"state_counts"`
+	PosterPath  *string        `json:"poster_path,omitempty"`
 }
 
 // FilterResponse represents a filter configuration

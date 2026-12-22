@@ -136,6 +136,7 @@ export function PlaylistGroupedView({
                         meta: String(group.year ?? ''),
                         timestamp: group.latest_activity,
                         state: aggregateBadge(group.state_counts).state,
+                        posterPath: group.poster_path,
                       }}
                       onOpen={() => openMovie(group)}
                     />

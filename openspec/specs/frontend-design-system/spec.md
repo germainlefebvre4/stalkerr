@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the visual language of the dashboard: design tokens for the dark and light themes (a Seerr-like indigo-on-cool-grey palette), bundled typography, typographic title cards, status badges and iconography, so that every screen shares one coherent, self-contained look.
+Defines the visual language of the dashboard: design tokens for the dark and light themes (a Seerr-like indigo-on-cool-grey palette), bundled typography, title cards, status badges and iconography, so that every screen shares one coherent, self-contained look.
 
 ## Requirements
 
@@ -36,8 +36,8 @@ Text, badge and status colors SHALL meet a contrast ratio of at least 4.5:1 agai
 - **WHEN** a user tabs to a button, link, card or input
 - **THEN** a visible focus ring SHALL be displayed around it in both themes
 
-### Requirement: Typographic Title Cards
-A title card SHALL represent a processed title without any poster image. It SHALL show the title, a status badge at its top left, the processing time at its top right, and a bottom meta line (year or episode label, resolution). Its background ink SHALL be chosen from a fixed set of six inks by the title, so every card of the same title shares one ink in both themes, and its text SHALL be white on that ink.
+### Requirement: Title Cards
+A title card SHALL represent a processed title with its TMDB poster when the title has one. It SHALL show the title, a status badge at its top left, the processing time at its top right, and a bottom meta line (year or episode label, resolution). Its background ink SHALL be chosen from a fixed set of six inks by the title, so every card of the same title shares one ink in both themes, and its text SHALL be white on that ink. The poster SHALL cover the ink; the processing time, title and meta line SHALL stay readable over it on a solid backing. A card whose title has no poster, or whose poster fails to load, SHALL show the ink alone. Posters SHALL be loaded lazily from the TMDB image host, without a referrer.
 
 #### Scenario: Card content
 - **WHEN** a movie processed at 13:24 in 1080p is rendered as a card
@@ -47,9 +47,13 @@ A title card SHALL represent a processed title without any poster image. It SHAL
 - **WHEN** two episodes of the same series are rendered as cards
 - **THEN** both cards SHALL use the same ink, in the dark and in the light theme
 
-#### Scenario: Cards do not request images
-- **WHEN** the Playlist page is displayed with any number of cards
-- **THEN** the frontend SHALL NOT issue any request for a poster or any external image to render those cards
+#### Scenario: Card with a poster
+- **WHEN** a movie or series with a TMDB poster is rendered as a card
+- **THEN** the card SHALL show that poster behind its badge, time, title and meta line
+
+#### Scenario: Card without a poster
+- **WHEN** a title has no poster, or its poster fails to load
+- **THEN** the card SHALL show its ink with the same content
 
 #### Scenario: Long titles stay inside the card
 - **WHEN** a card's title is longer than the card width

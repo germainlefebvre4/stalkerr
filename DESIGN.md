@@ -246,7 +246,7 @@ The signature list. A full-height 3.25rem slab in the title's ink (`.arr-poster[
 Home panels (`.home-panel`): card surface, 1px border, 14px radius, 1.15rem 1.25rem padding, one stretched link covering the panel; hover tints and accent-borders it; focus shows a 2px ring on the panel. Settings are panels of rows.
 
 ### Title cards
-Playlist Album view: a 2:3 sticker in the title's ink, mono time and meta, an 800 title clamped to five lines, a solid `.status-badge`, and a progress sliver along the bottom. Selected state is a 3px focus outline.
+Playlist Album view: the TMDB poster in a 2:3 card, over the title's ink, which shows alone when there is no poster. Over a poster, the time and the title block sit on a solid `--poster-scrim` and the title is clamped to two lines (five without a poster). Mono time and meta, an 800 title, a solid `.status-badge`, and a progress sliver along the bottom. Selected state is a 3px focus outline.
 
 ### Drawers and dialogs
 Hero drawers (`.dl-drawer-*`, `.series-panel`) slide from the right with `--shadow-drawer`, open on a hero block in the title's ink, then titled sections (`.dl-section`). Dialogs share primitives in `dialogs.css`: `.dialog-title`, `.dialog-description`, `.form-field`, `.form-label`, `.field-hint`, `.form-row`, `.dialog-actions` (right-aligned, wrapping), and `.dialog-error`/`-success`/`-warning-banner` built from the status trios. Content is 500px max, 14px radius, 2rem padding over the scrim.
@@ -275,7 +275,7 @@ Rail: card surface, right border, items 2.5rem tall with 10px radius; the curren
 - **Don't** use gradient text, gradient fills or glass and backdrop blur; `--accent-gradient` and `--glass-*` are solid aliases kept for names only.
 - **Don't** nest a card inside a card; panels contain rows, not panels.
 - **Don't** put a colour literal (hex, `rgb()`, `hsl()`) in a component; the guard test fails the suite.
-- **Don't** convey status by colour alone, and don't fetch external fonts, posters or scripts.
+- **Don't** convey status by colour alone, and don't fetch external fonts or scripts; the only external images are TMDB posters (Playlist cards, drawer, manual association).
 - **Don't** introduce a second accent hue or a seventh ink.
 
 **Stacked series cue.** A multi-episode title is drawn as stacked layers: offset, tinted layers mixed from the card ink and `--bg-app` (`.title-card.is-stacked`), or a single `--ink-scrim` offset layer (`.row-swatch.is-stacked`, `.arr-poster.is-stacked`). It is a depiction of a stack, not decoration; keep it to series.

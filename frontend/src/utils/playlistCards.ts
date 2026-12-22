@@ -87,6 +87,10 @@ export function itemTitle(item: PlaylistItem): string {
   return item.movie?.tmdb_title || item.tvshow?.tmdb_title || item.tvg_name;
 }
 
+export function itemPoster(item: PlaylistItem): string | undefined {
+  return item.movie?.poster_path || item.tvshow?.poster_path;
+}
+
 export function itemMeta(item: PlaylistItem): string {
   const parts = [
     episodeLabel(item) ?? (item.movie?.tmdb_year ? String(item.movie.tmdb_year) : null),

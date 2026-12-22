@@ -82,6 +82,7 @@
   --on-ink-border: rgba(255, 255, 255, 0.14);
   --on-ink-fill: rgba(255, 255, 255, 0.2);
   --ink-scrim: rgba(0, 0, 0, 0.35);
+  --poster-scrim: rgba(0, 0, 0, 0.75); /* solid backing for text over a poster */
   --table-head-bg: rgba(148, 163, 184, 0.06);
 
   /* Typography */

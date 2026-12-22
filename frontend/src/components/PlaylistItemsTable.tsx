@@ -9,7 +9,7 @@ import {
   getProcessingStatusBadgeClass,
   getDownloadStatusBadgeClass,
 } from '../utils/pipelineState';
-import { itemMeta, itemTitle, inkIndex } from '../utils/playlistCards';
+import { itemMeta, itemPoster, itemTitle, inkIndex } from '../utils/playlistCards';
 import type { PlaylistDisplay } from '../hooks/usePlaylistDisplay';
 import { useIsMobile } from '../hooks/useMediaQuery';
 import { DayHeader } from './DayHeader';
@@ -113,6 +113,7 @@ export function PlaylistItemsTable({
                     meta: itemMeta(item),
                     timestamp: item.created_at,
                     state: item.state,
+                    posterPath: itemPoster(item),
                   }}
                   onOpen={() => onRowClick?.(item)}
                 />

@@ -661,3 +661,29 @@ func TestListItemGroups_CountsDoNotChangeOrderingOrTotal(t *testing.T) {
 		t.Errorf("expected total 2 and newest group first, got total=%d data=%+v", resp.Total, resp.Data)
 	}
 }
+
+func TestListItemGroups_PosterPath(t *testing.T) {
+	db := setupTestDB(t)
+	poster := "/poster.jpg"
+	movie := models.Movie{TMDBID: 111, TMDBTitle: "With Poster", TMDBYear: 1999, PosterPath: &poster}
+	db.Create(&movie)
+	show := models.TVShow{TMDBID: 222, TMDBTitle: "Show With Poster", TMDBYear: 2020, PosterPath: &poster}
+	db.Create(&show)
+	db.Create(&models.ProcessedLine{LineContent: "m", LineHash: "m", TvgName: "m", GroupTitle: "g", ContentType: "movies", State: "processed", MovieID: &movie.ID})
+	db.Create(&models.ProcessedLine{LineContent: "t", LineHash: "t", TvgName: "t", GroupTitle: "g", ContentType: "tvshows", State: "processed", TVShowID: &show.ID})
+	db.Create(&models.ProcessedLine{LineContent: "u", LineHash: "u", TvgName: "u", GroupTitle: "g", ContentType: "movies", State: "processed"})
+
+	resp := listItemGroupsRequest(t, NewServer(), "")
+	if len(resp.Data) != 3 {
+		t.Fatalf("expected 3 groups, got %d", len(resp.Data))
+	}
+	for _, g := range resp.Data {
+		if g.Type == "unmatched_movies" {
+			if g.PosterPath != nil {
+				t.Errorf("unmatched group must have no poster, got %q", *g.PosterPath)
+			}
+		} else if g.PosterPath == nil || *g.PosterPath != poster {
+			t.Errorf("group %s: expected poster %q, got %v", g.Type, poster, g.PosterPath)
+		}
+	}
+}

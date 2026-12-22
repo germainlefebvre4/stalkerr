@@ -30,6 +30,16 @@ describe('TitleCard', () => {
     expect(container.querySelector('img')).toBeNull();
   });
 
+  it('shows the poster and falls back to the ink card when it cannot load', () => {
+    const { container } = wrap(<TitleCard model={{ ...model, posterPath: '/p.jpg' }} onOpen={() => {}} />);
+    const img = container.querySelector('img')!;
+    expect(img).toHaveAttribute('src', 'https://image.tmdb.org/t/p/w342/p.jpg');
+    expect(screen.getByRole('button')).toHaveClass('has-poster');
+    fireEvent.error(img);
+    expect(container.querySelector('img')).toBeNull();
+    expect(screen.getByRole('button')).not.toHaveClass('has-poster');
+  });
+
   it('gives every card of one title the same ink', () => {
     const { container } = wrap(
       <>
@@ -66,6 +76,11 @@ describe('SeriesCard', () => {
     expect(bar).toHaveAttribute('aria-valuenow', '8');
     expect(bar).toHaveAttribute('aria-valuemax', '9');
     expect((bar.firstElementChild as HTMLElement).style.width).toBe('89%');
+  });
+
+  it('shows the series poster', () => {
+    const { container } = wrap(<SeriesCard group={{ ...group, poster_path: '/s.jpg' }} title="The Show" onOpen={() => {}} />);
+    expect(container.querySelector('img')).toHaveAttribute('src', 'https://image.tmdb.org/t/p/w342/s.jpg');
   });
 
   it('surfaces a single failed episode in the aggregated badge', () => {

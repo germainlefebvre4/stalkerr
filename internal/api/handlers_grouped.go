@@ -69,6 +69,7 @@ type itemGroupRow struct {
 	SeasonEnd             *int     `gorm:"column:season_end"`
 	LatestActivity        flexTime `gorm:"column:latest_activity"`
 	LatestProcessingLogID *uint    `gorm:"column:latest_processing_log_id"`
+	PosterPath            *string  `gorm:"column:poster_path"`
 	ItemCount             int      `gorm:"column:item_count"`
 
 	// One column per models.ProcessingState (see groupedCountColumns).
@@ -136,6 +137,7 @@ func (r itemGroupRow) toResponse() ItemGroupResponse {
 		LatestProcessingLogID: r.LatestProcessingLogID,
 		ItemCount:             r.ItemCount,
 		StateCounts:           r.stateCounts(),
+		PosterPath:            r.PosterPath,
 	}
 }
 
@@ -167,12 +169,14 @@ func (s *Server) listItemGroups(c *gin.Context) {
 			CAST(NULL AS INTEGER) AS season_end,
 			MAX(created_at) AS latest_activity,
 			MAX(processing_log_id) AS latest_processing_log_id,
+			MAX(poster_path) AS poster_path,
 			%s
 		FROM (
 			SELECT
 				m.id AS movie_id,
 				m.tmdb_title AS tmdb_title,
 				m.tmdb_year AS tmdb_year,
+				m.poster_path AS poster_path,
 				pl.created_at AS created_at,
 				pl.processing_log_id AS processing_log_id,
 				pl.state AS state,
@@ -199,12 +203,14 @@ func (s *Server) listItemGroups(c *gin.Context) {
 			MAX(CASE WHEN group_latest_log_id IS NULL OR processing_log_id = group_latest_log_id THEN season END) AS season_end,
 			MAX(created_at) AS latest_activity,
 			MAX(processing_log_id) AS latest_processing_log_id,
+			MAX(poster_path) AS poster_path,
 			%s
 		FROM (
 			SELECT
 				t.tmdb_id AS tmdb_id,
 				t.tmdb_title AS tmdb_title,
 				t.tmdb_year AS tmdb_year,
+				t.poster_path AS poster_path,
 				t.season AS season,
 				pl.created_at AS created_at,
 				pl.processing_log_id AS processing_log_id,
@@ -228,6 +234,7 @@ func (s *Server) listItemGroups(c *gin.Context) {
 			CAST(NULL AS INTEGER) AS season_end,
 			MAX(created_at) AS latest_activity,
 			MAX(processing_log_id) AS latest_processing_log_id,
+			CAST(NULL AS TEXT) AS poster_path,
 			%s
 		FROM (
 			SELECT
@@ -252,6 +259,7 @@ func (s *Server) listItemGroups(c *gin.Context) {
 			CAST(NULL AS INTEGER) AS season_end,
 			MAX(created_at) AS latest_activity,
 			MAX(processing_log_id) AS latest_processing_log_id,
+			CAST(NULL AS TEXT) AS poster_path,
 			%s
 		FROM (
 			SELECT

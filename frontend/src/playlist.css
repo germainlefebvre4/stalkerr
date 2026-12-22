@@ -201,6 +201,44 @@
   opacity: 1;
 }
 
+.title-card-poster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: calc(var(--radius-lg) - 1px);
+}
+
+/* Positioned so that they paint above the poster. */
+.title-card-top,
+.title-card-body {
+  position: relative;
+}
+
+.title-card.has-poster .title-card-top {
+  flex-wrap: wrap;
+}
+
+.title-card.has-poster .title-card-time {
+  margin-left: auto;
+  padding: 0.1rem 0.3rem;
+  background: var(--poster-scrim);
+  border-radius: var(--radius-sm);
+}
+
+.title-card.has-poster .title-card-body {
+  margin: 0 -0.75rem -0.75rem;
+  padding: 0.5rem 0.75rem 0.75rem;
+  background: var(--poster-scrim);
+  border-radius: 0 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px);
+}
+
+.title-card.has-poster .title-card-title {
+  font-size: 0.9rem;
+  -webkit-line-clamp: 2;
+}
+
 .title-card.is-stacked,
 .title-card.is-stacked:hover {
   box-shadow:
