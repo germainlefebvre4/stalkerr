@@ -74,7 +74,7 @@ When Titres is "Par série", the entries SHALL always be ordered by most recent 
 - **THEN** day headers SHALL be displayed again
 
 ### Requirement: Series Card In Album
-In Album with Titres "Par série", a series SHALL be rendered as a stacked card (visibly layered) showing its title, an aggregated state badge, the processing time of its latest episode, its number of episodes and its season range (for example "S04", or "S01–S03"). When not all its episodes are downloaded, the card SHALL show the share of downloaded episodes.
+In Album with Titres "Par série", a series SHALL be rendered as a stacked card (visibly layered) showing its title, an aggregated state badge when at least one episode has a state other than processed, its number of episodes and its season range (for example "S04", or "S01–S03"). When not all its episodes are downloaded, the card SHALL show the share of downloaded episodes.
 
 #### Scenario: Card information
 - **WHEN** a series of nine episodes in season 4 is rendered

@@ -37,11 +37,11 @@ Text, badge and status colors SHALL meet a contrast ratio of at least 4.5:1 agai
 - **THEN** a visible focus ring SHALL be displayed around it in both themes
 
 ### Requirement: Title Cards
-A title card SHALL represent a processed title with its TMDB poster when the title has one. It SHALL show the title, a status badge at its top left, the processing time at its top right, and a bottom meta line (year or episode label, resolution). Its background ink SHALL be chosen from a fixed set of six inks by the title, so every card of the same title shares one ink in both themes, and its text SHALL be white on that ink. The poster SHALL cover the ink; the processing time, title and meta line SHALL stay readable over it on a solid backing. A card whose title has no poster, or whose poster fails to load, SHALL show the ink alone. Posters SHALL be loaded lazily from the TMDB image host, without a referrer.
+A title card SHALL represent a processed title with its TMDB poster when the title has one. It SHALL show the title, a status badge at its top left when it has a state to report, and a bottom meta line (year or episode label, resolution). Its background ink SHALL be chosen from a fixed set of six inks by the title, so every card of the same title shares one ink in both themes, and its text SHALL be white on that ink. The poster SHALL cover the ink; the title and meta line SHALL stay readable over it on a solid backing. A card whose title has no poster, or whose poster fails to load, SHALL show the ink alone. Posters SHALL be loaded lazily from the TMDB image host, without a referrer.
 
 #### Scenario: Card content
-- **WHEN** a movie processed at 13:24 in 1080p is rendered as a card
-- **THEN** the card SHALL show its title, its status badge, "13:24" and a meta line containing its year and "1080p"
+- **WHEN** a downloaded movie in 1080p is rendered as a card
+- **THEN** the card SHALL show its title, its status badge and a meta line containing its year and "1080p", and no processing time
 
 #### Scenario: Same title, same ink
 - **WHEN** two episodes of the same series are rendered as cards
@@ -49,7 +49,7 @@ A title card SHALL represent a processed title with its TMDB poster when the tit
 
 #### Scenario: Card with a poster
 - **WHEN** a movie or series with a TMDB poster is rendered as a card
-- **THEN** the card SHALL show that poster behind its badge, time, title and meta line
+- **THEN** the card SHALL show that poster behind its badge, title and meta line
 
 #### Scenario: Card without a poster
 - **WHEN** a title has no poster, or its poster fails to load
@@ -60,7 +60,7 @@ A title card SHALL represent a processed title with its TMDB poster when the tit
 - **THEN** the title SHALL wrap on word boundaries and SHALL NOT overflow the card or be cut inside a word
 
 ### Requirement: Status Badges
-Item states (downloaded, downloading, pending, processed, failed) SHALL be displayed as a badge whose text label is always present, so that state is never conveyed by color alone. A downloading badge SHALL include the progress percentage. A badge for a group of items SHALL show the most severe state it contains, with a count when more than one item is concerned.
+Item states (downloaded, downloading, pending, failed) SHALL be displayed as a badge whose text label is always present, so that state is never conveyed by color alone. A downloading badge SHALL include the progress percentage. An item that was only processed SHALL carry no badge. A badge for a group of items SHALL show the most severe state it contains, ignoring processed items, with the number of items concerned; a partially downloaded group SHALL show downloaded and total counts, and a group with only processed items SHALL carry no badge.
 
 #### Scenario: Failed state has a label
 - **WHEN** an item in the failed state is rendered as a card or a row
@@ -73,6 +73,14 @@ Item states (downloaded, downloading, pending, processed, failed) SHALL be displ
 #### Scenario: Group badge shows the most severe state
 - **WHEN** a series with one failed episode and several downloaded episodes is rendered
 - **THEN** its badge SHALL indicate one error rather than a success
+
+#### Scenario: Partially downloaded group
+- **WHEN** a series with three downloaded episodes and seven processed episodes is rendered
+- **THEN** its badge SHALL read "3/10 downloaded"
+
+#### Scenario: Processed items carry no badge
+- **WHEN** a movie, or a series whose episodes are all processed, is rendered
+- **THEN** no status badge SHALL be displayed
 
 ### Requirement: Bundled Typography
 The frontend SHALL render UI text in a bundled sans-serif family and numeric or technical data (sizes, rates, times, episode labels, identifiers) in a bundled monospace family, both served from the application bundle with no request to a third-party font host.

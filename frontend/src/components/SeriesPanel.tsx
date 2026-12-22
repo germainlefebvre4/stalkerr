@@ -101,7 +101,7 @@ export function SeriesPanel({ group, title, onClose, onOpenItem, returnFocusTo }
                       <span className="episode-label tabular">{label}</span>
                       {resolution && <span className="episode-time tabular">{resolution}</span>}
                       <span className="episode-time tabular">{formatClock(episode.created_at, i18n.language)}</span>
-                      <StatusBadge kind={info.kind} label={t(`cards.badge.${info.labelKey}`)} />
+                      {info && <StatusBadge kind={info.kind} label={t(`cards.badge.${info.labelKey}`)} />}
                     </button>
                   </li>
                 );

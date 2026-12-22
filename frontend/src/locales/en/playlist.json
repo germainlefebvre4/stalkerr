@@ -190,7 +190,6 @@
       "organizing": "Organizing",
       "failed": "Failed",
       "pending": "Pending",
-      "processed": "To download",
       "cancelled": "Cancelled"
     },
     "seriesBadge": {
@@ -198,15 +197,18 @@
       "failed_other": "{{count}} errors",
       "downloading": "{{count}} downloading",
       "organizing": "{{count}} organizing",
-      "pending": "Pending",
-      "processed": "{{count}} to download",
-      "cancelled": "Cancelled",
-      "downloaded": "Complete"
+      "pending": "{{count}} pending",
+      "cancelled_one": "{{count}} cancelled",
+      "cancelled_other": "{{count}} cancelled",
+      "downloaded": "Complete",
+      "downloadedPartial": "{{count}}/{{total}} downloaded"
     },
     "episodes_one": "{{count}} ep.",
     "episodes_other": "{{count}} ep.",
     "seriesAria": "{{title}}, series, {{count}} episodes, {{state}}",
+    "seriesAriaNoState": "{{title}}, series, {{count}} episodes",
     "itemAria": "{{title}} {{meta}}, {{state}}",
+    "itemAriaNoState": "{{title}} {{meta}}",
     "progress": "{{done}} of {{total}} downloaded",
     "dayCount_one": "{{count}} title",
     "dayCount_other": "{{count}} titles",

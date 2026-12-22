@@ -246,7 +246,7 @@ The signature list. A full-height 3.25rem slab in the title's ink (`.arr-poster[
 Home panels (`.home-panel`): card surface, 1px border, 14px radius, 1.15rem 1.25rem padding, one stretched link covering the panel; hover tints and accent-borders it; focus shows a 2px ring on the panel. Settings are panels of rows.
 
 ### Title cards
-Playlist Album view: the TMDB poster in a 2:3 card, over the title's ink, which shows alone when there is no poster. Over a poster, the time and the title block sit on a solid `--poster-scrim` and the title is clamped to two lines (five without a poster). Mono time and meta, an 800 title, a solid `.status-badge`, and a progress sliver along the bottom. Selected state is a 3px focus outline.
+Playlist Album view: the TMDB poster in a 2:3 card, over the title's ink, which shows alone when there is no poster. Over a poster, the title block sits on a solid `--poster-scrim` and the title is clamped to two lines (five without a poster). Mono meta, an 800 title, a solid `.status-badge` and a progress sliver along the bottom; no processing time. A title that was only processed carries no badge; a series with some episodes downloaded reads "3/10 downloaded". Selected state is a 3px focus outline.
 
 ### Drawers and dialogs
 Hero drawers (`.dl-drawer-*`, `.series-panel`) slide from the right with `--shadow-drawer`, open on a hero block in the title's ink, then titled sections (`.dl-section`). Dialogs share primitives in `dialogs.css`: `.dialog-title`, `.dialog-description`, `.form-field`, `.form-label`, `.field-hint`, `.form-row`, `.dialog-actions` (right-aligned, wrapping), and `.dialog-error`/`-success`/`-warning-banner` built from the status trios. Content is 500px max, 14px radius, 2rem padding over the scrim.

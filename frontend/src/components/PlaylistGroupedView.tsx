@@ -134,8 +134,7 @@ export function PlaylistGroupedView({
                         key,
                         title,
                         meta: String(group.year ?? ''),
-                        timestamp: group.latest_activity,
-                        state: aggregateBadge(group.state_counts).state,
+                        state: aggregateBadge(group.state_counts)?.state ?? 'processed',
                         posterPath: group.poster_path,
                       }}
                       onOpen={() => openMovie(group)}
@@ -169,7 +168,7 @@ export function PlaylistGroupedView({
     return expandedItems.map(item => {
       const label = episodeLabel(item) ?? item.tvg_name;
       const info = stateBadge(item.state);
-      const badge = <StatusBadge kind={info.kind} label={t(`cards.badge.${info.labelKey}`)} />;
+      const badge = info && <StatusBadge kind={info.kind} label={t(`cards.badge.${info.labelKey}`)} />;
       return asRows ? (
         <tr key={item.id} className="episode-row clickable-row" onClick={() => onRowClick?.(item)}>
           <td className="tabular">{episodeLabel(item) ?? item.tvg_name}</td>
@@ -298,7 +297,7 @@ export function PlaylistGroupedView({
                     const isMovie = group.type === 'movie';
                     const aggregate = aggregateBadge(group.state_counts);
                     const badge = isMovie
-                      ? { kind: aggregate.kind, label: t(`cards.badge.${aggregate.labelKey}`) }
+                      ? aggregate && { kind: aggregate.kind, label: t(`cards.badge.${aggregate.labelKey}`) }
                       : seriesBadgeLabel(t, group);
                     return (
                       <React.Fragment key={key}>
@@ -319,7 +318,7 @@ export function PlaylistGroupedView({
                             </span>
                           </td>
                           <td className="tabular cell-muted">{isMovie ? '—' : meta(group) || '—'}</td>
-                          <td><StatusBadge kind={badge.kind} label={badge.label} /></td>
+                          <td className="cell-muted">{badge ? <StatusBadge kind={badge.kind} label={badge.label} /> : '—'}</td>
                           <td className="tabular cell-muted cell-end">
                             {formatClock(group.latest_activity, i18n.language)}
                           </td>

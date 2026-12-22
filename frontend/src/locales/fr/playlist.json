@@ -190,7 +190,6 @@
       "organizing": "Rangement",
       "failed": "Erreur",
       "pending": "En attente",
-      "processed": "À récupérer",
       "cancelled": "Annulé"
     },
     "seriesBadge": {
@@ -198,15 +197,18 @@
       "failed_other": "{{count}} erreurs",
       "downloading": "{{count}} en cours",
       "organizing": "{{count}} en rangement",
-      "pending": "En attente",
-      "processed": "{{count}} à récupérer",
-      "cancelled": "Annulée",
-      "downloaded": "Récupérée"
+      "pending": "{{count}} en attente",
+      "cancelled_one": "{{count}} annulé",
+      "cancelled_other": "{{count}} annulés",
+      "downloaded": "Récupérée",
+      "downloadedPartial": "{{count}}/{{total}} récupérés"
     },
     "episodes_one": "{{count}} ép.",
     "episodes_other": "{{count}} ép.",
     "seriesAria": "{{title}}, série, {{count}} épisodes, {{state}}",
+    "seriesAriaNoState": "{{title}}, série, {{count}} épisodes",
     "itemAria": "{{title}} {{meta}}, {{state}}",
+    "itemAriaNoState": "{{title}} {{meta}}",
     "progress": "{{done}} sur {{total}} récupérés",
     "dayCount_one": "{{count}} titre",
     "dayCount_other": "{{count}} titres",

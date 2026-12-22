@@ -232,19 +232,11 @@
 .title-card-top {
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.4rem;
-}
-
-.title-card-time {
-  white-space: nowrap;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 600;
-  opacity: 1;
 }
 
 .title-card-body {
+  /* Stays at the bottom when the card has no badge above it. */
+  margin-top: auto;
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
@@ -286,19 +278,8 @@
   position: relative;
 }
 
-.title-card.has-poster .title-card-top {
-  flex-wrap: wrap;
-}
-
-.title-card.has-poster .title-card-time {
-  margin-left: auto;
-  padding: 0.1rem 0.3rem;
-  background: var(--poster-scrim);
-  border-radius: var(--radius-sm);
-}
-
 .title-card.has-poster .title-card-body {
-  margin: 0 -0.75rem -0.75rem;
+  margin: auto -0.75rem -0.75rem;
   padding: 0.5rem 0.75rem 0.75rem;
   background: var(--poster-scrim);
   border-radius: 0 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px);

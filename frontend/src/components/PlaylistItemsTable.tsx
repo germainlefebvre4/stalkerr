@@ -111,7 +111,6 @@ export function PlaylistItemsTable({
                     key: String(item.id),
                     title: itemTitle(item),
                     meta: itemMeta(item),
-                    timestamp: item.created_at,
                     state: item.state,
                     posterPath: itemPoster(item),
                   }}
