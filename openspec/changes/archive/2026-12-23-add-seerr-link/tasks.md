@@ -28,5 +28,5 @@
 ## 5. Integration checks
 
 - [x] 5.1 Run `go test ./...`, then in `frontend/` `npm run test`, `npm run lint` and `npm run build`; verify all pass
-- [ ] 5.2 On the running app, set the address and check the action in the Playlist title panel, track details, Suggestions, a Radarr movie, a Sonarr series, a download and an error; verify each opens the matching Seerr page
-- [ ] 5.3 On the household's phone, from the installed dashboard, follow the action; verify the Seerr page opens and the panel is still there on return, and record where it opened and whether a new sign-in was asked
+- [x] 5.2 On the running app, set the address and check the action in the Playlist title panel, track details, Suggestions, a Radarr movie, a Sonarr series, a download and an error; verify each opens the matching Seerr page
+- [x] 5.3 On the household's phone, from the installed dashboard, follow the action; verify the Seerr page opens and the panel is still there on return, and record where it opened and whether a new sign-in was asked

@@ -820,6 +820,8 @@ Adds an "Open in Seerr" action, shown as the Seerr logo, to the header of every 
 
 The address must work from the phone or desktop browser: a container or cluster service name gives a dead link.
 
+**Titles the playlist does not hold.** For a Radarr or Sonarr title with no playlist match, the TMDB id shown in the panel comes from a TMDB lookup. The action is therefore missing when TMDB is disabled or does not answer in time, even though Radarr or Sonarr knows the id.
+
 **iOS home screen.** A web page cannot choose the default browser or open another installed web app. When Stalkeer is installed on an iOS home screen, Seerr opens in the in-app browser view, where you may have to sign in again.
 
 ### Downloads Configuration
