@@ -4,7 +4,7 @@ import * as Tabs from '@radix-ui/react-tabs';
 import { I18nextProvider } from 'react-i18next';
 import i18n from '../i18n';
 import { RadarrSonarrTab } from './RadarrSonarrTab';
-import { RadarrMovieListItem, SonarrSeriesListItem, RadarrSonarrStats, SonarrSeriesEpisodesResponse, MatchStatusFilter, SuiviFilter, FileFilter } from '../types';
+import { RadarrMovieListItem, SonarrSeriesListItem, RadarrSonarrStats, SonarrSeriesEpisodesResponse, MatchStatusFilter, SuiviFilter, FileFilter, PlaylistItem } from '../types';
 import { api } from '../services/api';
 import { useIsMobile } from '../hooks/useMediaQuery';
 
@@ -568,6 +568,25 @@ function openExampleSeries(overrides: Overrides = {}) {
 }
 
 describe('RadarrSonarrTab series season grouping', () => {
+  it('offers Force download for a downloaded occurrence whose episode Sonarr has no file for', async () => {
+    vi.mocked(api.getSonarrSeriesEpisodes).mockResolvedValue({
+      episodes: [{ season: 1, episode: 1, monitored: true, file_state: 'none', matched: true, occurrences: [{ id: 101, resolution: '1080p', state: 'downloaded' }] }],
+    });
+    vi.mocked(api.getItem).mockResolvedValue({
+      id: 101, line_hash: 'h', tvg_name: 'Example Series S01E01', group_title: 'VOD', content_type: 'tvshows', state: 'downloaded',
+      line_content: '', line_number: 1, created_at: '2026-01-01T00:00:00Z', processed_at: '2026-01-01T00:00:00Z',
+      tvshow: { id: 1, tmdb_id: 1, tmdb_title: 'Example Series', tmdb_year: 2019, season: 1, episode: 1 },
+    } as unknown as PlaylistItem);
+    openExampleSeries();
+
+    fireEvent.click(await screen.findByText('Season 1'));
+    fireEvent.click(screen.getByText('S01 E01'));
+    fireEvent.click(screen.getByText('1080p'));
+
+    expect(await screen.findByRole('button', { name: 'Force download' })).toBeEnabled();
+    expect(screen.getByText('Sonarr has no file: it was deleted or never imported.')).toBeInTheDocument();
+  });
+
   it('groups episodes by season with correct per-season matched/total counts', async () => {
     vi.mocked(api.getSonarrSeriesEpisodes).mockResolvedValue(seriesEpisodesFixture);
     openExampleSeries();

@@ -17,6 +17,11 @@ interface MediaOccurrenceDrawerBodyProps {
    * item is then open from a suggestion, and dismissing it is meaningful.
    */
   onDismiss?: (item: PlaylistItem) => void;
+  /**
+   * Radarr/Sonarr has no file for this movie or episode, so a downloaded
+   * occurrence may be downloaded again. Only the Arr-Suite tab knows it.
+   */
+  arrFileMissing?: boolean;
 }
 
 function seasonAndEpisode(item: PlaylistItem) {
@@ -31,7 +36,7 @@ function seasonAndEpisode(item: PlaylistItem) {
  * Where one occurrence stands and what can be done with it: the head of its
  * details. State and dates read on one side, the actions sit beside them.
  */
-export function OccurrenceStatus({ item, onOpenOverride, onDismiss }: MediaOccurrenceDrawerBodyProps) {
+export function OccurrenceStatus({ item, onOpenOverride, onDismiss, arrFileMissing }: MediaOccurrenceDrawerBodyProps) {
   const { t, i18n } = useTranslation('playlist');
   const { t: tSuggestions } = useTranslation('suggestions');
   const [forceDownloadStatus, setForceDownloadStatus] = React.useState<'idle' | 'loading' | 'queued' | 'error'>('idle');
@@ -39,7 +44,9 @@ export function OccurrenceStatus({ item, onOpenOverride, onDismiss }: MediaOccur
 
   const matched = !!(item.movie || item.tvshow);
   // Nothing left to force once the file is here or on its way: the state says so.
-  const handled = item.state === 'downloaded' || item.state === 'downloading';
+  // Unless Radarr/Sonarr has no file: it was deleted or never imported.
+  const lost = item.state === 'downloaded' && !!arrFileMissing;
+  const handled = item.state === 'downloading' || (item.state === 'downloaded' && !lost);
   const badge = stateBadge(item.state);
   const date = (value: string) => formatDate(value, i18n.language);
 
@@ -96,6 +103,11 @@ export function OccurrenceStatus({ item, onOpenOverride, onDismiss }: MediaOccur
           )}
         </div>
       </div>
+      {lost && forceDownloadStatus !== 'queued' && (
+        <span className="dl-note">
+          {t('drawer.forceDownload.fileMissing', { service: item.content_type === 'movies' ? 'Radarr' : 'Sonarr' })}
+        </span>
+      )}
       {!matched && !handled && <span className="dl-note">{t('drawer.forceDownload.unavailableNotMatched')}</span>}
       {forceDownloadStatus === 'queued' && (
         <span role="status" className="badge badge--dot badge-success occ-chip">{t('drawer.forceDownload.queued')}</span>
@@ -203,7 +215,7 @@ export function OccurrenceOrigin({ item }: { item: PlaylistItem }) {
  * embedded without its own `Dialog.Root` (see mobile usage in
  * `RadarrSonarrTab`, where a second dialog/overlay must never be mounted).
  */
-export function MediaOccurrenceDrawerBody({ item, onOpenOverride, onDismiss }: MediaOccurrenceDrawerBodyProps) {
+export function MediaOccurrenceDrawerBody({ item, onOpenOverride, onDismiss, arrFileMissing }: MediaOccurrenceDrawerBodyProps) {
   const { t } = useTranslation('playlist');
   const isMovie = item.content_type === 'movies';
   const tmdb = isMovie ? item.movie : item.tvshow;
@@ -226,7 +238,7 @@ export function MediaOccurrenceDrawerBody({ item, onOpenOverride, onDismiss }: M
       <section className="dl-section">
         <h3 className="drawer-section-title">{t('drawer.fileSection')}</h3>
         <div className="dl-drawer-body">
-          <OccurrenceStatus item={item} onOpenOverride={onOpenOverride} onDismiss={onDismiss} />
+          <OccurrenceStatus item={item} onOpenOverride={onOpenOverride} onDismiss={onDismiss} arrFileMissing={arrFileMissing} />
           <OccurrenceOrigin item={item} />
         </div>
       </section>
@@ -243,6 +255,7 @@ interface MediaOccurrenceDrawerProps {
   onOpenOverride?: (item: PlaylistItem) => void;
   /** Adds a "Not interested" action to the details; see MediaOccurrenceDrawerBody. */
   onDismiss?: (item: PlaylistItem) => void;
+  arrFileMissing?: boolean;
 }
 
 export function MediaOccurrenceDrawer({
@@ -253,6 +266,7 @@ export function MediaOccurrenceDrawer({
   modal = true,
   onOpenOverride,
   onDismiss,
+  arrFileMissing,
 }: MediaOccurrenceDrawerProps) {
   const { t } = useTranslation('playlist');
 
@@ -268,7 +282,15 @@ export function MediaOccurrenceDrawer({
 
           <Dialog.Description className="sr-only">{t('drawer.description')}</Dialog.Description>
 
-          {item && <MediaOccurrenceDrawerBody key={item.id} item={item} onOpenOverride={onOpenOverride} onDismiss={onDismiss} />}
+          {item && (
+            <MediaOccurrenceDrawerBody
+              key={item.id}
+              item={item}
+              onOpenOverride={onOpenOverride}
+              onDismiss={onDismiss}
+              arrFileMissing={arrFileMissing}
+            />
+          )}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

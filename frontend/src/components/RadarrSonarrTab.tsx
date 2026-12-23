@@ -215,6 +215,13 @@ export function RadarrSonarrTab({
   // The seasons of the monitored episodes, sorted like their groups.
   const heroSeasons = seasonRangeLabel(seasonGroups[0]?.season, seasonGroups[seasonGroups.length - 1]?.season);
 
+  // Whether Radarr/Sonarr has no file for the occurrence open in the details.
+  const detailFileMissing = !!detailItem && (
+    selectedMovie
+      ? selectedMovie.file_state === 'none'
+      : !!seriesDetail?.episodes.some(ep => ep.file_state === 'none' && ep.occurrences.some(occ => occ.id === detailItem.id))
+  );
+
   const handleOccurrenceClick = (occurrenceId: number) => {
     api.getItem(occurrenceId)
       .then(resolved => {
@@ -484,7 +491,7 @@ export function RadarrSonarrTab({
             <Dialog.Description className="sr-only">{t('drawer.description')}</Dialog.Description>
 
             {isMobile && drawerView === 'detail' && detailItem ? (
-              <MediaOccurrenceDrawerBody key={detailItem.id} item={detailItem} onOpenOverride={handleDrawerOpenOverride} />
+              <MediaOccurrenceDrawerBody key={detailItem.id} item={detailItem} onOpenOverride={handleDrawerOpenOverride} arrFileMissing={detailFileMissing} />
             ) : (
               <>
                 {detailLoading && (
@@ -681,6 +688,7 @@ export function RadarrSonarrTab({
           withOverlay={false}
           modal={false}
           onOpenOverride={handleDrawerOpenOverride}
+          arrFileMissing={detailFileMissing}
         />
       )}
     </Tabs.Content>

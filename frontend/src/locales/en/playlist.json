@@ -140,6 +140,7 @@
       "loading": "Sending…",
       "unavailableNotMatched": "Unavailable: this item isn't associated with a movie or TV show.",
       "queued": "Download queued",
+      "fileMissing": "{{service}} has no file: it was deleted or never imported.",
       "errorPrefix": "Failed:",
       "genericError": "An unexpected error occurred."
     },

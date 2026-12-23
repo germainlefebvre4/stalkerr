@@ -140,6 +140,7 @@
       "loading": "Envoi en cours…",
       "unavailableNotMatched": "Indisponible : cet item n'est associé à aucun film ou série.",
       "queued": "Téléchargement mis en file d'attente",
+      "fileMissing": "{{service}} n'a pas le fichier : il a été supprimé ou jamais importé.",
       "errorPrefix": "Échec :",
       "genericError": "Une erreur inattendue est survenue."
     },
