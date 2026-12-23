@@ -6,6 +6,24 @@
 
 * **settings:** Command-line jobs (`download`, `process`, `m3u`, ...) now apply stored settings overrides, such as API keys corrected from the interface, instead of silently using the file/environment values. `settings.Effective()` now logs a warning when overrides cannot be read. Deployments whose stored overrides differ from their file/environment values will see jobs switch to the stored values.
 
+## [1.8.0](https://github.com/germainlefebvre4/stalkerr/compare/v1.7.2...v1.8.0) (2026-12-23)
+
+
+### Features
+
+* **downloads:** re-download a file Radarr or Sonarr no longer has ([312931a](https://github.com/germainlefebvre4/stalkerr/commit/312931aa9536f9b549b013297fa934dfaba44422))
+* **ratings:** show the IMDb score on its badge ([312931a](https://github.com/germainlefebvre4/stalkerr/commit/312931aa9536f9b549b013297fa934dfaba44422))
+* **ui:** close side panels with the back gesture on mobile ([312931a](https://github.com/germainlefebvre4/stalkerr/commit/312931aa9536f9b549b013297fa934dfaba44422))
+* **ui:** link title panels to their Seerr page ([312931a](https://github.com/germainlefebvre4/stalkerr/commit/312931aa9536f9b549b013297fa934dfaba44422))
+
+
+### Bug Fixes
+
+* **ui:** keep the mobile bottom bar in place while content scrolls ([312931a](https://github.com/germainlefebvre4/stalkerr/commit/312931aa9536f9b549b013297fa934dfaba44422))
+* **ui:** probe health under /api/v1 so the sidebar indicator reaches the API ([312931a](https://github.com/germainlefebvre4/stalkerr/commit/312931aa9536f9b549b013297fa934dfaba44422))
+* **ui:** run the title hero edge to edge as the head of its side panel ([312931a](https://github.com/germainlefebvre4/stalkerr/commit/312931aa9536f9b549b013297fa934dfaba44422))
+* **ui:** scroll back to the top on pagination and navigation clicks ([312931a](https://github.com/germainlefebvre4/stalkerr/commit/312931aa9536f9b549b013297fa934dfaba44422))
+
 ## [1.7.2](https://github.com/germainlefebvre4/stalkerr/compare/v1.7.1...v1.7.2) (2026-12-22)
 
 
