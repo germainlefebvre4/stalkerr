@@ -510,7 +510,8 @@ html {
   bottom: 0;
   width: 100%;
   max-width: 750px;
-  padding: 2rem;
+  --panel-pad: 2rem;
+  padding: var(--panel-pad);
   z-index: 101;
   border-left: 1px solid var(--border-color);
   outline: none;
@@ -540,7 +541,8 @@ html {
   /* Takes what the first drawer leaves, so it never starts off screen. */
   width: calc(100% - 750px);
   max-width: 750px;
-  padding: 2rem;
+  --panel-pad: 2rem;
+  padding: var(--panel-pad);
   z-index: 101;
   border-left: 1px solid var(--border-color);
   outline: none;
@@ -1069,7 +1071,7 @@ html {
   }
 
   .drawer-content {
-    padding: 1.25rem;
+    --panel-pad: 1.25rem;
   }
 
   .drawer-section-title {
