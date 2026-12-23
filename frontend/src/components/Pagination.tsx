@@ -2,6 +2,7 @@ import React from 'react';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useIsMobile } from '../hooks/useMediaQuery';
+import { scrollToTop } from '../utils/scrollToTop';
 
 interface PaginationProps {
   total: number;
@@ -12,6 +13,11 @@ interface PaginationProps {
   limitOptions?: number[];
   /** Size actually served for an option, when a grid rounds it up to full rows. */
   pageSizeFor?: (option: number) => number;
+  /**
+   * Start of the paged block when it is only part of the view: a page change
+   * keeps it in sight instead of scrolling to the top.
+   */
+  anchorRef?: React.RefObject<HTMLElement | null>;
 }
 
 export function Pagination({
@@ -22,18 +28,31 @@ export function Pagination({
   setLimit,
   limitOptions,
   pageSizeFor = option => option,
+  anchorRef,
 }: PaginationProps) {
   const { t } = useTranslation('playlist');
   const isMobile = useIsMobile();
   const [gotoPageInput, setGotoPageInput] = React.useState('');
+  const navRef = React.useRef<HTMLElement>(null);
 
   const pageSize = pageSizeFor(limit);
   const totalPages = Math.ceil(total / pageSize);
 
+  // Only on a click here: a resize or a filter changing the page must not scroll.
+  const showPageStart = () => {
+    if (anchorRef) anchorRef.current?.scrollIntoView?.({ block: 'nearest' });
+    else if (navRef.current) scrollToTop(navRef.current);
+  };
+
+  const goTo = (next: React.SetStateAction<number>) => {
+    setPage(next);
+    showPageStart();
+  };
+
   const handleGotoPage = () => {
     const parsed = parseInt(gotoPageInput, 10);
     if (!isNaN(parsed)) {
-      setPage(Math.min(Math.max(1, parsed), totalPages));
+      goTo(Math.min(Math.max(1, parsed), totalPages));
     }
     setGotoPageInput('');
   };
@@ -44,7 +63,7 @@ export function Pagination({
   const atEnd = page === totalPages;
 
   return (
-    <nav className="pagination" aria-label={t('pagination.label')}>
+    <nav ref={navRef} className="pagination" aria-label={t('pagination.label')}>
       <div className="pagination-info">
         <span className="pagination-summary tabular">
           {t('pagination.showing', {
@@ -59,7 +78,10 @@ export function Pagination({
             <span>{t('pagination.show')}</span>
             <select
               value={limit}
-              onChange={e => setLimit(parseInt(e.target.value, 10))}
+              onChange={e => {
+                setLimit(parseInt(e.target.value, 10));
+                showPageStart();
+              }}
               className="custom-select pagination-select"
             >
               {limitOptions.map(option => (
@@ -73,10 +95,10 @@ export function Pagination({
 
       {totalPages > 1 && (
         <div className="pagination-controls">
-          <button type="button" disabled={atStart} onClick={() => setPage(1)} className="btn-secondary pagination-btn" title={t('pagination.firstPage')} aria-label={t('pagination.firstPage')}>
+          <button type="button" disabled={atStart} onClick={() => goTo(1)} className="btn-secondary pagination-btn" title={t('pagination.firstPage')} aria-label={t('pagination.firstPage')}>
             <ChevronsLeft size={16} aria-hidden="true" />
           </button>
-          <button type="button" disabled={atStart} onClick={() => setPage(p => Math.max(1, p - 1))} className="btn-secondary pagination-btn" title={t('pagination.prevPage')} aria-label={t('pagination.prevPage')}>
+          <button type="button" disabled={atStart} onClick={() => goTo(p => Math.max(1, p - 1))} className="btn-secondary pagination-btn" title={t('pagination.prevPage')} aria-label={t('pagination.prevPage')}>
             <ChevronLeft size={16} aria-hidden="true" />
           </button>
 
@@ -91,7 +113,7 @@ export function Pagination({
                 <button
                   type="button"
                   key={`page-${p}`}
-                  onClick={() => setPage(p as number)}
+                  onClick={() => goTo(p as number)}
                   className={`${page === p ? 'btn-primary' : 'btn-secondary'} pagination-btn tabular`}
                   aria-current={page === p ? 'page' : undefined}
                 >
@@ -101,10 +123,10 @@ export function Pagination({
             })
           )}
 
-          <button type="button" disabled={atEnd} onClick={() => setPage(p => Math.min(totalPages, p + 1))} className="btn-secondary pagination-btn" title={t('pagination.nextPage')} aria-label={t('pagination.nextPage')}>
+          <button type="button" disabled={atEnd} onClick={() => goTo(p => Math.min(totalPages, p + 1))} className="btn-secondary pagination-btn" title={t('pagination.nextPage')} aria-label={t('pagination.nextPage')}>
             <ChevronRight size={16} aria-hidden="true" />
           </button>
-          <button type="button" disabled={atEnd} onClick={() => setPage(totalPages)} className="btn-secondary pagination-btn" title={t('pagination.lastPage')} aria-label={t('pagination.lastPage')}>
+          <button type="button" disabled={atEnd} onClick={() => goTo(totalPages)} className="btn-secondary pagination-btn" title={t('pagination.lastPage')} aria-label={t('pagination.lastPage')}>
             <ChevronsRight size={16} aria-hidden="true" />
           </button>
 

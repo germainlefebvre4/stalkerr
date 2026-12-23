@@ -1,5 +1,5 @@
 import { ChevronRight } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MediaGroupItem, PlaylistItem } from '../types';
 import { api } from '../services/api';
@@ -53,6 +53,8 @@ export function PlaylistGroupedView({
   const [expandedTotal, setExpandedTotal] = useState(0);
   const [expandedLoading, setExpandedLoading] = useState(false);
   const [expandedPage, setExpandedPage] = useState(1);
+  const expandedRef = useRef<HTMLElement | null>(null);
+  const setExpandedRef = useCallback((element: HTMLElement | null) => { expandedRef.current = element; }, []);
 
   const expandedGroup = groups.find(g => groupKey(g) === expandedKey) || null;
 
@@ -203,7 +205,7 @@ export function PlaylistGroupedView({
   };
 
   const expandedPagination = expandedTotal > EXPANDED_LIMIT && (
-    <Pagination total={expandedTotal} page={expandedPage} setPage={setExpandedPage} limit={EXPANDED_LIMIT} />
+    <Pagination total={expandedTotal} page={expandedPage} setPage={setExpandedPage} limit={EXPANDED_LIMIT} anchorRef={expandedRef} />
   );
 
   const rowKeyDown = (event: React.KeyboardEvent, group: MediaGroupItem) => {
@@ -228,6 +230,7 @@ export function PlaylistGroupedView({
                 return (
                   <div key={key} className={`mobile-list-group${isExpanded ? ' is-open' : ''}`}>
                     <div
+                      ref={isExpanded ? setExpandedRef : undefined}
                       className="mobile-list-card"
                       role="button"
                       tabIndex={0}
@@ -297,6 +300,7 @@ export function PlaylistGroupedView({
                     return (
                       <React.Fragment key={key}>
                         <tr
+                          ref={isExpanded ? setExpandedRef : undefined}
                           className="clickable-row"
                           tabIndex={0}
                           aria-expanded={isExpanded}

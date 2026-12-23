@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import * as Tabs from '@radix-ui/react-tabs';
 import { CircleCheck, TriangleAlert } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -25,6 +25,7 @@ import { useApiHealth } from './hooks/useApiHealth';
 import { api } from './services/api';
 import { DownloadEnriched, PlaylistItem, ProcessingLog } from './types';
 import { resolveRenameFolderName } from './utils/renameDialog';
+import { scrollToTop } from './utils/scrollToTop';
 
 const VALID_TABS = ['home', 'playlist', 'suggestions', 'logs', 'downloads', 'radarr-sonarr', 'errors'];
 
@@ -114,6 +115,14 @@ export default function App() {
   }, [activeTab]);
 
   const isSettingsOpen = activeTab === CONFIGURATION_TAB;
+
+  // A section opens at its top, not where the previous one was left. Choosing
+  // the current one again in the navigation goes back up too.
+  const containerRef = useRef<HTMLDivElement>(null);
+  const showPageTop = useCallback(() => {
+    if (containerRef.current) scrollToTop(containerRef.current);
+  }, []);
+  useLayoutEffect(showPageTop, [activeTab, showPageTop]);
 
   const { notification, showToast } = useToast();
   const { preference: themePreference, setPreference: setThemePreference } = useTheme();
@@ -315,12 +324,13 @@ export default function App() {
         <Sidebar
           activeTab={activeTab}
           settingsActive={isSettingsOpen}
-          onOpenSettings={() => setActiveTab(CONFIGURATION_TAB)}
+          onOpenSettings={() => { setActiveTab(CONFIGURATION_TAB); showPageTop(); }}
+          onSelect={showPageTop}
           errorCount={errorCount}
           health={apiHealth}
         />
       )}
-    <div className="app-container">
+    <div ref={containerRef} className="app-container">
       {/* Toast Notification */}
       {notification && (
         <div style={{
@@ -462,7 +472,7 @@ export default function App() {
             className="mobile-tab-bar-btn"
             data-state={activeTab === value ? 'active' : 'inactive'}
             aria-current={activeTab === value ? 'page' : undefined}
-            onClick={() => setActiveTab(value)}
+            onClick={() => { setActiveTab(value); showPageTop(); }}
           >
             <Icon size={20} aria-hidden="true" className="mobile-tab-bar-icon" />
             <span className="mobile-tab-bar-label">{t(labelKey)}</span>

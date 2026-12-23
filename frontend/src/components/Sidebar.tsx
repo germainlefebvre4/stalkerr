@@ -9,6 +9,8 @@ interface SidebarProps {
   activeTab: string;
   settingsActive: boolean;
   onOpenSettings: () => void;
+  /** A section was clicked, the current one included. */
+  onSelect?: () => void;
   errorCount: number;
   health: ApiHealth;
 }
@@ -16,7 +18,7 @@ interface SidebarProps {
 // Left navigation rail, rendered at >= 768px inside the app's `Tabs.Root`, so
 // the vertical `Tabs.List` keeps roving tabindex and drives the same active
 // tab state as before.
-export function Sidebar({ activeTab, settingsActive, onOpenSettings, errorCount, health }: SidebarProps) {
+export function Sidebar({ activeTab, settingsActive, onOpenSettings, onSelect, errorCount, health }: SidebarProps) {
   const { t } = useTranslation();
 
   return (
@@ -36,6 +38,7 @@ export function Sidebar({ activeTab, settingsActive, onOpenSettings, errorCount,
                 value={value}
                 className="rail-item"
                 aria-current={isCurrent ? 'page' : undefined}
+                onClick={onSelect}
               >
                 <Icon size={18} aria-hidden="true" />
                 <span className="rail-item-label">{t(labelKey)}</span>
