@@ -171,13 +171,17 @@ func (s *Server) ShutdownMetrics(ctx context.Context) error {
 }
 
 func (s *Server) setupRoutes() {
-	// Health check endpoint
+	// Health check endpoint, used by the container and Kubernetes probes
 	s.router.GET("/health", s.healthCheck)
 
 	// API v1 routes
 	v1 := s.router.Group("/api/v1")
 	v1.Use(noStoreMiddleware())
 	{
+		// Same check for the dashboard: under /api/v1, it is routed to the
+		// backend wherever the API is, with no extra proxy rule.
+		v1.GET("/health", s.healthCheck)
+
 		// TMDB proxy endpoint
 		v1.GET("/tmdb/search", s.searchTMDBProxy)
 

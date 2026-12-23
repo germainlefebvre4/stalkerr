@@ -389,3 +389,21 @@ describe('api suggestion dismissals', () => {
     await expect(api.restoreSuggestion('movie', 0)).rejects.toMatchObject({ code: 'invalid_tmdb_id' });
   });
 });
+
+describe('api.getHealth', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  // /health outside /api/v1 is not routed to the backend by every deployment.
+  it('probes the health endpoint under the API prefix', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ status: 'healthy' }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(api.getHealth()).resolves.toEqual({ status: 'healthy' });
+    expect(fetchMock).toHaveBeenCalledWith('/api/v1/health');
+  });
+});

@@ -64,7 +64,7 @@ async function throwApiError(res: Response): Promise<never> {
 
 export const api = {
   async getHealth(): Promise<{ status: string }> {
-    const res = await apiFetch('/health');
+    const res = await apiFetch('/api/v1/health');
     if (!res.ok) return throwApiError(res);
     return res.json();
   },

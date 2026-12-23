@@ -606,7 +606,8 @@ The REST API provides endpoints for managing processed M3U items, movies, TV sho
 ### Health Check
 
 ```bash
-GET /health
+GET /health         # Container and Kubernetes probes
+GET /api/v1/health  # Same check, used by the web dashboard
 ```
 
 ### Items (processed M3U entries)
