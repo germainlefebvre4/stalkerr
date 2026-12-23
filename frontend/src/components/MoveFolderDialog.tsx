@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { api } from '../services/api';
 import { ConfigPaths } from '../types';
 import { useApiErrorMessage } from '../hooks/useApiErrorMessage';
+import { useBackToClose } from '../hooks/useBackToClose';
 
 interface MoveFolderDialogProps {
   isOpen: boolean;
@@ -22,6 +23,7 @@ export function MoveFolderDialog({
 }: MoveFolderDialogProps) {
   const { t } = useTranslation('dialogs');
   const translateApiError = useApiErrorMessage();
+  useBackToClose(isOpen, () => onOpenChange(false));
   const [targetDir, setTargetDir] = useState('');
   const [customDirInput, setCustomDirInput] = useState('');
   const [isMoving, setIsMoving] = useState(false);

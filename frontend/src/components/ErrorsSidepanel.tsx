@@ -8,6 +8,7 @@ import { downloadWork } from '../utils/downloadsView';
 import { TitleHero, WorkSummary } from './TitleHero';
 import { SourceUrl } from './SourceUrl';
 import { api } from '../services/api';
+import { useBackToClose } from '../hooks/useBackToClose';
 
 interface ErrorsSidepanelProps {
   item: DownloadEnriched | null;
@@ -102,6 +103,7 @@ export function ErrorsSidepanel({ item, onOpenChange, onChanged }: ErrorsSidepan
     }
     onOpenChange(open);
   };
+  useBackToClose(!!item, () => handleOpenChange(false));
 
   const handleOpenKeepPicker = () => {
     if (!item) return;

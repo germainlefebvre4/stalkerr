@@ -7,6 +7,7 @@ import type { MediaGroupItem, PlaylistItem } from '../types';
 import { StatusBadge } from './StatusBadge';
 import { OccurrenceStatus, OccurrenceOrigin, TmdbMissing } from './MediaOccurrenceDrawer';
 import { TitleHero } from './TitleHero';
+import { useBackToClose } from '../hooks/useBackToClose';
 import { formatClock } from '../utils/date';
 import { aggregateBadge, episodeLabel, groupKey, seasonRangeLabel, seriesBadgeLabel, stateBadge } from '../utils/playlistCards';
 
@@ -32,6 +33,7 @@ interface TitlePanelProps {
 export function TitlePanel({ group, title, onClose, onOpenOverride, returnFocusTo }: TitlePanelProps) {
   const { t } = useTranslation('playlist');
   const kind = group?.type === 'movie' ? 'movie' : group?.type === 'tvshow' ? 'series' : 'unmatched';
+  useBackToClose(!!group, onClose);
 
   return (
     <Dialog.Root open={!!group} onOpenChange={open => { if (!open) onClose(); }}>

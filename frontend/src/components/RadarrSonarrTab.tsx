@@ -20,6 +20,7 @@ import { FichierChip, HeroArrBadges, SuiviChip } from './ArrChips';
 import { api, ApiError } from '../services/api';
 import radarrIcon from '../assets/icons/radarr.svg';
 import sonarrIcon from '../assets/icons/sonarr.svg';
+import { useBackToClose } from '../hooks/useBackToClose';
 
 interface RadarrSonarrTabProps {
   filmsItems: RadarrMovieListItem[];
@@ -235,6 +236,10 @@ export function RadarrSonarrTab({
     setDrawerView('occurrences');
     setDetailItem(null);
   };
+
+  // Back steps the way it came: details, then occurrences, then the list.
+  useBackToClose(!!selectedMovie || !!selectedSeries, closeDrawer);
+  useBackToClose(isMobile && drawerView === 'detail', handleBackToOccurrences);
 
   const handleDrawerOpenOverride = (item: PlaylistItem) => {
     onOpenOverride?.(item, () => {

@@ -8,6 +8,7 @@ import { Check, ChevronRight, Copy } from 'lucide-react';
 import { stateBadge } from '../utils/playlistCards';
 import { TitleHero, WorkSummary } from './TitleHero';
 import { StatusBadge } from './StatusBadge';
+import { useBackToClose } from '../hooks/useBackToClose';
 
 interface MediaOccurrenceDrawerBodyProps {
   item: PlaylistItem;
@@ -269,6 +270,7 @@ export function MediaOccurrenceDrawer({
   arrFileMissing,
 }: MediaOccurrenceDrawerProps) {
   const { t } = useTranslation('playlist');
+  useBackToClose(!!item, () => onOpenChange(false));
 
   return (
     <Dialog.Root open={!!item} onOpenChange={onOpenChange} modal={modal}>

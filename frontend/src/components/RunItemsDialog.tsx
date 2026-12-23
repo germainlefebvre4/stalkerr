@@ -9,6 +9,7 @@ import { Pagination } from './Pagination';
 import { getLogStatusBadgeClass, logStatusLabel } from '../utils/logState';
 import { MediaOccurrenceDrawer } from './MediaOccurrenceDrawer';
 import { redactUrls } from '../utils/urls';
+import { useBackToClose } from '../hooks/useBackToClose';
 
 const RUN_ITEMS_LIMIT = 10;
 
@@ -34,6 +35,7 @@ export function RunItemsDialog({
   const [page, setPage] = useState(1);
   const [selectedItem, setSelectedItem] = useState<PlaylistItem | null>(null);
   const duration = log ? formatRunDuration(log.started_at, log.completed_at) : null;
+  useBackToClose(isOpen, () => onOpenChange(false));
 
   useEffect(() => {
     if (!isOpen) return;
