@@ -6,6 +6,7 @@ import tomatoRottenIcon from '../assets/icons/tomato-rotten.svg';
 import popcornFullIcon from '../assets/icons/popcorn-full.svg';
 import popcornSpilledIcon from '../assets/icons/popcorn-spilled.svg';
 import tmdbIcon from '../assets/icons/tmdb.svg';
+import imdbIcon from '../assets/icons/imdb.svg';
 
 /** Score from which a Rotten Tomatoes meter is "fresh" / "full". */
 export const RATING_FRESH_THRESHOLD = 60;
@@ -18,10 +19,12 @@ interface RatingsBadgesProps {
   loading: boolean;
   /** The title's TMDB page, built from its numeric TMDB id by the caller; `null` when unknown. */
   tmdbUrl?: string | null;
+  /** The title's IMDb page, built from its IMDb id by the caller; `null` when unknown. */
+  imdbUrl?: string | null;
 }
 
 interface Badge {
-  key: 'tomatometer' | 'popcornmeter' | 'tmdb';
+  key: 'tomatometer' | 'popcornmeter' | 'tmdb' | 'imdb';
   icon: string;
   sourceLabel: string;
   /** `null` for a badge that is only a link (no score to show). */
@@ -32,14 +35,15 @@ interface Badge {
 
 /**
  * The ratings row of the track details panel: Rotten Tomatoes Tomatometer and
- * Popcornmeter, and the TMDB user score. Purely presentational - all state
- * comes from props. A missing Rotten Tomatoes score has no badge, no placeholder
- * and no error. The TMDB badge is always there when the title's TMDB page is
- * known: with its score when there is one, as a bare logo link otherwise; it
- * is the only link to TMDB in the panel. While loading, a fixed-height placeholder reserves the row so nothing shifts
- * when the badges appear.
+ * Popcornmeter, and the TMDB and IMDb user scores. Purely presentational - all
+ * state comes from props. A missing Rotten Tomatoes score has no badge, no
+ * placeholder and no error. The TMDB and IMDb badges are always there when the
+ * title's page is known: with their score when there is one, as a bare logo
+ * link otherwise; they are the only links to TMDB and IMDb in the panel. While
+ * loading, a fixed-height placeholder reserves the row so nothing shifts when
+ * the badges appear.
  */
-export function RatingsBadges({ ratings, loading, tmdbUrl = null }: RatingsBadgesProps) {
+export function RatingsBadges({ ratings, loading, tmdbUrl = null, imdbUrl = null }: RatingsBadgesProps) {
   const { t, i18n } = useTranslation('playlist');
 
   if (loading) {
@@ -95,6 +99,27 @@ export function RatingsBadges({ ratings, loading, tmdbUrl = null }: RatingsBadge
       score: null,
       tooltip: t('drawer.viewOnTmdb'),
       href: tmdbUrl,
+    });
+  }
+
+  if (ratings?.imdb) {
+    const { score, votes } = ratings.imdb;
+    badges.push({
+      key: 'imdb',
+      icon: imdbIcon,
+      sourceLabel: t('drawer.ratings.imdb'),
+      score,
+      tooltip: votes != null ? t('drawer.ratings.imdbVotes', { count: votes }) : null,
+      href: imdbUrl,
+    });
+  } else if (imdbUrl) {
+    badges.push({
+      key: 'imdb',
+      icon: imdbIcon,
+      sourceLabel: t('drawer.viewOnImdb'),
+      score: null,
+      tooltip: t('drawer.viewOnImdb'),
+      href: imdbUrl,
     });
   }
 

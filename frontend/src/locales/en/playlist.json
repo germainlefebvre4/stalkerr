@@ -149,6 +149,7 @@
       "tomatometer": "Tomatometer",
       "popcornmeter": "Popcornmeter",
       "tmdb": "TMDB score",
+      "imdb": "IMDb score",
       "accessibleName": "{{source}}: {{score}}%",
       "fresh": "Fresh",
       "rotten": "Rotten",
@@ -158,6 +159,8 @@
       "popcornmeterVotes_other": "{{count, number}}+ audience ratings",
       "tmdbVotes_one": "{{count, number}} vote",
       "tmdbVotes_other": "{{count, number}} votes",
+      "imdbVotes_one": "{{count, number}} vote",
+      "imdbVotes_other": "{{count, number}} votes",
       "loading": "Loading ratings…"
     },
     "externalLinks": "External links",

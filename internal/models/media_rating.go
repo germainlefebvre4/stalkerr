@@ -10,7 +10,7 @@ const (
 
 // MediaRating caches the audience/critic scores of one movie or one TV show
 // (not one episode: tvshows rows are per episode, a rating belongs to the
-// series). The two upstream sources refresh independently, so each has its own
+// series). The two upstream sources (TMDB and MDBList) refresh independently, so each has its own
 // fetched-at timestamp: a missing MDBList key must not make the TMDB part look
 // stale, and vice versa.
 //
@@ -28,6 +28,11 @@ type MediaRating struct {
 	RTCriticsFresh  *bool `gorm:"column:rt_critics_fresh"`
 	RTAudienceScore *int  `gorm:"column:rt_audience_score"`
 	RTAudienceVotes *int  `gorm:"column:rt_audience_votes"`
+	// IMDbScore is MDBList's IMDb rating as a percentage.
+	IMDbScore *int `gorm:"column:imdb_score"`
+	IMDbVotes *int `gorm:"column:imdb_votes"`
+	// IMDbFetched is false on rows cached before the IMDb score was read.
+	IMDbFetched bool `gorm:"column:imdb_fetched;not null;default:false"`
 	// RTPath is the relative Rotten Tomatoes page path ("/tv/mobland"), already
 	// validated; empty when unknown.
 	RTPath string `gorm:"column:rt_path;type:varchar(255);not null;default:''"`

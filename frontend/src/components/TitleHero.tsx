@@ -32,8 +32,8 @@ function TmdbLinks({ item }: { item: HeroWork }) {
 
   return (
     <div className="media-links-row">
-      <RatingsBadges ratings={ratings} loading={loading} tmdbUrl={tmdbUrl} />
-      <ExternalLinks imdbUrl={imdbUrl} tvdbUrl={tvdbUrl} seerrUrl={seerrUrl} />
+      <RatingsBadges ratings={ratings} loading={loading} tmdbUrl={tmdbUrl} imdbUrl={imdbUrl} />
+      <ExternalLinks tvdbUrl={tvdbUrl} seerrUrl={seerrUrl} />
     </div>
   );
 }

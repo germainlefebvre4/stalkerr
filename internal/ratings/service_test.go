@@ -523,3 +523,24 @@ func TestEndToEndWithRealClients(t *testing.T) {
 		t.Errorf("unexpected result %+v", res)
 	}
 }
+
+func TestIMDbScoreIsCachedAndOlderRowsAreRefreshedOnce(t *testing.T) {
+	h := newHarness(t)
+	h.rt.ratings.IMDb = &mdblist.Score{Percent: 65, Votes: ip(150000)}
+
+	// A row cached before the IMDb score was read, still within 72 hours.
+	fetched := *h.clock
+	if err := h.db.Create(&models.MediaRating{MediaType: models.MediaTypeTV, TMDBID: 247718, MDBListFetchedAt: &fetched}).Error; err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+
+	for i := 0; i < 2; i++ {
+		got := h.get().IMDb
+		if got == nil || got.Percent != 65 || got.Votes == nil || *got.Votes != 150000 {
+			t.Fatalf("call %d: unexpected IMDb score %+v", i, got)
+		}
+	}
+	if h.rt.calls != 1 {
+		t.Fatalf("expected one MDBList call, got %d", h.rt.calls)
+	}
+}

@@ -149,6 +149,7 @@
       "tomatometer": "Tomatometer",
       "popcornmeter": "Popcornmeter",
       "tmdb": "Note TMDB",
+      "imdb": "Note IMDb",
       "accessibleName": "{{source}} : {{score}} %",
       "fresh": "Frais",
       "rotten": "Pourri",
@@ -158,6 +159,8 @@
       "popcornmeterVotes_other": "{{count, number}}+ notes du public",
       "tmdbVotes_one": "{{count, number}} vote",
       "tmdbVotes_other": "{{count, number}} votes",
+      "imdbVotes_one": "{{count, number}} vote",
+      "imdbVotes_other": "{{count, number}} votes",
       "loading": "Chargement des notes…"
     },
     "externalLinks": "Liens externes",

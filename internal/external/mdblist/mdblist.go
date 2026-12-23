@@ -1,6 +1,6 @@
 // Package mdblist is a minimal client for the MDBList API
 // (https://mdblist.com), used only to read the Rotten Tomatoes Tomatometer
-// and Popcornmeter of a movie or TV show looked up by TMDB id.
+// and Popcornmeter and the IMDb score of a movie or TV show looked up by TMDB id.
 //
 // Design constraints (see the add-track-ratings-panel change):
 //   - the API key travels in the "apikey" query parameter, so no error or log
@@ -8,8 +8,8 @@
 //     kind and an HTTP status only;
 //   - there is no retry loop; a 429 sets a package-level backoff that
 //     short-circuits later calls until its Retry-After delay has elapsed;
-//   - only the "tomatoes" and "popcorn" rating entries are read, and a null
-//     value is treated as absent.
+//   - only the "tomatoes", "popcorn" and "imdb" rating entries are read, and
+//     a null value is treated as absent.
 package mdblist
 
 import (
@@ -44,6 +44,7 @@ const (
 
 	sourceTomatoes = "tomatoes"
 	sourcePopcorn  = "popcorn"
+	sourceIMDb     = "imdb"
 )
 
 // baseURL is a var so tests can point the client at an httptest server.
@@ -104,11 +105,13 @@ type Score struct {
 	Votes   *int
 }
 
-// Ratings holds the Rotten Tomatoes data of a title. A nil score means the
+// Ratings holds the Rotten Tomatoes and IMDb data of a title. A nil score means the
 // source has no value for the title.
 type Ratings struct {
 	Tomatometer  *Score
 	Popcornmeter *Score
+	// IMDb is the IMDb user rating as a percentage (7.3/10 is 73).
+	IMDb *Score
 	// Path is the Rotten Tomatoes page as a relative path such as "/tv/mobland",
 	// or empty when MDBList gave none or gave something that is not a safe
 	// relative path.
@@ -300,7 +303,7 @@ func extractRatings(raw []json.RawMessage) *Ratings {
 		var head struct {
 			Source string `json:"source"`
 		}
-		if json.Unmarshal(r, &head) != nil || (head.Source != sourceTomatoes && head.Source != sourcePopcorn) {
+		if json.Unmarshal(r, &head) != nil || (head.Source != sourceTomatoes && head.Source != sourcePopcorn && head.Source != sourceIMDb) {
 			continue
 		}
 		var e ratingEntry
@@ -308,6 +311,13 @@ func extractRatings(raw []json.RawMessage) *Ratings {
 			continue // malformed entry: treated as absent
 		}
 		switch e.Source {
+		case sourceIMDb:
+			// IMDb's native value is out of 10, unlike the two meters.
+			if e.Score == nil && e.Value != nil {
+				percent := *e.Value * 10
+				e.Score = &percent
+			}
+			out.IMDb = toScore(e)
 		case sourceTomatoes:
 			out.Tomatometer = toScore(e)
 			if p, ok := SafeRelativePath(e.urlString()); ok && out.Path == "" {

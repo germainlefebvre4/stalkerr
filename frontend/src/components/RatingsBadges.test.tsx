@@ -9,6 +9,7 @@ import tomatoRotten from '../assets/icons/tomato-rotten.svg';
 import popcornFull from '../assets/icons/popcorn-full.svg';
 import popcornSpilled from '../assets/icons/popcorn-spilled.svg';
 import tmdbLogo from '../assets/icons/tmdb.svg';
+import imdbLogo from '../assets/icons/imdb.svg';
 
 // Radix's real Tooltip does heavy floating-ui work on open that takes ~15s in
 // jsdom (no layout engine). This lightweight stand-in keeps the behaviour the
@@ -221,6 +222,34 @@ describe('RatingsBadges', () => {
       renderBadges({ ratings: { rotten_tomatoes: { tomatometer: { score: 84, fresh: true }, url } } });
       expect(screen.queryByRole('link', { name: /Tomatometer/ })).not.toBeInTheDocument();
       expect(screen.getByRole('img', { name: 'Tomatometer: 84%' })).toBeInTheDocument();
+    });
+  });
+
+  describe('IMDb badge', () => {
+    const IMDB_URL = 'https://www.imdb.com/title/tt0107362';
+
+    it('shows the score as a percentage after TMDB and links to IMDb', () => {
+      renderBadges({ imdbUrl: IMDB_URL, ratings: { ...full, imdb: { score: 65, votes: 150000 } } });
+      const link = screen.getByRole('link', { name: 'IMDb score: 65%' });
+      expect(link).toHaveTextContent('65%');
+      expect(link).toHaveAttribute('href', IMDB_URL);
+      expect(iconSrc(link)).toBe(imdbLogo);
+      const keys = Array.from(document.querySelectorAll('[data-rating]')).map(l => l.getAttribute('data-rating'));
+      expect(keys).toEqual(['tomatometer', 'popcornmeter', 'tmdb', 'imdb']);
+    });
+
+    it('stays a logo-only link without a score', () => {
+      renderBadges({ imdbUrl: IMDB_URL, ratings: null });
+      const link = screen.getByRole('link', { name: 'View on IMDb' });
+      expect(link).toHaveAttribute('href', IMDB_URL);
+      expect(link.textContent).toBe('');
+    });
+
+    it('is named in French and tells the number of votes', async () => {
+      await i18n.changeLanguage('fr');
+      renderBadges({ imdbUrl: IMDB_URL, ratings: { imdb: { score: 65, votes: 12 } } });
+      fireEvent.focusIn(screen.getByRole('link', { name: /^Note IMDb : 65/ }));
+      expect((await screen.findAllByText('12 votes')).length).toBeGreaterThan(0);
     });
   });
 

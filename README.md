@@ -14,7 +14,7 @@ Parse M3U playlists and download missing media items from Radarr and Sonarr via 
 - 📺 Parse M3U playlist files for movies and TV shows
 - 📥 **M3U Download** - Download and archive M3U playlists from remote URLs with automatic rotation
 - 🎬 **TMDB Integration** - Enrich media metadata with title, year, genres, posters, and more
-- ⭐ **Ratings** - Rotten Tomatoes (via an optional MDBList key) and TMDB scores in the track details panel — see [docs/RATINGS.md](docs/RATINGS.md)
+- ⭐ **Ratings** - Rotten Tomatoes and IMDb (via an optional MDBList key) and TMDB scores in the track details panel — see [docs/RATINGS.md](docs/RATINGS.md)
 - 🗄️ Store media information in PostgreSQL database
 - 🔍 Filter playlist items based on configurable patterns
 - 🌍 Multi-language support for TMDB metadata (English, French, Spanish, etc.)
@@ -113,7 +113,7 @@ tmdb:
   language: en-US  # Language for metadata (en-US, fr-FR, es-ES, etc.)
 
 mdblist:
-  api_key: ""  # Optional: enables Rotten Tomatoes scores (https://mdblist.com)
+  api_key: ""  # Optional: enables Rotten Tomatoes and IMDb scores (https://mdblist.com)
 
 api:
   port: 8080
@@ -695,7 +695,7 @@ GET /api/v1/tmdb/search   # Proxy a TMDB search query
 ### Item Ratings
 
 ```bash
-GET /api/v1/items/:id/ratings   # TMDB score + Rotten Tomatoes Tomatometer/Popcornmeter of the item's movie or series
+GET /api/v1/items/:id/ratings   # TMDB, IMDb + Rotten Tomatoes Tomatometer/Popcornmeter scores of the item's movie or series
 GET /api/v1/ratings/:media_type/:tmdb_id   # Same, for a movie or tv title with no playlist item
 ```
 
