@@ -6,6 +6,7 @@ import { PlaylistItem, TMDBSearchResult } from '../types';
 import { useApiErrorMessage } from '../hooks/useApiErrorMessage';
 import { formatDate } from '../utils/date';
 import { usePosterUrl } from '../hooks/usePosterUrl';
+import { useBackToClose } from '../hooks/useBackToClose';
 
 interface ManualOverrideDialogProps {
   isOpen: boolean;
@@ -47,6 +48,7 @@ export function ManualOverrideDialog({
 }: ManualOverrideDialogProps) {
   const { t, i18n } = useTranslation('dialogs');
   const translateApiError = useApiErrorMessage();
+  useBackToClose(isOpen, () => onOpenChange(false));
   const [overrideSearchQuery, setOverrideSearchQuery] = useState('');
   const [overrideMediaType, setOverrideMediaType] = useState<'movie' | 'tvshow'>('movie');
   const [overrideYear, setOverrideSearchYear] = useState('');

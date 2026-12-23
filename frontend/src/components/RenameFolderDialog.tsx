@@ -3,6 +3,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { useTranslation } from 'react-i18next';
 import { api } from '../services/api';
 import { useApiErrorMessage } from '../hooks/useApiErrorMessage';
+import { useBackToClose } from '../hooks/useBackToClose';
 
 interface RenameFolderDialogProps {
   isOpen: boolean;
@@ -19,6 +20,7 @@ export function RenameFolderDialog({
 }: RenameFolderDialogProps) {
   const { t } = useTranslation('dialogs');
   const translateApiError = useApiErrorMessage();
+  useBackToClose(isOpen, () => onOpenChange(false));
   const [newName, setNewName] = useState('');
   const [destinationParentDir, setDestinationParentDir] = useState('');
   const [isRenaming, setIsRenaming] = useState(false);

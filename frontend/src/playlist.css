@@ -373,7 +373,8 @@ tr[aria-expanded="true"] .row-chevron,
   display: flex;
   flex-direction: column;
   width: min(750px, 100%);
-  padding: 1.5rem;
+  --panel-pad: 1.5rem;
+  padding: var(--panel-pad);
   overflow-y: auto;
   background: var(--bg-card);
   border-left: 1px solid var(--border-color);
@@ -381,10 +382,34 @@ tr[aria-expanded="true"] .row-chevron,
   animation: panelIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* The hero is the head of its side panel: it cancels the panel's padding to run
+   edge to edge from the very top, under the panel's title and close button. */
 .title-hero-frame {
+  --hero-head: 2rem; /* height of the title and close row it sits under */
   container-type: inline-size;
   flex: none;
+  margin: calc(-1 * var(--panel-pad)) calc(-1 * var(--panel-pad)) 0;
 }
+
+:has(.title-hero-frame) > .dl-drawer-head {
+  position: absolute;
+  top: var(--panel-pad);
+  right: var(--panel-pad);
+  left: var(--panel-pad);
+  z-index: 1;
+  min-height: 2rem;
+  margin: 0;
+}
+
+:has(.title-hero-frame) > .dl-drawer-head .dl-drawer-title { color: var(--on-ink); }
+
+:has(.title-hero-frame) > .dl-drawer-head .dl-drawer-close {
+  color: var(--on-ink);
+  background: var(--ink-scrim);
+  border-color: var(--on-ink-border);
+}
+
+:has(.title-hero-frame) > .dl-drawer-head .dl-drawer-close:hover { border-color: var(--on-ink); }
 
 .title-panel-hero {
   position: relative;
@@ -394,11 +419,10 @@ tr[aria-expanded="true"] .row-chevron,
   align-content: end;
   gap: 0.9rem 1.25rem;
   min-height: 9rem;
-  padding: 1rem;
+  padding: calc(var(--panel-pad) + var(--hero-head) + 1rem) var(--panel-pad) var(--panel-pad);
   overflow: hidden;
   color: var(--on-ink);
   background: var(--ink-1);
-  border-radius: var(--radius-lg);
 }
 
 .title-panel-hero.has-poster {
@@ -511,10 +535,11 @@ tr[aria-expanded="true"] .row-chevron,
 .title-panel-ref { font-size: 0.75rem; }
 
 /* The accent focus ring would vanish into some posters and inks. */
-.title-panel-hero a:focus-visible { outline-color: var(--on-ink); }
+.title-panel-hero a:focus-visible,
+:has(.title-hero-frame) > .dl-drawer-head .dl-drawer-close:focus-visible { outline-color: var(--on-ink); }
 
 /* Too narrow for text beside the poster: it keeps the title company only. */
-@container (max-width: 34rem) {
+@container (max-width: 36rem) {
   .title-panel-hero.has-poster {
     grid-template-areas: 'poster heading' 'about about';
     grid-template-rows: auto auto;
@@ -586,6 +611,9 @@ tr[aria-expanded="true"] .row-chevron,
   }
 
   .title-card-title { font-size: 1rem; }
+
+  /* The close button grows to a touch target. */
+  .title-hero-frame { --hero-head: 2.75rem; }
 
   .title-panel {
     top: auto;

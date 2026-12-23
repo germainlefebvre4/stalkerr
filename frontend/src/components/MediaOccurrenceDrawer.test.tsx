@@ -223,6 +223,17 @@ describe('MediaOccurrenceDrawerBody state head', () => {
     vi.resetAllMocks();
   });
 
+  it('offers Force download again when Radarr has no file for a downloaded occurrence', () => {
+    render(
+      <I18nextProvider i18n={i18n}>
+        <MediaOccurrenceDrawer item={{ ...matchedMovie, state: 'downloaded' }} onOpenChange={() => {}} arrFileMissing />
+      </I18nextProvider>,
+    );
+
+    expect(screen.getByRole('button', { name: 'Force download' })).toBeEnabled();
+    expect(screen.getByText('Radarr has no file: it was deleted or never imported.')).toBeInTheDocument();
+  });
+
   it('reads the state and drops Force download once the file is downloaded', () => {
     renderDrawer({ ...matchedMovie, state: 'downloaded', downloaded_at: '2026-01-02T12:00:00Z' });
 

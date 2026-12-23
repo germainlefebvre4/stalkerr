@@ -11,6 +11,7 @@ var expectedRegistryKeys = []string{
 	"mdblist.api_key",
 	"jellyfin.url", "jellyfin.api_key", "jellyfin.enabled",
 	"jellyfin.playback_check_enabled", "jellyfin.playback_action", "jellyfin.playback_poll_interval_seconds",
+	"seerr.external_url",
 	"notifications.enabled", "notifications.ntfy.enabled", "notifications.ntfy.server_url",
 	"notifications.ntfy.topic", "notifications.ntfy.auth_token",
 	"downloads.movies_path", "downloads.tvshows_path", "downloads.temp_dir", "downloads.max_parallel",

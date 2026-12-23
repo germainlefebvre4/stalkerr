@@ -522,6 +522,7 @@ export interface RottenTomatoesRatings {
 /** Response of GET /api/v1/items/:id/ratings. Every score is optional. */
 export interface ItemRatings {
   tmdb?: RatingScore;
+  imdb?: RatingScore;
   rotten_tomatoes?: RottenTomatoesRatings;
   /** Informational only; the UI never surfaces it as an error. */
   rotten_tomatoes_status?: 'ok' | 'not_configured' | 'unavailable';

@@ -2,6 +2,7 @@ package mdblist
 
 import (
 	"bytes"
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -400,5 +401,30 @@ func TestKindOf(t *testing.T) {
 	}
 	if KindOf(http.ErrHandlerTimeout) != KindUnavailable {
 		t.Error("KindOf(foreign error) should be unavailable")
+	}
+}
+
+func TestExtractRatings_IMDb(t *testing.T) {
+	tests := []struct {
+		name  string
+		entry string
+		want  int // -1 = absent
+	}{
+		{"normalised score", `{"source":"imdb","value":6.5,"score":65,"votes":150000,"url":64}`, 65},
+		{"value out of 10", `{"source":"imdb","value":6.5,"score":null}`, 65},
+		{"no data", `{"source":"imdb","value":null,"score":null}`, -1},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := extractRatings([]json.RawMessage{json.RawMessage(tc.entry)}).IMDb
+			switch {
+			case tc.want < 0:
+				if got != nil {
+					t.Fatalf("expected no score, got %d", got.Percent)
+				}
+			case got == nil || got.Percent != tc.want:
+				t.Fatalf("expected %d, got %+v", tc.want, got)
+			}
+		})
 	}
 }

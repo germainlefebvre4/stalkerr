@@ -95,7 +95,14 @@ func TestForceDownloadItem_NotMatched(t *testing.T) {
 
 func TestForceDownloadItem_AlreadyDownloaded(t *testing.T) {
 	db := setupTestDB(t)
-	newForceDownloadTestConfig(t, "http://127.0.0.1:1", "")
+	radarrServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode([]map[string]interface{}{
+			{"id": 5, "title": "Dune", "year": 2021, "tmdbId": 1, "path": "/movies/Dune", "monitored": true, "hasFile": true},
+		})
+	}))
+	defer radarrServer.Close()
+	newForceDownloadTestConfig(t, radarrServer.URL, "")
 	server := NewServer()
 
 	movie := models.Movie{TMDBID: 1, TMDBTitle: "Dune", TMDBYear: 2021}

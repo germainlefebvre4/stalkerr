@@ -269,6 +269,15 @@ describe('App shell', () => {
     expect(bar.textContent).not.toMatch(/\p{Extended_Pictographic}/u);
   });
 
+  it('keeps the mobile bar outside the scrolling page container', async () => {
+    setMatchMedia(true);
+    const container = await renderApp();
+
+    const bar = container.querySelector('.mobile-tab-bar')!;
+    expect(bar.closest('.app-container')).toBeNull();
+    expect(bar.parentElement).toHaveClass('app-shell');
+  });
+
   it('writes the active tab to storage when a rail entry is chosen', async () => {
     setMatchMedia(false);
     await renderApp();
@@ -359,5 +368,30 @@ describe('App Suggestions tab', () => {
     });
 
     expect(screen.getByRole('heading', { name: 'Suggestions' })).toBeInTheDocument();
+  });
+});
+
+describe('App scroll on navigation', () => {
+  it('opens a section at its top, and goes back up on a click on the current one', async () => {
+    setMatchMedia(true);
+
+    await act(async () => {
+      render(
+        <I18nextProvider i18n={i18n}>
+          <App />
+        </I18nextProvider>
+      );
+    });
+
+    // jsdom loads no stylesheet: give the page container its mobile overflow.
+    const container = document.querySelector<HTMLElement>('.app-container')!;
+    container.style.overflowY = 'auto';
+    const processing = screen.getByRole('button', { name: 'Processing' });
+
+    for (const click of ['another section', 'the current one']) {
+      container.scrollTop = 400;
+      await act(async () => { fireEvent.click(processing); });
+      expect(container.scrollTop, click).toBe(0);
+    }
   });
 });

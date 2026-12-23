@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next';
 import type { HeroWork } from '../types';
 import { useItemRatings, useTitleRatings } from '../hooks/useItemRatings';
 import { usePosterUrl } from '../hooks/usePosterUrl';
+import { useSeerrUrl } from '../hooks/useSeerrUrl';
 import { inkIndex } from '../utils/playlistCards';
+import { seerrTitleUrl } from '../utils/seerr';
 import { RatingsBadges } from './RatingsBadges';
 import { ExternalLinks } from './ExternalLinks';
 
@@ -19,17 +21,19 @@ function TmdbLinks({ item }: { item: HeroWork }) {
   const byItem = useItemRatings(item.id ?? 0, !!tmdb && hasItem);
   const byTitle = useTitleRatings(isMovie ? 'movie' : 'tv', tmdb?.tmdb_id, !hasItem);
   const { ratings, loading } = hasItem ? byItem : byTitle;
+  const seerrAddress = useSeerrUrl(!!tmdb?.tmdb_id);
 
   if (!tmdb) return null;
 
   const tmdbUrl = tmdb.tmdb_id ? `https://www.themoviedb.org/${isMovie ? 'movie' : 'tv'}/${tmdb.tmdb_id}` : null;
   const imdbUrl = tmdb.imdb_id ? `https://www.imdb.com/title/${tmdb.imdb_id}` : null;
   const tvdbUrl = tmdb.tvdb_id ? `https://thetvdb.com/?tab=series&id=${tmdb.tvdb_id}` : null;
+  const seerrUrl = seerrTitleUrl(seerrAddress, isMovie ? 'movie' : 'tv', tmdb.tmdb_id);
 
   return (
     <div className="media-links-row">
-      <RatingsBadges ratings={ratings} loading={loading} tmdbUrl={tmdbUrl} />
-      <ExternalLinks imdbUrl={imdbUrl} tvdbUrl={tvdbUrl} />
+      <RatingsBadges ratings={ratings} loading={loading} tmdbUrl={tmdbUrl} imdbUrl={imdbUrl} />
+      <ExternalLinks tvdbUrl={tvdbUrl} seerrUrl={seerrUrl} />
     </div>
   );
 }

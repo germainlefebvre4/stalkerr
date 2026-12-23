@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { replaceURL } from '../utils/backStack';
 
 export interface URLStateField<T> {
   default: T;
@@ -65,7 +66,7 @@ function writeURLState<S extends URLStateSchema>(schema: S, values: URLStateValu
 
   const query = params.toString();
   const newUrl = `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`;
-  window.history.replaceState(null, '', newUrl);
+  replaceURL(newUrl);
 }
 
 /**

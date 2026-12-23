@@ -60,10 +60,8 @@ func (s *Server) forceDownloadItem(c *gin.Context) {
 		return
 	}
 
-	if item.State == models.StateDownloaded {
-		respondError(c, http.StatusConflict, "already_downloaded", "item is already downloaded")
-		return
-	}
+	// A downloaded occurrence is not refused here: it may be downloaded again
+	// when Radarr/Sonarr has no file for it, which only the live check below knows.
 	if item.State == models.StateDownloading {
 		respondError(c, http.StatusConflict, "already_downloading", "a download for this item is already in progress")
 		return
@@ -115,6 +113,10 @@ type forceDownloadErrorResponse struct {
 	message string
 }
 
+// errAlreadyDownloaded refuses a downloaded occurrence whose movie or episode
+// still has its file in Radarr/Sonarr.
+var errAlreadyDownloaded = &forceDownloadErrorResponse{http.StatusConflict, "already_downloaded", "item is already downloaded"}
+
 // resolveForceDownloadMoviePath runs the live Radarr existence check for a movie
 // occurrence and, on success, computes its resolution-suffixed destination base path.
 func (s *Server) resolveForceDownloadMoviePath(ctx context.Context, cfg *config.Config, item *models.ProcessedLine, fallbackMarker string) (string, *forceDownloadErrorResponse) {
@@ -136,6 +138,9 @@ func (s *Server) resolveForceDownloadMoviePath(ctx context.Context, cfg *config.
 	}
 	if movie == nil {
 		return "", &forceDownloadErrorResponse{http.StatusNotFound, "media_not_found", "movie not found in Radarr"}
+	}
+	if item.State == models.StateDownloaded && movie.HasFile {
+		return "", errAlreadyDownloaded
 	}
 	if !movie.Monitored {
 		return "", &forceDownloadErrorResponse{http.StatusUnprocessableEntity, "not_monitored", "movie is not monitored in Radarr"}
@@ -175,6 +180,9 @@ func (s *Server) resolveForceDownloadEpisodePath(ctx context.Context, cfg *confi
 	if series == nil || episode == nil {
 		return "", &forceDownloadErrorResponse{http.StatusNotFound, "media_not_found", "episode not found in Sonarr"}
 	}
+	if item.State == models.StateDownloaded && episode.HasFile {
+		return "", errAlreadyDownloaded
+	}
 	if !series.Monitored {
 		return "", &forceDownloadErrorResponse{http.StatusUnprocessableEntity, "not_monitored", "series is not monitored in Sonarr"}
 	}
@@ -190,24 +198,40 @@ func (s *Server) resolveForceDownloadEpisodePath(ctx context.Context, cfg *confi
 // persists baseDestPath onto it before the transfer starts, so a mid-transfer server
 // restart resumes into the same resolution-suffixed path (see resume_helper.go
 // buildBaseDestPath and design Decision 4).
+//
+// A downloaded item reaches this point only when Radarr/Sonarr has no file for
+// it: it goes back to "processed" and the record of the finished transfer is
+// cleared.
 func (s *Server) persistForceDownloadPath(db *gorm.DB, item *models.ProcessedLine, baseDestPath string) error {
+	redownload := item.State == models.StateDownloaded
+
 	if item.DownloadInfoID != nil {
 		// Re-forcing reactivates a cancelled/failed occurrence: the explicit
 		// force expresses the user's new intent, so the record returns to
 		// pending with its retry budget, error and lock cleared.
+		updates := map[string]interface{}{
+			"download_path": baseDestPath,
+			"is_forced":     true,
+			"status":        string(models.DownloadStatusPending),
+			"retry_count":   0,
+			"error_message": nil,
+			"locked_at":     nil,
+			"locked_by":     nil,
+		}
+		if redownload {
+			for _, column := range []string{"file_size", "total_bytes", "resume_token", "started_at", "completed_at", "last_retry_at"} {
+				updates[column] = nil
+			}
+			updates["bytes_downloaded"] = 0
+		}
 		return db.Transaction(func(tx *gorm.DB) error {
 			if err := tx.Model(&models.DownloadInfo{}).
 				Where("id = ?", *item.DownloadInfoID).
-				Updates(map[string]interface{}{
-					"download_path": baseDestPath,
-					"is_forced":     true,
-					"status":        string(models.DownloadStatusPending),
-					"retry_count":   0,
-					"error_message": nil,
-					"locked_at":     nil,
-					"locked_by":     nil,
-				}).Error; err != nil {
+				Updates(updates).Error; err != nil {
 				return err
+			}
+			if redownload {
+				return resetDownloadedLine(tx, item.ID)
 			}
 			return tx.Model(&models.ProcessedLine{}).
 				Where("id = ? AND state IN ?", item.ID, []string{
@@ -233,8 +257,21 @@ func (s *Server) persistForceDownloadPath(db *gorm.DB, item *models.ProcessedLin
 		}
 		downloadInfoID := downloadInfo.ID
 		item.DownloadInfoID = &downloadInfoID
-		return tx.Model(&models.ProcessedLine{}).
+		if err := tx.Model(&models.ProcessedLine{}).
 			Where("id = ?", item.ID).
-			Update("download_info_id", &downloadInfoID).Error
+			Update("download_info_id", &downloadInfoID).Error; err != nil {
+			return err
+		}
+		if redownload {
+			return resetDownloadedLine(tx, item.ID)
+		}
+		return nil
 	})
+}
+
+// resetDownloadedLine takes a downloaded occurrence back to its pre-download state.
+func resetDownloadedLine(tx *gorm.DB, id uint) error {
+	return tx.Model(&models.ProcessedLine{}).
+		Where("id = ? AND state = ?", id, models.StateDownloaded).
+		Updates(map[string]interface{}{"state": models.StateProcessed, "downloaded_at": nil}).Error
 }

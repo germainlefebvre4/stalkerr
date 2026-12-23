@@ -109,6 +109,7 @@
     "viewOnTmdb": "Voir sur TMDB",
     "viewOnImdb": "Voir sur IMDb",
     "viewOnTvdb": "Voir sur TheTVDB",
+    "openInSeerr": "Ouvrir dans Seerr",
     "pipelineSection": "État du Pipeline",
     "processingStatus": "Traitement",
     "downloadStatus": "Téléchargement",
@@ -139,6 +140,7 @@
       "loading": "Envoi en cours…",
       "unavailableNotMatched": "Indisponible : cet item n'est associé à aucun film ou série.",
       "queued": "Téléchargement mis en file d'attente",
+      "fileMissing": "{{service}} n'a pas le fichier : il a été supprimé ou jamais importé.",
       "errorPrefix": "Échec :",
       "genericError": "Une erreur inattendue est survenue."
     },
@@ -147,6 +149,7 @@
       "tomatometer": "Tomatometer",
       "popcornmeter": "Popcornmeter",
       "tmdb": "Note TMDB",
+      "imdb": "Note IMDb",
       "accessibleName": "{{source}} : {{score}} %",
       "fresh": "Frais",
       "rotten": "Pourri",
@@ -156,6 +159,8 @@
       "popcornmeterVotes_other": "{{count, number}}+ notes du public",
       "tmdbVotes_one": "{{count, number}} vote",
       "tmdbVotes_other": "{{count, number}} votes",
+      "imdbVotes_one": "{{count, number}} vote",
+      "imdbVotes_other": "{{count, number}} votes",
       "loading": "Chargement des notes…"
     },
     "externalLinks": "Liens externes",

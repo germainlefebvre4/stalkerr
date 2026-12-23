@@ -12,8 +12,8 @@ vi.mock('@radix-ui/react-tooltip', async () => {
 });
 
 const URLS = {
-  imdbUrl: 'https://www.imdb.com/title/tt0816692',
   tvdbUrl: 'https://thetvdb.com/?tab=series&id=1',
+  seerrUrl: 'https://seerr.example/tv/247718',
 };
 
 function renderLinks(props: React.ComponentProps<typeof ExternalLinks>) {
@@ -31,8 +31,8 @@ describe('ExternalLinks', () => {
     await i18n.changeLanguage('en');
     renderLinks(URLS);
     const links = screen.getAllByRole('link');
-    expect(links.map(l => l.getAttribute('aria-label'))).toEqual(['View on IMDb', 'View on TheTVDB']);
-    expect(links.map(l => l.getAttribute('href'))).toEqual([URLS.imdbUrl, URLS.tvdbUrl]);
+    expect(links.map(l => l.getAttribute('aria-label'))).toEqual(['View on TheTVDB', 'Open in Seerr']);
+    expect(links.map(l => l.getAttribute('href'))).toEqual([URLS.tvdbUrl, URLS.seerrUrl]);
     for (const link of links) {
       expect(link.textContent).toBe('');
       expect(link.getAttribute('target')).toBe('_blank');
@@ -43,7 +43,7 @@ describe('ExternalLinks', () => {
 
   it('skips unknown targets', async () => {
     await i18n.changeLanguage('en');
-    renderLinks({ imdbUrl: null, tvdbUrl: URLS.tvdbUrl });
+    renderLinks({ seerrUrl: null, tvdbUrl: URLS.tvdbUrl });
     expect(screen.getAllByRole('link')).toHaveLength(1);
   });
 
@@ -55,7 +55,7 @@ describe('ExternalLinks', () => {
   it('localises the link names', async () => {
     await i18n.changeLanguage('fr');
     renderLinks(URLS);
-    expect(screen.getByRole('link', { name: 'Voir sur IMDb' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Voir sur TheTVDB' })).toBeTruthy();
     await i18n.changeLanguage('en');
   });
 });

@@ -14,7 +14,7 @@ Parse M3U playlists and download missing media items from Radarr and Sonarr via 
 - 📺 Parse M3U playlist files for movies and TV shows
 - 📥 **M3U Download** - Download and archive M3U playlists from remote URLs with automatic rotation
 - 🎬 **TMDB Integration** - Enrich media metadata with title, year, genres, posters, and more
-- ⭐ **Ratings** - Rotten Tomatoes (via an optional MDBList key) and TMDB scores in the track details panel — see [docs/RATINGS.md](docs/RATINGS.md)
+- ⭐ **Ratings** - Rotten Tomatoes and IMDb (via an optional MDBList key) and TMDB scores in the track details panel — see [docs/RATINGS.md](docs/RATINGS.md)
 - 🗄️ Store media information in PostgreSQL database
 - 🔍 Filter playlist items based on configurable patterns
 - 🌍 Multi-language support for TMDB metadata (English, French, Spanish, etc.)
@@ -113,7 +113,7 @@ tmdb:
   language: en-US  # Language for metadata (en-US, fr-FR, es-ES, etc.)
 
 mdblist:
-  api_key: ""  # Optional: enables Rotten Tomatoes scores (https://mdblist.com)
+  api_key: ""  # Optional: enables Rotten Tomatoes and IMDb scores (https://mdblist.com)
 
 api:
   port: 8080
@@ -606,7 +606,8 @@ The REST API provides endpoints for managing processed M3U items, movies, TV sho
 ### Health Check
 
 ```bash
-GET /health
+GET /health         # Container and Kubernetes probes
+GET /api/v1/health  # Same check, used by the web dashboard
 ```
 
 ### Items (processed M3U entries)
@@ -695,7 +696,7 @@ GET /api/v1/tmdb/search   # Proxy a TMDB search query
 ### Item Ratings
 
 ```bash
-GET /api/v1/items/:id/ratings   # TMDB score + Rotten Tomatoes Tomatometer/Popcornmeter of the item's movie or series
+GET /api/v1/items/:id/ratings   # TMDB, IMDb + Rotten Tomatoes Tomatometer/Popcornmeter scores of the item's movie or series
 GET /api/v1/ratings/:media_type/:tmdb_id   # Same, for a movie or tv title with no playlist item
 ```
 
@@ -809,6 +810,20 @@ Enables the Rotten Tomatoes scores in the track details panel. Without a key onl
 **Availability probe.** While the API server runs, it sends `GET <url>/ping` to each service that has a URL and an API key, at startup and then every 30 seconds, even when nobody is using the application (expect these requests in Radarr's and Sonarr's access logs). A service is considered down when the probe cannot connect, gets no answer within 5 seconds, or gets a 5xx status.
 
 The screens do not call a service considered down: the Radarr and Sonarr listings, item details and monitoring stats answer at once as they do when it is unreachable, and Suggestions reports its library as `unavailable` (a library read less than 10 minutes ago is still used). Forced download, path resync, duplicate handling, the connectivity test, the system status check and the command-line jobs call the service as usual. An outage is only known from the next probe, and a recovered service is used again from the next successful one.
+
+### Seerr Link (optional)
+
+Adds an "Open in Seerr" action, shown as the Seerr logo, to the header of every panel that presents a movie or TV show with a known TMDB id. It opens the title's page in Seerr (`/movie/<tmdb id>` or `/tv/<tmdb id>`). Stalkeer never calls Seerr and needs no API key; requesting the title is done in Seerr.
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `seerr.external_url` | string | - | Address of Seerr as your browser reaches it, with `http://` or `https://` (env: `STALKEER_SEERR_EXTERNAL_URL` or `SEERR_EXTERNAL_URL`). Can be changed from the Configuration page and applies without a restart. Empty hides the action |
+
+The address must work from the phone or desktop browser: a container or cluster service name gives a dead link.
+
+**Titles the playlist does not hold.** For a Radarr or Sonarr title with no playlist match, the TMDB id shown in the panel comes from a TMDB lookup. The action is therefore missing when TMDB is disabled or does not answer in time, even though Radarr or Sonarr knows the id.
+
+**iOS home screen.** A web page cannot choose the default browser or open another installed web app. When Stalkeer is installed on an iOS home screen, Seerr opens in the in-app browser view, where you may have to sign in again.
 
 ### Downloads Configuration
 

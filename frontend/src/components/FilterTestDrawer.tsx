@@ -2,6 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { useTranslation } from 'react-i18next';
 import { FilterTestTarget, M3uSource } from '../types';
 import { FilterTestPanelBody } from './FilterTestPanelBody';
+import { useBackToClose } from '../hooks/useBackToClose';
 
 interface FilterTestDrawerProps {
   target: FilterTestTarget | null;
@@ -17,6 +18,7 @@ interface FilterTestDrawerProps {
 // FiltersSection) computes for its own context. See design.md.
 export function FilterTestDrawer({ target, onOpenChange, sources, modal = true, withOverlay = true }: FilterTestDrawerProps) {
   const { t } = useTranslation('filters');
+  useBackToClose(target !== null, () => onOpenChange(false));
 
   return (
     <Dialog.Root open={target !== null} onOpenChange={onOpenChange} modal={modal}>

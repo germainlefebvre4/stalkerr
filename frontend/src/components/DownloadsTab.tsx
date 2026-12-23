@@ -13,6 +13,7 @@ import { Pagination } from './Pagination';
 import { TitleHero, WorkSummary } from './TitleHero';
 import { SourceUrl } from './SourceUrl';
 import { redactUrls } from '../utils/urls';
+import { useBackToClose } from '../hooks/useBackToClose';
 
 interface DownloadsTabProps {
   downloads: DownloadEnriched[];
@@ -67,6 +68,7 @@ export function DownloadsTab({
   const selectedItem = downloads.find(d => d.id === selectedId) ?? null;
   const [isResyncing, setIsResyncing] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
+  useBackToClose(!!selectedItem, () => setSelectedId(null));
 
   const handleResyncClick = () => {
     if (!selectedItem) return;

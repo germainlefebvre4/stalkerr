@@ -118,6 +118,11 @@ var registry = []FieldSpec{
 		get: func(c *config.Config) interface{} { return c.Jellyfin.PlaybackPollIntervalSeconds },
 		set: func(c *config.Config, v interface{}) { c.Jellyfin.PlaybackPollIntervalSeconds = v.(int) }},
 
+	// Seerr (only read by the dashboard, to link a title to its Seerr page)
+	{Key: "seerr.external_url", Kind: KindString,
+		get: func(c *config.Config) interface{} { return c.Seerr.ExternalURL },
+		set: func(c *config.Config, v interface{}) { c.Seerr.ExternalURL = v.(string) }},
+
 	// Notifications
 	{Key: "notifications.enabled", Kind: KindBool,
 		get: func(c *config.Config) interface{} { return c.Notifications.Enabled },

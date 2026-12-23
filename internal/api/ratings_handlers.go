@@ -43,6 +43,10 @@ func toItemRatingsResponse(res ratings.Result) ItemRatingsResponse {
 		out.TMDB = &RatingScoreResponse{Score: res.TMDB.Percent, Votes: res.TMDB.Votes}
 	}
 
+	if res.IMDb != nil {
+		out.IMDb = &RatingScoreResponse{Score: res.IMDb.Percent, Votes: res.IMDb.Votes}
+	}
+
 	if res.Tomatometer != nil || res.Popcornmeter != nil {
 		rt := &RottenTomatoesResponse{}
 		if res.Tomatometer != nil {

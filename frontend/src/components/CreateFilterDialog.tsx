@@ -7,6 +7,7 @@ import { useM3uSources } from '../hooks/useM3uSources';
 import { FilterConfig, FilterOriginEntry, FilterTestTarget } from '../types';
 import { DialogReplaceWarning } from './DialogReplaceWarning';
 import { FilterTestDrawer } from './FilterTestDrawer';
+import { useBackToClose } from '../hooks/useBackToClose';
 
 interface CreateFilterDialogProps {
   isOpen: boolean;
@@ -19,6 +20,7 @@ interface CreateFilterDialogProps {
 export function CreateFilterDialog({ isOpen, onOpenChange, onSuccess, filters, filterOrigin }: CreateFilterDialogProps) {
   const { t } = useTranslation('dialogs');
   const translateApiError = useApiErrorMessage();
+  useBackToClose(isOpen, () => onOpenChange(false));
   const [newFilterName, setNewFilterName] = useState('');
   const [newFilterAttribute, setNewFilterAttribute] = useState('group_title');
   const [newFilterIncludes, setNewFilterIncludes] = useState('');

@@ -97,6 +97,17 @@
   }
 }
 
+/* Seerr's mark has no lettering: in grey it is an anonymous disc, so it keeps
+   its colour. Drawn smaller, a full circle weighing more than a wordmark. */
+.external-link[data-link="seerr"] {
+  filter: none;
+}
+
+.external-link[data-link="seerr"] img {
+  width: 22px;
+  height: 22px;
+}
+
 .external-link:hover,
 .external-link:focus-visible {
   filter: none;

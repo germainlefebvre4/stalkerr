@@ -53,11 +53,16 @@ func seedCancelledOccurrence(t *testing.T, db *gorm.DB, movie *models.Movie, has
 
 func newRadarrDuneServer(t *testing.T) *httptest.Server {
 	t.Helper()
+	return newRadarrDuneServerWithFile(t, false)
+}
+
+func newRadarrDuneServerWithFile(t *testing.T, hasFile bool) *httptest.Server {
+	t.Helper()
 	moviePath := t.TempDir()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode([]map[string]interface{}{
-			{"id": 5, "title": "Dune", "year": 2021, "tmdbId": 42, "path": moviePath, "monitored": true},
+			{"id": 5, "title": "Dune", "year": 2021, "tmdbId": 42, "path": moviePath, "monitored": true, "hasFile": hasFile},
 		})
 	}))
 	t.Cleanup(srv.Close)
@@ -138,7 +143,7 @@ func TestForceDownloadItem_ReactivatesCancelledOccurrence(t *testing.T) {
 
 func TestForceDownloadItem_ReForceDownloadedStaysRefusedAndUnchanged(t *testing.T) {
 	db := setupTestDB(t)
-	radarr := newRadarrDuneServer(t)
+	radarr := newRadarrDuneServerWithFile(t, true)
 	newForceDownloadTestConfig(t, radarr.URL, "")
 	server := NewServer()
 

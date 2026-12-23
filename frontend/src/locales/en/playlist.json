@@ -109,6 +109,7 @@
     "viewOnTmdb": "View on TMDB",
     "viewOnImdb": "View on IMDb",
     "viewOnTvdb": "View on TheTVDB",
+    "openInSeerr": "Open in Seerr",
     "pipelineSection": "Pipeline State",
     "processingStatus": "Processing",
     "downloadStatus": "Download",
@@ -139,6 +140,7 @@
       "loading": "Sending…",
       "unavailableNotMatched": "Unavailable: this item isn't associated with a movie or TV show.",
       "queued": "Download queued",
+      "fileMissing": "{{service}} has no file: it was deleted or never imported.",
       "errorPrefix": "Failed:",
       "genericError": "An unexpected error occurred."
     },
@@ -147,6 +149,7 @@
       "tomatometer": "Tomatometer",
       "popcornmeter": "Popcornmeter",
       "tmdb": "TMDB score",
+      "imdb": "IMDb score",
       "accessibleName": "{{source}}: {{score}}%",
       "fresh": "Fresh",
       "rotten": "Rotten",
@@ -156,6 +159,8 @@
       "popcornmeterVotes_other": "{{count, number}}+ audience ratings",
       "tmdbVotes_one": "{{count, number}} vote",
       "tmdbVotes_other": "{{count, number}} votes",
+      "imdbVotes_one": "{{count, number}} vote",
+      "imdbVotes_other": "{{count, number}} votes",
       "loading": "Loading ratings…"
     },
     "externalLinks": "External links",

@@ -137,6 +137,13 @@ data:
       enabled: {{ .Values.config.jellyfin.enabled }}
       url: {{ .Values.config.jellyfin.url }}
       api_key: {{ .Values.config.jellyfin.api_key | quote }}
+
+    {{- with (.Values.config.seerr).external_url }}
+
+    # Seerr link, opened by the browser
+    seerr:
+      external_url: {{ . | quote }}
+    {{- end }}
     
     # Download configuration
     downloads:

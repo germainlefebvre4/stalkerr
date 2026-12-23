@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { SettingsField } from '../types';
-import { RADARR_FIELDS, SONARR_FIELDS, TMDB_FIELDS, MDBLIST_FIELDS, JELLYFIN_FIELDS } from '../settingsFieldGroups';
+import { RADARR_FIELDS, SONARR_FIELDS, TMDB_FIELDS, MDBLIST_FIELDS, JELLYFIN_FIELDS, SEERR_FIELDS } from '../settingsFieldGroups';
 import radarrIcon from '../assets/icons/radarr.svg';
 import sonarrIcon from '../assets/icons/sonarr.svg';
 import { SettingsGroupCard, SettingsGroupFieldSpec } from './SettingsGroupCard';
@@ -14,7 +14,7 @@ interface IntegrationsSectionProps {
   searchQuery?: string;
 }
 
-// Renders the Radarr/Sonarr/TMDB/MDBList/Jellyfin field groups as cards under the
+// Renders the Radarr/Sonarr/TMDB/MDBList/Jellyfin/Seerr field groups as cards under the
 // "Intégrations" tab. See the Settings Field Layout requirement.
 export function IntegrationsSection({
   isExpanded, settings, loading, onSetSetting, onClearSetting, searchQuery,
@@ -78,6 +78,16 @@ export function IntegrationsSection({
         onClearSetting={onClearSetting}
         searchQuery={searchQuery}
         testConfig={{ service: 'jellyfin', urlKey: 'jellyfin.url', apiKeyKey: 'jellyfin.api_key' }}
+      />
+      {/* No testConfig: the address is only used by the browser. */}
+      <SettingsGroupCard
+        title={t('groups.seerr')}
+        description={t('groupDescriptions.seerr')}
+        fields={localizedFields(SEERR_FIELDS)}
+        settings={settings}
+        onSetSetting={onSetSetting}
+        onClearSetting={onClearSetting}
+        searchQuery={searchQuery}
       />
     </div>
   );

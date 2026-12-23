@@ -638,3 +638,44 @@ func TestLoad_SuggestionsDiscoveryWindowEnvOverride(t *testing.T) {
 		t.Errorf("suggestions.discovery_window = %d, want 500", got)
 	}
 }
+
+func TestLoad_SeerrExternalURL(t *testing.T) {
+	cases := []struct {
+		name string
+		env  map[string]string
+		want string
+	}{
+		{name: "empty by default", want: ""},
+		{
+			name: "prefixed variable",
+			env:  map[string]string{"STALKEER_SEERR_EXTERNAL_URL": "https://seerr.example.com"},
+			want: "https://seerr.example.com",
+		},
+		{
+			name: "alternative variable",
+			env:  map[string]string{"SEERR_EXTERNAL_URL": "http://seerr.lan:5055"},
+			want: "http://seerr.lan:5055",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			viper.Reset()
+			t.Cleanup(viper.Reset)
+			t.Setenv("STALKEER_DATABASE_USER", "testuser")
+			t.Setenv("STALKEER_DATABASE_DBNAME", "testdb")
+			t.Setenv("STALKEER_SEERR_EXTERNAL_URL", "")
+			t.Setenv("SEERR_EXTERNAL_URL", "")
+			for key, value := range tc.env {
+				t.Setenv(key, value)
+			}
+
+			if err := Load(); err != nil {
+				t.Fatalf("Load() error = %v", err)
+			}
+			if got := Get().Seerr.ExternalURL; got != tc.want {
+				t.Errorf("Seerr.ExternalURL = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}

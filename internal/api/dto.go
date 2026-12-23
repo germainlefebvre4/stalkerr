@@ -379,6 +379,7 @@ type RottenTomatoesResponse struct {
 // error.
 type ItemRatingsResponse struct {
 	TMDB                 *RatingScoreResponse    `json:"tmdb,omitempty"`
+	IMDb                 *RatingScoreResponse    `json:"imdb,omitempty"`
 	RottenTomatoes       *RottenTomatoesResponse `json:"rotten_tomatoes,omitempty"`
 	RottenTomatoesStatus string                  `json:"rotten_tomatoes_status"`
 }

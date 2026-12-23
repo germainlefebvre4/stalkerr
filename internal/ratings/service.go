@@ -1,5 +1,5 @@
-// Package ratings resolves, caches and serves the TMDB user score and the
-// Rotten Tomatoes critic/audience scores of a movie or TV show.
+// Package ratings resolves, caches and serves the TMDB user score, the IMDb
+// score and the Rotten Tomatoes critic/audience scores of a movie or TV show.
 //
 // Scores are cached per (media type, TMDB id) in the media_ratings table, so
 // every episode of a series shares one row and one upstream lookup. The two
@@ -7,8 +7,8 @@
 //
 //   - the TMDB score comes from the existing TMDB client and needs no extra
 //     credential;
-//   - the Rotten Tomatoes scores come from MDBList and need an optional API
-//     key, read from settings.Effective() on every call so a key set from the
+//   - the Rotten Tomatoes and IMDb scores come from MDBList and need an
+//     optional API key, read from settings.Effective() on every call so a key set from the
 //     UI takes effect without a restart.
 //
 // Freshness rules (see the media-ratings spec): a cached part is fresh for
@@ -66,6 +66,9 @@ type Result struct {
 	Tomatometer      *Score
 	TomatometerFresh bool
 	Popcornmeter     *Score
+	// IMDb comes from MDBList, so it shares RTStatus and the Rotten Tomatoes
+	// freshness rules.
+	IMDb *Score
 	// RTPath is a validated relative Rotten Tomatoes path, or empty.
 	RTPath   string
 	RTStatus RTStatus
@@ -245,11 +248,12 @@ func (s *Service) persistTMDB(db *gorm.DB, mediaType string, tmdbID int, score *
 
 // --- Rotten Tomatoes part ---------------------------------------------------
 
-// rtData is the Rotten Tomatoes slice of a result.
+// rtData is the MDBList slice of a result: Rotten Tomatoes and IMDb.
 type rtData struct {
 	tomatometer *Score
 	fresh       bool
 	popcorn     *Score
+	imdb        *Score
 	path        string
 }
 
@@ -260,14 +264,14 @@ func (s *Service) rtPart(db *gorm.DB, mediaType string, tmdbID int, row *models.
 		return StatusNotConfigured
 	}
 
-	if row != nil && s.fresh(row.MDBListFetchedAt) {
+	if row != nil && s.mdblistFresh(row) {
 		applyRT(res, rtFromRow(row))
 		return StatusOK
 	}
 
 	v, _, _ := s.group.Do(fmt.Sprintf("rt:%s:%d", mediaType, tmdbID), func() (interface{}, error) {
 		if db != nil {
-			if cur := loadRow(db, mediaType, tmdbID); cur != nil && s.fresh(cur.MDBListFetchedAt) {
+			if cur := loadRow(db, mediaType, tmdbID); cur != nil && s.mdblistFresh(cur) {
 				return rtOutcome{kind: mdblist.KindOK, data: rtFromRow(cur)}, nil
 			}
 		}
@@ -332,7 +336,11 @@ func (s *Service) refreshRT(db *gorm.DB, key, mediaType string, tmdbID int) rtOu
 
 func (s *Service) persistRT(db *gorm.DB, mediaType string, tmdbID int, d rtData) {
 	now := s.now()
-	row := models.MediaRating{MediaType: mediaType, TMDBID: tmdbID, MDBListFetchedAt: &now, RTPath: d.path}
+	row := models.MediaRating{MediaType: mediaType, TMDBID: tmdbID, MDBListFetchedAt: &now, RTPath: d.path, IMDbFetched: true}
+	if d.imdb != nil {
+		p := d.imdb.Percent
+		row.IMDbScore, row.IMDbVotes = &p, d.imdb.Votes
+	}
 	if d.tomatometer != nil {
 		p, f := d.tomatometer.Percent, d.fresh
 		row.RTCriticsScore, row.RTCriticsVotes, row.RTCriticsFresh = &p, d.tomatometer.Votes, &f
@@ -344,6 +352,7 @@ func (s *Service) persistRT(db *gorm.DB, mediaType string, tmdbID int, d rtData)
 	upsert(db, &row, []string{
 		"rt_critics_score", "rt_critics_votes", "rt_critics_fresh",
 		"rt_audience_score", "rt_audience_votes", "rt_path",
+		"imdb_score", "imdb_votes", "imdb_fetched",
 		"mdblist_fetched_at", "updated_at",
 	})
 }
@@ -369,6 +378,9 @@ func rtFromRatings(r *mdblist.Ratings) rtData {
 	if r.Popcornmeter != nil {
 		d.popcorn = &Score{Percent: r.Popcornmeter.Percent, Votes: r.Popcornmeter.Votes}
 	}
+	if r.IMDb != nil {
+		d.imdb = &Score{Percent: r.IMDb.Percent, Votes: r.IMDb.Votes}
+	}
 	d.path = r.Path
 	return d
 }
@@ -377,6 +389,7 @@ func rtFromRow(row *models.MediaRating) rtData {
 	d := rtData{
 		tomatometer: scoreOf(row.RTCriticsScore, row.RTCriticsVotes),
 		popcorn:     scoreOf(row.RTAudienceScore, row.RTAudienceVotes),
+		imdb:        scoreOf(row.IMDbScore, row.IMDbVotes),
 		path:        row.RTPath,
 	}
 	if d.tomatometer != nil {
@@ -392,6 +405,7 @@ func rtFromRow(row *models.MediaRating) rtData {
 func applyRT(res *Result, d rtData) {
 	res.Tomatometer, res.TomatometerFresh = d.tomatometer, d.fresh
 	res.Popcornmeter = d.popcorn
+	res.IMDb = d.imdb
 	res.RTPath = d.path
 }
 
@@ -399,6 +413,13 @@ func applyRT(res *Result, d rtData) {
 
 func (s *Service) fresh(fetchedAt *time.Time) bool {
 	return fetchedAt != nil && s.now().Sub(*fetchedAt) < FreshFor
+}
+
+// mdblistFresh also requires the row to have been written with the IMDb score
+// read: an older row is refreshed once instead of hiding IMDb for 72 hours. It
+// remains usable as a fallback when that refresh fails.
+func (s *Service) mdblistFresh(row *models.MediaRating) bool {
+	return row.IMDbFetched && s.fresh(row.MDBListFetchedAt)
 }
 
 func scoreOf(percent, votes *int) *Score {
