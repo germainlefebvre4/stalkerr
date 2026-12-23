@@ -22,6 +22,7 @@ type Config struct {
 	Radarr        RadarrConfig        `mapstructure:"radarr"`
 	Sonarr        SonarrConfig        `mapstructure:"sonarr"`
 	Jellyfin      JellyfinConfig      `mapstructure:"jellyfin"`
+	Seerr         SeerrConfig         `mapstructure:"seerr"`
 	Downloads     DownloadsConfig     `mapstructure:"downloads"`
 	Metrics       MetricsConfig       `mapstructure:"metrics"`
 	Notifications NotificationsConfig `mapstructure:"notifications"`
@@ -164,6 +165,14 @@ type JellyfinConfig struct {
 	PlaybackPollIntervalSeconds int `mapstructure:"playback_poll_interval_seconds"`
 }
 
+// SeerrConfig holds the settings of the Seerr integration.
+type SeerrConfig struct {
+	// ExternalURL is the address of Seerr as the user's browser reaches it,
+	// used by the dashboard to link a title to its Seerr page. It is not
+	// called by the server.
+	ExternalURL string `mapstructure:"external_url"`
+}
+
 // NotificationsConfig holds push notification settings for alerting
 // operators of failed or broken scheduled runs.
 type NotificationsConfig struct {
@@ -290,6 +299,8 @@ func Load() error {
 	bindEnvWithAlternatives("jellyfin.api_key", "JELLYFIN_API_KEY")
 	viper.BindEnv("jellyfin.enabled")
 
+	bindEnvWithAlternatives("seerr.external_url", "SEERR_EXTERNAL_URL")
+
 	viper.BindEnv("metrics.enabled")
 	viper.BindEnv("metrics.port")
 	viper.BindEnv("metrics.path")
@@ -382,6 +393,9 @@ func setDefaults() {
 	viper.SetDefault("jellyfin.playback_check_enabled", false)
 	viper.SetDefault("jellyfin.playback_action", "throttle")
 	viper.SetDefault("jellyfin.playback_poll_interval_seconds", 20)
+
+	// Seerr defaults (empty address = no "Open in Seerr" action)
+	viper.SetDefault("seerr.external_url", "")
 
 	// Downloads defaults
 	viper.SetDefault("downloads.movies_path", "./data/downloads/movies")

@@ -417,6 +417,15 @@
             }
           }
         },
+        "seerr": {
+          "type": "object",
+          "properties": {
+            "external_url": {
+              "type": "string",
+              "description": "Address of Seerr as the user's browser reaches it, with http:// or https://; empty hides the link"
+            }
+          }
+        },
         "downloads": {
           "type": "object",
           "properties": {

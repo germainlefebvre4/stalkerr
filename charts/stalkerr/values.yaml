@@ -174,6 +174,12 @@ config:
     url: http://jellyfin:8096
     api_key: your_jellyfin_api_key_here
 
+  # Seerr link (optional): adds an "Open in Seerr" action to title panels
+  seerr:
+    # Address of Seerr as your browser reaches it (not the in-cluster service
+    # name), with http:// or https://. Empty = no link.
+    external_url: ""
+
   # Download configuration
   downloads:
     movies_path: /media/radarr/movies

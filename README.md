@@ -810,6 +810,18 @@ Enables the Rotten Tomatoes scores in the track details panel. Without a key onl
 
 The screens do not call a service considered down: the Radarr and Sonarr listings, item details and monitoring stats answer at once as they do when it is unreachable, and Suggestions reports its library as `unavailable` (a library read less than 10 minutes ago is still used). Forced download, path resync, duplicate handling, the connectivity test, the system status check and the command-line jobs call the service as usual. An outage is only known from the next probe, and a recovered service is used again from the next successful one.
 
+### Seerr Link (optional)
+
+Adds an "Open in Seerr" action, shown as the Seerr logo, to the header of every panel that presents a movie or TV show with a known TMDB id. It opens the title's page in Seerr (`/movie/<tmdb id>` or `/tv/<tmdb id>`). Stalkeer never calls Seerr and needs no API key; requesting the title is done in Seerr.
+
+| Field | Type | Default | Description |
+|-------|------|---------|-------------|
+| `seerr.external_url` | string | - | Address of Seerr as your browser reaches it, with `http://` or `https://` (env: `STALKEER_SEERR_EXTERNAL_URL` or `SEERR_EXTERNAL_URL`). Can be changed from the Configuration page and applies without a restart. Empty hides the action |
+
+The address must work from the phone or desktop browser: a container or cluster service name gives a dead link.
+
+**iOS home screen.** A web page cannot choose the default browser or open another installed web app. When Stalkeer is installed on an iOS home screen, Seerr opens in the in-app browser view, where you may have to sign in again.
+
 ### Downloads Configuration
 
 | Field | Type | Default | Description |

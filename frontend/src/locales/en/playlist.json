@@ -109,6 +109,7 @@
     "viewOnTmdb": "View on TMDB",
     "viewOnImdb": "View on IMDb",
     "viewOnTvdb": "View on TheTVDB",
+    "openInSeerr": "Open in Seerr",
     "pipelineSection": "Pipeline State",
     "processingStatus": "Processing",
     "downloadStatus": "Download",

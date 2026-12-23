@@ -189,4 +189,54 @@ describe('IntegrationsSection', () => {
       await vi.waitFor(() => expect(onSetSetting).toHaveBeenCalledWith('mdblist.api_key', 'new-mdblist-key'));
     });
   });
+
+  describe('Seerr card', () => {
+    const withSeerr = (value: string, origin: 'config' | 'interface' = 'config'): SettingsField[] => [
+      ...settings,
+      { key: 'seerr.external_url', value, sensitive: false, origin, restart_required: false },
+    ];
+
+    const renderSection = (fields: SettingsField[], onSetSetting = vi.fn(), onClearSetting = vi.fn()) =>
+      render(
+        <I18nextProvider i18n={i18n}>
+          <IntegrationsSection
+            isExpanded
+            settings={fields}
+            loading={false}
+            onSetSetting={onSetSetting}
+            onClearSetting={onClearSetting}
+          />
+        </I18nextProvider>
+      );
+
+    const seerrCard = () => within(screen.getByText('Seerr').closest('.settings-panel') as HTMLElement);
+
+    it('shows the address and what it is expected to be', () => {
+      renderSection(withSeerr('https://seerr.example.com'));
+
+      expect(seerrCard().getByDisplayValue('https://seerr.example.com')).toBeInTheDocument();
+      expect(seerrCard().getByText(/your browser reaches it.*http:\/\/ or https:\/\//)).toBeInTheDocument();
+    });
+
+    it('saves the typed address, with no Test connection action', async () => {
+      const onSetSetting = vi.fn().mockResolvedValue(undefined);
+      renderSection(withSeerr(''), onSetSetting);
+      const card = seerrCard();
+
+      fireEvent.change(card.getByRole('textbox'), { target: { value: 'https://seerr.example.com' } });
+      expect(card.queryByText('Test connection')).not.toBeInTheDocument();
+      fireEvent.click(card.getByRole('button', { name: /save/i }));
+
+      await vi.waitFor(() => expect(onSetSetting).toHaveBeenCalledWith('seerr.external_url', 'https://seerr.example.com'));
+    });
+
+    it('clears a stored address through onClearSetting', () => {
+      const onClearSetting = vi.fn().mockResolvedValue(undefined);
+      renderSection(withSeerr('https://seerr.example.com', 'interface'), vi.fn(), onClearSetting);
+
+      fireEvent.click(seerrCard().getByRole('button', { name: /clear|reset|revert/i }));
+
+      expect(onClearSetting).toHaveBeenCalledWith('seerr.external_url');
+    });
+  });
 });

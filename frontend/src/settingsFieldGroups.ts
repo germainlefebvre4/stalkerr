@@ -41,6 +41,11 @@ export const JELLYFIN_FIELDS: SettingsGroupFieldSpec[] = [
   { key: 'jellyfin.api_key', label: 'jellyfin.apiKey' },
 ];
 
+// Optional: links a title to its page in Seerr. Read by the browser only.
+export const SEERR_FIELDS: SettingsGroupFieldSpec[] = [
+  { key: 'seerr.external_url', label: 'seerr.externalUrl' },
+];
+
 export const NOTIFICATIONS_FIELDS: SettingsGroupFieldSpec[] = [
   { key: 'notifications.enabled', label: 'enabled', type: 'boolean' },
   { key: 'notifications.ntfy.enabled', label: 'ntfyEnabled', type: 'boolean' },
@@ -101,7 +106,7 @@ export const BANDWIDTH_THROTTLE_FIELDS: SettingsGroupFieldSpec[] = [
 ];
 
 export const INTEGRATIONS_SETTINGS_KEYS: string[] = [
-  ...RADARR_FIELDS, ...SONARR_FIELDS, ...TMDB_FIELDS, ...MDBLIST_FIELDS, ...JELLYFIN_FIELDS,
+  ...RADARR_FIELDS, ...SONARR_FIELDS, ...TMDB_FIELDS, ...MDBLIST_FIELDS, ...JELLYFIN_FIELDS, ...SEERR_FIELDS,
 ].map(f => f.key);
 
 export const NOTIFICATIONS_SETTINGS_KEYS: string[] = NOTIFICATIONS_FIELDS.map(f => f.key);

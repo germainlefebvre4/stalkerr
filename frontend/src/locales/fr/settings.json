@@ -80,11 +80,15 @@
     "tmdb": "TMDB",
     "mdblist": "MDBList",
     "jellyfin": "Jellyfin",
+    "seerr": "Seerr",
     "downloads": "Téléchargements",
     "logging": "Journalisation",
     "m3u": "M3U"
   },
   "fields": {
+    "seerr": {
+      "externalUrl": "URL externe"
+    },
     "radarr": {
       "url": "URL",
       "apiKey": "Clé API",
@@ -228,6 +232,7 @@
   },
   "subtitle": "Ce qui est modifié ici prend le pas sur config.yml.",
   "groupDescriptions": {
+    "seerr": "Optionnel. L'adresse de Seerr telle que votre navigateur l'atteint (téléphone ou ordinateur), commençant par http:// ou https://. Elle ajoute « Ouvrir dans Seerr » aux panneaux des titres ; vide, l'action est masquée.",
     "mdblist": "Optionnel. Une clé API MDBList active les scores Rotten Tomatoes (Tomatometer et Popcornmeter) dans le panneau de détails de la piste. Sans clé, seule la note TMDB est affichée. Clé gratuite sur mdblist.com."
   }
 }

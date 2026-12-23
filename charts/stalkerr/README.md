@@ -124,6 +124,20 @@ config:
     timeout: 3600                         # Per-download timeout (seconds)
 ```
 
+### Seerr Link (optional)
+
+Adds an "Open in Seerr" action to the title panels of the dashboard:
+
+```yaml
+config:
+  seerr:
+    external_url: "https://seerr.example.com"
+```
+
+Give the address your browser uses (your ingress host, not the in-cluster service
+name), with `http://` or `https://`. It is left out of the ConfigMap when empty, and
+can also be set from the Configuration page.
+
 ### M3U Download Configuration
 
 Configure automatic M3U playlist downloads with archiving. `sources` is required and

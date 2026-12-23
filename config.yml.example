@@ -133,6 +133,12 @@ jellyfin:
   url: http://localhost:8096
   api_key: your_jellyfin_api_key_here
 
+# Seerr link (optional): adds an "Open in Seerr" action to title panels.
+seerr:
+  # Address of Seerr as your browser reaches it (not a container name), with
+  # http:// or https://, e.g. https://seerr.example.com. Empty = no link.
+  external_url: ""
+
 # Push notifications (optional): alerts an operator of a failed or broken
 # scheduled run (download, process, m3u-download) without requiring anyone to
 # check the dashboard or job logs proactively. A successful run with zero
