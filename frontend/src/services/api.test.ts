@@ -269,14 +269,18 @@ describe('api.getSuggestions', () => {
     [{ type: 'tv' as const, limit: 20, offset: 40 }, '/api/v1/suggestions?type=tv&recent=false&limit=20&offset=40'],
     [{ mode: 'best' as const }, '/api/v1/suggestions?type=all&recent=false&limit=20&offset=0&mode=best'],
     [{ mode: 'discoveries' as const }, '/api/v1/suggestions?type=all&recent=false&limit=20&offset=0&mode=discoveries'],
-    [{ genre: 'Thriller' }, '/api/v1/suggestions?type=all&recent=false&limit=20&offset=0&genre=Thriller'],
-    [{ genre: 'Action & Adventure' }, '/api/v1/suggestions?type=all&recent=false&limit=20&offset=0&genre=Action+%26+Adventure'],
-    [{ decade: 1980 }, '/api/v1/suggestions?type=all&recent=false&limit=20&offset=0&decade=1980'],
+    [{ genres: ['Thriller'] }, '/api/v1/suggestions?type=all&recent=false&limit=20&offset=0&genre=Thriller'],
+    [{ genres: ['Action & Adventure'] }, '/api/v1/suggestions?type=all&recent=false&limit=20&offset=0&genre=Action+%26+Adventure'],
+    [{ decades: [1980] }, '/api/v1/suggestions?type=all&recent=false&limit=20&offset=0&decade=1980'],
     [
-      { type: 'movie' as const, mode: 'discoveries' as const, genre: 'Drama', decade: 1970, offset: 20 },
+      { type: 'movie' as const, mode: 'discoveries' as const, genres: ['Drama'], decades: [1970], offset: 20 },
       '/api/v1/suggestions?type=movie&recent=false&limit=20&offset=20&mode=discoveries&genre=Drama&decade=1970',
     ],
-    [{ genre: '', decade: 0 }, '/api/v1/suggestions?type=all&recent=false&limit=20&offset=0'],
+    [{ genres: [], decades: [] }, '/api/v1/suggestions?type=all&recent=false&limit=20&offset=0'],
+    [
+      { genres: ['Comédie', 'Drama'], decades: [1990, 2000] },
+      '/api/v1/suggestions?type=all&recent=false&limit=20&offset=0&genre=Com%C3%A9die&genre=Drama&decade=1990&decade=2000',
+    ],
   ])('builds the query string for %j', async (options, expectedUrl) => {
     const fetchMock = stubFetch();
 

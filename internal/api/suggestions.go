@@ -13,6 +13,7 @@ import (
 	"github.com/glefebvre/stalkeer/internal/database"
 	"github.com/glefebvre/stalkeer/internal/models"
 	"github.com/glefebvre/stalkeer/internal/ratings"
+	"github.com/glefebvre/stalkeer/internal/settings"
 )
 
 const (
@@ -39,11 +40,12 @@ const (
 var suggestionsNow = time.Now
 
 // suggestionsMaxResults returns how many best-ranked titles the endpoint
-// exposes; replaceable in tests.
+// exposes, the override stored from the interface included; replaceable in
+// tests. Call it once per request, so that a request applies a single value.
 var suggestionsMaxResults = configuredSuggestionsMax
 
 func configuredSuggestionsMax() int {
-	if cfg := config.Get(); cfg != nil && cfg.Suggestions.MaxResults >= 1 {
+	if cfg := settings.Effective(); cfg.Suggestions.MaxResults >= 1 {
 		return cfg.Suggestions.MaxResults
 	}
 	return defaultSuggestionsMax
@@ -62,10 +64,10 @@ func configuredDiscoveryWindow() int {
 }
 
 // effectiveDiscoveryWindow is the window the discoveries mode applies: the
-// configured size, raised to the maximum list size N when smaller, so the
-// selection can always fill the list.
-func effectiveDiscoveryWindow() int {
-	return max(suggestionsDiscoveryWindow(), suggestionsMaxResults())
+// configured size, raised to the maximum list size limitMax when smaller, so
+// the selection can always fill the list.
+func effectiveDiscoveryWindow(limitMax int) int {
+	return max(suggestionsDiscoveryWindow(), limitMax)
 }
 
 // rankedTitle is an eligible title with a usable TMDB score and its weighted
@@ -225,10 +227,11 @@ func (s *Server) listSuggestions(c *gin.Context) {
 
 	// The facet values describe what the user can pick, so they are taken
 	// before the facet, recent and mode filters: selecting a value never hides
-	// the others.
-	facets := buildFacets(matching)
+	// the others. Only their counts follow the selection of the other facet.
+	vocabulary := newGenreVocabulary(suggestionsMetadataLanguage())
+	facets := buildFacets(matching, f, vocabulary)
 
-	matching = filterSuggestions(matching, f)
+	matching = filterSuggestions(matching, f, vocabulary)
 
 	// The ranking is bounded after the filters and the exclusions: the page,
 	// `total` and `total_pages` describe the N titles of the mode only. The
@@ -236,7 +239,7 @@ func (s *Server) listSuggestions(c *gin.Context) {
 	limitMax := suggestionsMaxResults()
 	switch f.mode {
 	case suggestionModeDiscoveries:
-		matching = discoveriesSelection(matching, effectiveDiscoveryWindow(), limitMax, suggestionsNow())
+		matching = discoveriesSelection(matching, effectiveDiscoveryWindow(limitMax), limitMax, suggestionsNow())
 	default:
 		if len(matching) > limitMax {
 			matching = matching[:limitMax]
@@ -271,15 +274,17 @@ type suggestionFilters struct {
 	mediaType  string
 	recentOnly bool
 	mode       string
-	// genre is the requested genre name, "" for none.
-	genre string
-	// decade is the requested decade (1980), 0 for none.
-	decade int
+	// genres are the requested genre names, empty for none. A title matches
+	// when it has at least one of them.
+	genres []string
+	// decades are the requested decades (1980), empty for none. A title matches
+	// when it belongs to one of them.
+	decades []int
 }
 
 // parseSuggestionFilters reads and validates the `type`, `recent`, `mode`,
-// `genre` and `decade` query parameters. It answers `400` itself and returns
-// ok=false when one is invalid.
+// `genre` and `decade` query parameters, the last two repeatable. It answers
+// `400` itself and returns ok=false when a value is invalid.
 func parseSuggestionFilters(c *gin.Context) (f suggestionFilters, ok bool) {
 	f.mediaType = c.DefaultQuery("type", suggestionTypeAll)
 	switch f.mediaType {
@@ -307,23 +312,31 @@ func parseSuggestionFilters(c *gin.Context) (f suggestionFilters, ok bool) {
 	}
 
 	// An empty genre or decade is the same as none.
-	f.genre = strings.TrimSpace(c.Query("genre"))
-	if v := c.Query("decade"); v != "" {
+	for _, v := range c.QueryArray("genre") {
+		if genre := strings.TrimSpace(v); genre != "" {
+			f.genres = append(f.genres, genre)
+		}
+	}
+	for _, v := range c.QueryArray("decade") {
+		if v == "" {
+			continue
+		}
 		decade, err := strconv.Atoi(v)
 		if err != nil || decade <= 0 || decade%10 != 0 {
 			respondError(c, http.StatusBadRequest, "invalid_decade", "invalid decade: "+v+" (expected a year that is a multiple of 10, such as 1980)")
 			return f, false
 		}
-		f.decade = decade
+		f.decades = append(f.decades, decade)
 	}
 	return f, true
 }
 
 // filterSuggestions applies the recent, genre and decade filters, keeping the
-// ranking order. A title with no known genre never matches a genre, and one with
-// no known year never matches a decade.
-func filterSuggestions(ranked []rankedTitle, f suggestionFilters) []rankedTitle {
-	if !f.recentOnly && f.genre == "" && f.decade == 0 {
+// ranking order. Several values of one filter widen it (any of them matches),
+// while the filters narrow each other. A title with no known genre never matches
+// a genre, and one with no known year never matches a decade.
+func filterSuggestions(ranked []rankedTitle, f suggestionFilters, vocabulary genreVocabulary) []rankedTitle {
+	if !f.recentOnly && len(f.genres) == 0 && len(f.decades) == 0 {
 		return ranked
 	}
 	kept := make([]rankedTitle, 0, len(ranked))
@@ -331,10 +344,7 @@ func filterSuggestions(ranked []rankedTitle, f suggestionFilters) []rankedTitle 
 		if f.recentOnly && !r.cand.Recent() {
 			continue
 		}
-		if f.genre != "" && !hasGenre(r.cand.Genres, f.genre) {
-			continue
-		}
-		if f.decade != 0 && decadeOf(r.cand.Year) != f.decade {
+		if !matchesGenres(r.cand.Genres, f.genres, vocabulary) || !matchesDecades(r.cand.Year, f.decades) {
 			continue
 		}
 		kept = append(kept, r)

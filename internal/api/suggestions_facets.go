@@ -70,12 +70,32 @@ func decadeOf(year int) int {
 	return year - year%10
 }
 
-// buildFacets lists the genres and decades of the given titles, each with its
-// number of titles. Genre names are counted once per title and compared without
-// case, the first spelling met (the titles come in ranking order) being the
-// display name. A title with no genre or no year adds nothing to the matching
-// list. Both lists are empty, not nil, when there is nothing to list.
-func buildFacets(titles []rankedTitle) SuggestionsFacets {
+// matchesGenres reports whether the title passes the genre filter: no genre is
+// requested, or it has at least one of the requested ones.
+func matchesGenres(stored *string, genres []string, vocabulary genreVocabulary) bool {
+	return len(genres) == 0 || slices.ContainsFunc(genres, func(genre string) bool {
+		return vocabulary.matches(stored, genre)
+	})
+}
+
+// matchesDecades reports whether the title passes the decade filter: no decade
+// is requested, or its year falls in one of the requested ones.
+func matchesDecades(year int, decades []int) bool {
+	return len(decades) == 0 || slices.Contains(decades, decadeOf(year))
+}
+
+// buildFacets lists the genres and decades of the given titles, each with the
+// number of titles selecting it would bring: a genre counts the titles of the
+// requested decades, and a decade those of the requested genres. A value none of
+// them has stays listed with a count of 0, so the values on offer depend on the
+// titles alone and never on the selection.
+//
+// Series genres that cover movie genres are listed under the latter. Genre names
+// are counted once per title and compared without case, the first spelling met
+// (the titles come in ranking order) being the display name. A title with no
+// genre or no year adds nothing to the matching list. Both lists are empty, not
+// nil, when there is nothing to list.
+func buildFacets(titles []rankedTitle, f suggestionFilters, vocabulary genreVocabulary) SuggestionsFacets {
 	type genreCount struct {
 		name  string
 		count int
@@ -86,35 +106,53 @@ func buildFacets(titles []rankedTitle) SuggestionsFacets {
 	foldedName := map[string]string{}
 	decades := map[int]int{}
 
+	var seen [16]string // the genres of one title, to count each once
+	seenN, inDecades := 0, 0
+	add := func(name string) {
+		key, known := foldedName[name]
+		if !known {
+			key = strings.ToLower(name)
+			foldedName[name] = key
+		}
+		if slices.Contains(seen[:seenN], key) {
+			return
+		}
+		if seenN < len(seen) {
+			seen[seenN] = key
+			seenN++
+		}
+		if g, ok := genres[key]; ok {
+			g.count += inDecades
+		} else {
+			genres[key] = &genreCount{name: name, count: inDecades}
+		}
+	}
+
 	for _, t := range titles {
-		var seen [8]string // the genres of one title, to count each once
-		seenN := 0
+		seenN, inDecades = 0, 0
+		if matchesDecades(t.cand.Year, f.decades) {
+			inDecades = 1
+		}
 		if t.cand.Genres != nil {
 			for rest, name, ok := *t.cand.Genres, "", true; ok; {
 				if name, rest, ok = nextGenre(rest); !ok {
 					break
 				}
-				key, known := foldedName[name]
-				if !known {
-					key = strings.ToLower(name)
-					foldedName[name] = key
-				}
-				if slices.Contains(seen[:seenN], key) {
+				if covered := vocabulary.canonicalGenres(name); covered != nil {
+					for _, c := range covered {
+						add(c)
+					}
 					continue
 				}
-				if seenN < len(seen) {
-					seen[seenN] = key
-					seenN++
-				}
-				if g, ok := genres[key]; ok {
-					g.count++
-				} else {
-					genres[key] = &genreCount{name: name, count: 1}
-				}
+				add(name)
 			}
 		}
 		if d := decadeOf(t.cand.Year); d != 0 {
-			decades[d]++
+			if matchesGenres(t.cand.Genres, f.genres, vocabulary) {
+				decades[d]++
+			} else {
+				decades[d] += 0 // listed, though no title of it matches
+			}
 		}
 	}
 

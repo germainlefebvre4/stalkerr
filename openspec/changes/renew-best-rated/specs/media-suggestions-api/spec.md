@@ -75,7 +75,7 @@ The `discoveries` order SHALL depend only on the calendar week (ISO 8601 week, U
 - **THEN** only titles processed in the last 7 days SHALL be eligible for the window, ordered by the same weekly rotation
 
 ### Requirement: Genre Facet
-The endpoint SHALL accept a `genre` parameter restricting the list to titles that have that genre. The comparison SHALL be on the whole genre name, case-insensitive, never on a part of a name. A title SHALL be matched on the genres of its representative item, as shown on its entry. A title with no known genre SHALL NOT match a genre. An empty `genre` SHALL be the same as no `genre`. A genre that no title has SHALL return an empty list, not an error.
+The endpoint SHALL accept a `genre` parameter restricting the list to titles that have that genre. The comparison SHALL be on the whole genre name, case-insensitive, never on a part of a name. A genre TMDB keeps for series SHALL also match the movie genres it covers, as defined by the Series Genres requirement. A title SHALL be matched on the genres of its representative item, as shown on its entry. A title with no known genre SHALL NOT match a genre. An empty `genre` SHALL be the same as no `genre`. A genre that no title has SHALL return an empty list, not an error.
 
 #### Scenario: Restricting to a genre
 - **WHEN** a client requests `genre=Thriller`
@@ -96,6 +96,17 @@ The endpoint SHALL accept a `genre` parameter restricting the list to titles tha
 #### Scenario: Unknown genre
 - **WHEN** a client requests a genre that no title has
 - **THEN** the response SHALL be `200` with an empty list
+
+### Requirement: Series Genres
+When the TMDB language is English or French, a series genre covering movie genres SHALL count as each of them, both to match a `genre` parameter and in the facet values, where its own name SHALL NOT be listed: "Action & Adventure" as Action and Adventure, "Sci-Fi & Fantasy" as Science Fiction and Fantasy, "War & Politics" as War, under the names of the configured language. The stored name SHALL still match a `genre` parameter.
+
+#### Scenario: One value for both media types
+- **WHEN** a client requests `type=all&genre=Action`
+- **THEN** series whose genre is "Action & Adventure" SHALL be listed along with Action movies
+
+#### Scenario: Other metadata language
+- **WHEN** the TMDB language is neither English nor French
+- **THEN** series genres SHALL be listed and matched as stored
 
 ### Requirement: Decade Facet
 The endpoint SHALL accept a `decade` parameter, a year that is a multiple of 10 (for example `1980`), restricting the list to titles whose year is within that decade (1980 to 1989 inclusive). A title SHALL be matched on the year of its representative item, as shown on its entry. A title with no known year SHALL NOT match a decade. A value that is not a multiple of 10 SHALL be rejected with a `400` error.
@@ -124,7 +135,7 @@ The genre and decade facets SHALL be applied after ranking and before the size c
 - **THEN** it SHALL carry the same weighted rating in both responses
 
 ### Requirement: Facet Values
-Every response SHALL carry the facet values available for the requested media type: the genres, each with the number of titles that have it, and the decades, each with the number of titles in it. The values SHALL come from the stored data, never from a fixed list.
+Every response SHALL carry the facet values available for the requested media type: the genres, each with the number of titles that have it, and the decades, each with the number of titles in it, as defined by the Facet Values Scope requirement. The values SHALL come from the stored data, never from a fixed list.
 
 #### Scenario: Genres of the requested type
 - **WHEN** a client requests `type=tv`
@@ -135,11 +146,15 @@ Every response SHALL carry the facet values available for the requested media ty
 - **THEN** the genre and decade values SHALL be empty lists
 
 ### Requirement: Facet Values Scope
-The facet values and counts SHALL be computed over the ranked titles of the requested type that remain after the library exclusion and the dismissal exclusion, before the size cap, and SHALL NOT depend on the `genre`, `decade`, `recent` or `mode` parameters, so the user can see every facet that would return titles.
+The facet values SHALL be those of the ranked titles of the requested type that remain after the library exclusion and the dismissal exclusion, before the size cap, and SHALL NOT depend on the `genre`, `decade`, `recent` or `mode` parameters. The count of a genre SHALL follow the `decade` parameter and the count of a decade the `genre` parameter, so it MAY be 0; neither SHALL depend on `recent` or `mode`.
 
 #### Scenario: Selecting a facet does not hide the others
 - **WHEN** a client requests `genre=Thriller`
 - **THEN** the genre values SHALL still list every genre, not only those that co-occur with Thriller
+
+#### Scenario: Counts follow the other facet
+- **WHEN** a client requests `decade=1980` and every Western dates from the 1990s
+- **THEN** `Western` SHALL be in the genre values with a count of 0
 
 #### Scenario: Excluded titles are not counted
 - **WHEN** the only title of the genre `Western` is dismissed

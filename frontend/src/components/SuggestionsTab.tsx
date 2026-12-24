@@ -9,6 +9,7 @@ import { ChipGroup, type ChipOption } from './ChipGroup';
 import { FilterBar, type ActiveFilter } from './FilterBar';
 import { DismissedSuggestionsView } from './DismissedSuggestionsView';
 import { MediaOccurrenceDrawer } from './MediaOccurrenceDrawer';
+import { MultiSelectFilter, type MultiSelectOption } from './MultiSelectFilter';
 import { Pagination } from './Pagination';
 import { SuggestionAlbumCard } from './SuggestionAlbumCard';
 import { SuggestionCard } from './SuggestionCard';
@@ -31,7 +32,7 @@ const LIBRARY_SERVICES: { key: 'radarr' | 'sonarr'; name: string; types: Suggest
 function SuggestionsPanel() {
   const { t, i18n } = useTranslation('suggestions');
   const {
-    type, setType, mode, setMode, display, setDisplay, section, setSection, genre, setGenre, decade, setDecade, clearFilters,
+    type, setType, mode, setMode, display, setDisplay, section, setSection, genres, setGenres, decades, setDecades, clearFilters,
     page, setPage, pageSize, zone, list, total, coverage, library, facets, dismissedCount,
     dismiss, dismissing, dismissError, clearDismissError, loading, error, reload,
   } = useSuggestions(true);
@@ -61,19 +62,31 @@ function SuggestionsPanel() {
     reload();
   };
 
-  const filtersActive = genre !== '' || decade !== null;
-  const filterSummary = new Intl.ListFormat(i18n.language, { style: 'long', type: 'conjunction' }).format([
-    ...(genre !== '' ? [t('filters.genreSummary', { genre })] : []),
-    ...(decade !== null ? [t('filters.decadeSummary', { decade })] : []),
+  const filtersActive = genres.length > 0 || decades.length > 0;
+  const conjunction = new Intl.ListFormat(i18n.language, { style: 'long', type: 'conjunction' });
+  const disjunction = new Intl.ListFormat(i18n.language, { style: 'long', type: 'disjunction' });
+  const decadeName = (decade: number) => t('filters.decadeName', { decade });
+  // Values of one filter are alternatives, the two filters add up: the sentence says so.
+  const filterSummary = conjunction.format([
+    ...(genres.length > 0 ? [t('filters.genreSummary', { count: genres.length, genres: disjunction.format(genres) })] : []),
+    ...(decades.length > 0 ? [disjunction.format(decades.map(decade => t('filters.decadeSummary', { decade })))] : []),
   ]);
 
-  // The values on offer come from the API. The selected value stays on offer even when the
-  // facets no longer list it (its last title was dismissed), so the selector never lies.
-  const genreOptions = facets?.genres ?? [];
-  const decadeOptions = facets?.decades ?? [];
-  const genreListed = genreOptions.some(g => g.name === genre);
-  const decadeListed = decadeOptions.some(d => d.decade === decade);
-  const showFilters = filtersActive || genreOptions.length > 0 || decadeOptions.length > 0;
+  // The values on offer come from the API, each with the number of titles it has under the
+  // other filter: a value with none cannot be ticked. A selected value stays on offer even
+  // when the facets no longer list it (its last title was dismissed), so it can always be
+  // unchecked.
+  const genreFacets = facets?.genres ?? [];
+  const decadeFacets = facets?.decades ?? [];
+  const genreChoices: MultiSelectOption[] = [
+    ...genres.filter(name => !genreFacets.some(g => g.name === name)).map(name => ({ value: name, label: name })),
+    ...genreFacets.map(g => ({ value: g.name, label: g.name, count: formatNumber(g.count), disabled: g.count === 0 })),
+  ];
+  const decadeChoices: MultiSelectOption[] = [
+    ...decades.filter(decade => !decadeFacets.some(d => d.decade === decade)).map(decade => ({ value: String(decade), label: decadeName(decade) })),
+    ...decadeFacets.map(d => ({ value: String(d.decade), label: decadeName(d.decade), count: formatNumber(d.count), disabled: d.count === 0 })),
+  ];
+  const showFilters = filtersActive || genreFacets.length > 0 || decadeFacets.length > 0;
 
   const hasContent = zone.length > 0 || list.length > 0;
   const showInitialLoading = loading && !hasContent && !error;
@@ -128,8 +141,12 @@ function SuggestionsPanel() {
 
   const activeFilters: ActiveFilter[] = [
     ...(type !== 'all' ? [{ key: 'type', label: t(`typeSelector.${type}`), onRemove: () => setType('all') }] : []),
-    ...(onRanked && genre !== '' ? [{ key: 'genre', label: genre, onRemove: () => setGenre('') }] : []),
-    ...(onRanked && decade !== null ? [{ key: 'decade', label: t('filters.decadeSummary', { decade }), onRemove: () => setDecade(null) }] : []),
+    ...(onRanked ? genres.map(genre => ({
+      key: `genre:${genre}`, label: genre, onRemove: () => setGenres(genres.filter(g => g !== genre)),
+    })) : []),
+    ...(onRanked ? decades.map(decade => ({
+      key: `decade:${decade}`, label: decadeName(decade), onRemove: () => setDecades(decades.filter(d => d !== decade)),
+    })) : []),
   ];
 
   const rankedLabel = mode === 'discoveries' ? t('mode.discoveries') : t('list.heading');
@@ -229,44 +246,30 @@ function SuggestionsPanel() {
             )}
             active={activeFilters}
             isDefault={type === 'all' && !(onRanked && filtersActive)}
-            // A type change also clears the genre and the decade.
-            onReset={() => setType('all')}
+            // Resets what the sheet offers: the genre and the decade only on the ranked list.
+            onReset={() => { setType('all'); if (onRanked) clearFilters(); }}
           >
             <ChipGroup caption={t('typeSelector.label')} id="suggestions-filter-type" options={typeChips} value={type} onChange={v => setType(v as SuggestionType)} />
             {onRanked && showFilters && (
               <>
-                <label className="filter-group suggestions-filter">
-                  <span className="filter-caption">{t('filters.genre')}</span>
-                  <select
-                    className="custom-select suggestions-filter-select"
-                    value={genre}
-                    onChange={e => setGenre(e.target.value)}
-                  >
-                    <option value="">{t('filters.allGenres')}</option>
-                    {genre !== '' && !genreListed && <option value={genre}>{genre}</option>}
-                    {genreOptions.map(g => (
-                      <option key={g.name} value={g.name}>
-                        {t('filters.genreOption', { name: g.name, count: formatNumber(g.count) })}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="filter-group suggestions-filter">
-                  <span className="filter-caption">{t('filters.decade')}</span>
-                  <select
-                    className="custom-select suggestions-filter-select"
-                    value={decade === null ? '' : String(decade)}
-                    onChange={e => setDecade(e.target.value === '' ? null : Number(e.target.value))}
-                  >
-                    <option value="">{t('filters.allDecades')}</option>
-                    {decade !== null && !decadeListed && <option value={String(decade)}>{decade}</option>}
-                    {decadeOptions.map(d => (
-                      <option key={d.decade} value={String(d.decade)}>
-                        {t('filters.decadeOption', { decade: d.decade, count: formatNumber(d.count) })}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <MultiSelectFilter
+                  id="suggestions-filter-genre"
+                  caption={t('filters.genre')}
+                  allLabel={t('filters.allGenres')}
+                  countLabel={count => t('filters.genreCount', { count })}
+                  options={genreChoices}
+                  selected={genres}
+                  onChange={setGenres}
+                />
+                <MultiSelectFilter
+                  id="suggestions-filter-decade"
+                  caption={t('filters.decade')}
+                  allLabel={t('filters.allDecades')}
+                  countLabel={count => t('filters.decadeCount', { count })}
+                  options={decadeChoices}
+                  selected={decades.map(String)}
+                  onChange={next => setDecades(next.map(Number))}
+                />
               </>
             )}
           </FilterBar>

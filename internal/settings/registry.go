@@ -1,6 +1,10 @@
 package settings
 
-import "github.com/glefebvre/stalkeer/internal/config"
+import (
+	"fmt"
+
+	"github.com/glefebvre/stalkeer/internal/config"
+)
 
 // FieldKind identifies the Go scalar type a registered field holds, so a
 // stored JSON-encoded override value can be decoded into the right type.
@@ -30,6 +34,19 @@ type FieldSpec struct {
 	RestartRequired bool
 	get             func(c *config.Config) interface{}
 	set             func(c *config.Config, v interface{})
+	// validate, when set, checks a decoded value before it is stored, for a
+	// field whose type alone does not say which values are usable.
+	validate func(v interface{}) error
+}
+
+// minInt accepts the values of a KindInt field that are at least lowest.
+func minInt(lowest int) func(v interface{}) error {
+	return func(v interface{}) error {
+		if v.(int) < lowest {
+			return fmt.Errorf("must be at least %d", lowest)
+		}
+		return nil
+	}
 }
 
 // Get reads this field's current value from c.
@@ -97,6 +114,11 @@ var registry = []FieldSpec{
 	{Key: "mdblist.api_key", Kind: KindString, Sensitive: true,
 		get: func(c *config.Config) interface{} { return c.MDBList.APIKey },
 		set: func(c *config.Config, v interface{}) { c.MDBList.APIKey = v.(string) }},
+
+	// Suggestions (read per request from settings.Effective(), so no restart needed)
+	{Key: "suggestions.max_results", Kind: KindInt, validate: minInt(1),
+		get: func(c *config.Config) interface{} { return c.Suggestions.MaxResults },
+		set: func(c *config.Config, v interface{}) { c.Suggestions.MaxResults = v.(int) }},
 
 	// Jellyfin
 	{Key: "jellyfin.url", Kind: KindString,
@@ -258,8 +280,6 @@ var excludedKeys = map[string]string{
 	// job concern read from config.yml/env only (no UI setting by design).
 	"tmdb.ratings_backfill_max_titles": "process-job bound, file/env only",
 	"tmdb.ratings_backfill_budget":     "process-job bound, file/env only",
-	// Size of the Suggestions ranking exposed by the API: file/env only.
-	"suggestions.max_results": "suggestions list size, file/env only",
 	// Size of the window the Discoveries mode draws from: file/env only.
 	"suggestions.discovery_window": "suggestions discoveries window, file/env only",
 }

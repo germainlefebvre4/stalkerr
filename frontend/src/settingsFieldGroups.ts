@@ -87,6 +87,11 @@ export const M3U_FIELDS: SettingsGroupFieldSpec[] = [
   { key: 'm3u.update_interval', label: 'updateInterval', type: 'number' },
 ];
 
+// Size of the ranking of the Suggestions page. Read per request by the backend.
+export const SUGGESTIONS_FIELDS: SettingsGroupFieldSpec[] = [
+  { key: 'suggestions.max_results', label: 'maxResults', type: 'number' },
+];
+
 const PLAYBACK_ACTION_OPTIONS: { value: string; labelKey: string }[] = [
   { value: 'throttle', labelKey: 'bandwidthSchedule.actions.throttle' },
   { value: 'stop', labelKey: 'bandwidthSchedule.actions.stop' },
@@ -112,5 +117,5 @@ export const INTEGRATIONS_SETTINGS_KEYS: string[] = [
 export const NOTIFICATIONS_SETTINGS_KEYS: string[] = NOTIFICATIONS_FIELDS.map(f => f.key);
 
 export const ADVANCED_SETTINGS_KEYS: string[] = [
-  ...DOWNLOADS_FIELDS, ...LOGGING_FIELDS, ...M3U_FIELDS, ...BANDWIDTH_THROTTLE_FIELDS,
+  ...DOWNLOADS_FIELDS, ...LOGGING_FIELDS, ...M3U_FIELDS, ...SUGGESTIONS_FIELDS, ...BANDWIDTH_THROTTLE_FIELDS,
 ].map(f => f.key);

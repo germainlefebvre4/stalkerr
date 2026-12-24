@@ -548,7 +548,9 @@ export interface DecadeFacet {
 
 /**
  * Genre and decade values a request can filter by, for the requested media type.
- * They do not depend on the genre, decade, recent or mode of the request.
+ * The values do not depend on the genre, decade, recent or mode of the request.
+ * A genre's count follows the requested decades and a decade's count the
+ * requested genres, so it may be 0.
  */
 export interface SuggestionsFacets {
   /** Sorted by name. */

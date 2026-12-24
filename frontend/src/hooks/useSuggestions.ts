@@ -27,6 +27,10 @@ export type SuggestionSection = 'recent' | 'ranked';
 export const SUGGESTIONS_ZONE_LIMIT = 12;
 export const SUGGESTIONS_PAGE_SIZE = 20;
 
+// Shared empty selections: clearing an already empty filter must not reload the list.
+const NO_GENRES: readonly string[] = [];
+const NO_DECADES: readonly number[] = [];
+
 const VALID_TYPES: SuggestionType[] = ['all', 'movie', 'tv'];
 const VALID_MODES: SuggestionMode[] = ['best', 'discoveries'];
 
@@ -63,10 +67,11 @@ export function suggestionKey(entry: Pick<SuggestionEntry, 'media_type' | 'tmdb_
  *
  * The type and the ordering mode are read from localStorage in the state
  * initializers, so the very first request already uses the remembered values.
- * The genre and decade filters are not remembered. Any change of type, mode or
- * filter returns the list to page 1, and a type change also clears both
- * filters since the values on offer differ by type; paging only reloads the
- * list, leaving the zone untouched. The zone always asks for the type alone:
+ * The genre and decade filters each hold any number of values and are not
+ * remembered. Any change of type, mode or filter returns the list to page 1. A
+ * type change keeps the selected values the new type also offers and drops the
+ * others, which the first response for that type tells apart; paging only
+ * reloads the list, leaving the zone untouched. The zone always asks for the type alone:
  * it ignores the mode and the filters.
  *
  * Dismissing a title reloads the zone, the list and the dismissed count. The
@@ -78,8 +83,8 @@ export function useSuggestions(isActive: boolean) {
   const [mode, setModeState] = useState<SuggestionMode>(readStoredMode);
   const [display, setDisplayState] = useState<PlaylistDisplay>(readStoredDisplay);
   const [section, setSectionState] = useState<SuggestionSection>(readStoredSection);
-  const [genre, setGenreState] = useState('');
-  const [decade, setDecadeState] = useState<number | null>(null);
+  const [genres, setGenresState] = useState(NO_GENRES);
+  const [decades, setDecadesState] = useState(NO_DECADES);
   const [page, setPage] = useState(1);
   const [reloadToken, setReloadToken] = useState(0);
 
@@ -100,14 +105,16 @@ export function useSuggestions(isActive: boolean) {
   const [dismissing, setDismissing] = useState<ReadonlySet<string>>(new Set());
   // Titles being dismissed, kept outside the state so a double click is ignored synchronously.
   const inFlight = useRef(new Set<string>());
+  // Set by a type change until the facet values of the new type have been checked.
+  const pruneSelection = useRef(false);
 
   const setType = useCallback((next: SuggestionType) => {
+    if (next === type) return;
     localStorage.setItem(SUGGESTIONS_TYPE_STORAGE_KEY, next);
+    pruneSelection.current = true;
     setTypeState(next);
-    setGenreState('');
-    setDecadeState(null);
     setPage(1);
-  }, []);
+  }, [type]);
 
   const setMode = useCallback((next: SuggestionMode) => {
     localStorage.setItem(SUGGESTIONS_MODE_STORAGE_KEY, next);
@@ -125,19 +132,19 @@ export function useSuggestions(isActive: boolean) {
     setSectionState(next);
   }, []);
 
-  const setGenre = useCallback((next: string) => {
-    setGenreState(next);
+  const setGenres = useCallback((next: readonly string[]) => {
+    setGenresState(next.length > 0 ? next : NO_GENRES);
     setPage(1);
   }, []);
 
-  const setDecade = useCallback((next: number | null) => {
-    setDecadeState(next);
+  const setDecades = useCallback((next: readonly number[]) => {
+    setDecadesState(next.length > 0 ? next : NO_DECADES);
     setPage(1);
   }, []);
 
   const clearFilters = useCallback(() => {
-    setGenreState('');
-    setDecadeState(null);
+    setGenresState(NO_GENRES);
+    setDecadesState(NO_DECADES);
     setPage(1);
   }, []);
 
@@ -182,8 +189,8 @@ export function useSuggestions(isActive: boolean) {
             limit: SUGGESTIONS_PAGE_SIZE,
             offset: (page - 1) * SUGGESTIONS_PAGE_SIZE,
             mode,
-            ...(genre ? { genre } : {}),
-            ...(decade !== null ? { decade } : {}),
+            ...(genres.length > 0 ? { genres } : {}),
+            ...(decades.length > 0 ? { decades } : {}),
           },
           controller.signal
         );
@@ -194,6 +201,19 @@ export function useSuggestions(isActive: boolean) {
         setCoverage(res.coverage ?? null);
         setLibrary(res.library ?? null);
         setFacets(res.facets ?? null);
+        if (pruneSelection.current && res.facets) {
+          pruneSelection.current = false;
+          const offeredGenres = new Set(res.facets.genres.map(g => g.name.toLowerCase()));
+          const offeredDecades = new Set(res.facets.decades.map(d => d.decade));
+          const keptGenres = genres.filter(name => offeredGenres.has(name.toLowerCase()));
+          const keptDecades = decades.filter(decade => offeredDecades.has(decade));
+          if (keptGenres.length < genres.length || keptDecades.length < decades.length) {
+            // This list was filtered on values the type does not have: ask again without them.
+            setGenresState(keptGenres.length > 0 ? keptGenres : NO_GENRES);
+            setDecadesState(keptDecades.length > 0 ? keptDecades : NO_DECADES);
+            return;
+          }
+        }
         setTotal(count);
         const lastPage = Math.max(1, Math.ceil(count / SUGGESTIONS_PAGE_SIZE));
         if (page > lastPage) {
@@ -212,7 +232,7 @@ export function useSuggestions(isActive: boolean) {
         if (!controller.signal.aborted) setListLoading(false);
       });
     return () => controller.abort();
-  }, [isActive, type, mode, genre, decade, page, reloadToken]);
+  }, [isActive, type, mode, genres, decades, page, reloadToken]);
 
   // The number of dismissed titles, shown on the control of the dismissed titles view.
   useEffect(() => {
@@ -265,10 +285,10 @@ export function useSuggestions(isActive: boolean) {
     setDisplay,
     section,
     setSection,
-    genre,
-    setGenre,
-    decade,
-    setDecade,
+    genres,
+    setGenres,
+    decades,
+    setDecades,
     clearFilters,
     page,
     setPage,

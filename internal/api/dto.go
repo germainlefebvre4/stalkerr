@@ -103,9 +103,10 @@ type DecadeFacet struct {
 
 // SuggestionsFacets are the genre and decade values a client can filter by, for
 // the requested media type. They come from the stored data of the titles that
-// remain after the library and dismissal exclusions, and do not depend on the
-// genre, decade, recent or mode parameters. Genres are sorted by name and
-// decades from the most recent; both lists are never null.
+// remain after the library and dismissal exclusions. The values listed depend on
+// no other parameter; a genre's count follows the requested decades and a
+// decade's count the requested genres, so it may be 0. Genres are sorted by name
+// and decades from the most recent; both lists are never null.
 type SuggestionsFacets struct {
 	Genres  []GenreFacet  `json:"genres"`
 	Decades []DecadeFacet `json:"decades"`

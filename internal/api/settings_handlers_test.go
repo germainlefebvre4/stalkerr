@@ -427,3 +427,62 @@ func TestSettings_MDBListAPIKeyIsMaskedAndNotRestartRequired(t *testing.T) {
 		t.Errorf("origin = %q, want interface", found.Origin)
 	}
 }
+
+func TestSettingsSuggestionsMaxResults_ListedSetAndRefused(t *testing.T) {
+	setupTestDB(t)
+	setupSettingsTestConfig()
+	config.Get().Suggestions.MaxResults = 100
+	server := NewServer()
+
+	put := func(key, value string) *httptest.ResponseRecorder {
+		body, _ := json.Marshal(SetSettingsFieldRequest{Value: json.RawMessage(value)})
+		req, _ := http.NewRequest("PUT", "/api/v1/settings/"+key, bytes.NewBuffer(body))
+		w := httptest.NewRecorder()
+		server.router.ServeHTTP(w, req)
+		return w
+	}
+	listed := func() SettingsFieldResponse {
+		t.Helper()
+		req, _ := http.NewRequest("GET", "/api/v1/settings", nil)
+		w := httptest.NewRecorder()
+		server.router.ServeHTTP(w, req)
+		var body struct {
+			Settings []SettingsFieldResponse `json:"settings"`
+		}
+		if err := json.Unmarshal(w.Body.Bytes(), &body); err != nil {
+			t.Fatalf("failed to unmarshal response: %v", err)
+		}
+		for _, f := range body.Settings {
+			if f.Key == "suggestions.max_results" {
+				return f
+			}
+		}
+		t.Fatal("expected suggestions.max_results in settings list")
+		return SettingsFieldResponse{}
+	}
+
+	if f := listed(); f.Value != float64(100) || f.Origin != "config" || f.RestartRequired || f.Sensitive {
+		t.Errorf("unoverridden field = %+v, want value 100, origin config, no restart", f)
+	}
+
+	for _, value := range []string{`0`, `-5`, `1.5`, `"fifty"`} {
+		w := put("suggestions.max_results", value)
+		if w.Code != http.StatusBadRequest || !strings.Contains(w.Body.String(), "invalid_settings_value") {
+			t.Errorf("PUT %s = %d %s, want 400 invalid_settings_value", value, w.Code, w.Body.String())
+		}
+	}
+	if f := listed(); f.Origin != "config" {
+		t.Errorf("origin after refused values = %q, want config", f.Origin)
+	}
+
+	if w := put("suggestions.max_results", `50`); w.Code != http.StatusOK {
+		t.Fatalf("PUT 50 = %d: %s", w.Code, w.Body.String())
+	}
+	if f := listed(); f.Value != float64(50) || f.Origin != "interface" {
+		t.Errorf("overridden field = %+v, want value 50, origin interface", f)
+	}
+
+	if w := put("suggestions.discovery_window", `50`); w.Code != http.StatusNotFound {
+		t.Errorf("PUT discovery_window = %d, want 404 unknown field", w.Code)
+	}
+}

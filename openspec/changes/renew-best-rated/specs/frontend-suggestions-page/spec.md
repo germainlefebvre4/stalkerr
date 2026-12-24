@@ -72,7 +72,7 @@ The page SHALL let the user choose between two modes for the ranked list, "Best"
 - **THEN** the page SHALL state that the selection changes every week
 
 ### Requirement: Genre and Decade Filters
-The page SHALL let the user restrict the ranked list to a genre and to a decade, using the facet values returned by the API for the selected media type, each with its number of titles. Neither filter SHALL be applied by default. Changing a filter SHALL reload the ranked list and return it to its first page. Changing the media type SHALL clear both filters, since the available values differ. The filters SHALL NOT change the "Recently processed" zone. A control SHALL clear the active filters.
+The page SHALL let the user restrict the ranked list to a genre and to a decade, using the facet values returned by the API for the selected media type, each with its number of titles under the other filter. A value with no title SHALL NOT be selectable, and a selected value SHALL always be removable. Neither filter SHALL be applied by default. Changing a filter SHALL reload the ranked list and return it to its first page. Changing the media type SHALL keep the selected values that the new type also offers and SHALL clear the others. The filters SHALL NOT change the "Recently processed" zone. A control SHALL clear the active filters.
 
 #### Scenario: Filtering by genre
 - **WHEN** the user selects the genre Thriller
@@ -83,8 +83,12 @@ The page SHALL let the user restrict the ranked list to a genre and to a decade,
 - **THEN** the list SHALL show only titles matching both
 
 #### Scenario: Changing the media type
-- **WHEN** the user has a genre selected and switches from movies to TV shows
-- **THEN** the genre and decade filters SHALL be cleared and the list SHALL be reloaded
+- **WHEN** the user has Drama and Horror selected and switches from movies to TV shows, which have no Horror
+- **THEN** Drama SHALL stay selected, Horror SHALL be cleared and the list SHALL be reloaded
+
+#### Scenario: Value without a title
+- **WHEN** the user has the 1980s selected and no Western dates from them
+- **THEN** Western SHALL be offered with a count of 0 and SHALL NOT be selectable
 
 #### Scenario: Clearing filters
 - **WHEN** the user clears the filters

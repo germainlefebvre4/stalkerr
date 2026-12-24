@@ -83,7 +83,8 @@
     "seerr": "Seerr",
     "downloads": "Downloads",
     "logging": "Logging",
-    "m3u": "M3U"
+    "m3u": "M3U",
+    "suggestions": "Suggestions"
   },
   "fields": {
     "seerr": {
@@ -147,6 +148,9 @@
     "m3u": {
       "updateInterval": "Refresh interval (seconds)"
     },
+    "suggestions": {
+      "maxResults": "Titles in the ranking"
+    },
     "bandwidthThrottle": {
       "throttleRateKbps": "Shared throttle rate (Kbps)",
       "playbackCheckEnabled": "Enable Jellyfin playback detection",
@@ -182,12 +186,12 @@
   "preferences": {
     "startupTabLabel": "Startup tab",
     "startupTabHint": "Used the next time the app loads. Does not change the tab you're viewing now.",
+    "startupTabLast": "Last visited tab",
     "playlistPageSizeLabel": "Default playlist page size",
-    "playlistViewLabel": "Default playlist view",
+    "playlistDisplayLabel": "Default playlist display",
+    "playlistTitlesLabel": "Default playlist titles",
     "switchToItems": "Switch to list view",
-    "switchToGrouped": "Switch to grouped view",
-    "viewItems": "List",
-    "viewGrouped": "Grouped"
+    "switchToGrouped": "Switch to grouped view"
   },
   "about": {
     "appName": "Stalkeer Dashboard",

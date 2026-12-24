@@ -26,3 +26,14 @@ if (typeof window !== 'undefined' && !window.ResizeObserver) {
     disconnect() {}
   };
 }
+
+// jsdom's selector engine recurses for seconds on these two pseudo-classes, which
+// Radix's popper (floating-ui) asks about every time it places a menu. Nothing is
+// ever fullscreen or a modal <dialog> in jsdom, so answer without evaluating them.
+if (typeof Element !== 'undefined') {
+  const matches = Element.prototype.matches;
+  Element.prototype.matches = function (this: Element, selectors: string) {
+    if (selectors === ':modal' || selectors === ':fullscreen') return false;
+    return matches.call(this, selectors);
+  } as typeof matches;
+}

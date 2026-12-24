@@ -442,13 +442,14 @@ export const api = {
       limit?: number;
       offset?: number;
       mode?: SuggestionMode;
-      genre?: string;
-      /** A year that is a multiple of 10, such as 1980. */
-      decade?: number;
+      /** A title matches when it has at least one of these genres. */
+      genres?: readonly string[];
+      /** Years that are multiples of 10, such as 1980. A title matches any of them. */
+      decades?: readonly number[];
     } = {},
     signal?: AbortSignal
   ): Promise<SuggestionsPage> {
-    const { type = 'all', recent = false, limit = 20, offset = 0, mode, genre, decade } = options;
+    const { type = 'all', recent = false, limit = 20, offset = 0, mode, genres = [], decades = [] } = options;
     const params = new URLSearchParams({
       type,
       recent: String(recent),
@@ -457,8 +458,8 @@ export const api = {
     });
     // Only what is set is sent, so a request without them is the one the server always answered.
     if (mode) params.set('mode', mode);
-    if (genre) params.set('genre', genre);
-    if (decade) params.set('decade', String(decade));
+    genres.forEach(genre => params.append('genre', genre));
+    decades.forEach(decade => params.append('decade', String(decade)));
     const res = await apiFetch(`/api/v1/suggestions?${params.toString()}`, { signal });
     if (!res.ok) return throwApiError(res);
     return res.json();
