@@ -72,17 +72,19 @@ function SuggestionsPanel() {
     ...(decades.length > 0 ? [disjunction.format(decades.map(decade => t('filters.decadeSummary', { decade })))] : []),
   ]);
 
-  // The values on offer come from the API. A selected value stays on offer even when the
-  // facets no longer list it (its last title was dismissed), so it can always be unchecked.
+  // The values on offer come from the API, each with the number of titles it has under the
+  // other filter: a value with none cannot be ticked. A selected value stays on offer even
+  // when the facets no longer list it (its last title was dismissed), so it can always be
+  // unchecked.
   const genreFacets = facets?.genres ?? [];
   const decadeFacets = facets?.decades ?? [];
   const genreChoices: MultiSelectOption[] = [
     ...genres.filter(name => !genreFacets.some(g => g.name === name)).map(name => ({ value: name, label: name })),
-    ...genreFacets.map(g => ({ value: g.name, label: g.name, count: formatNumber(g.count) })),
+    ...genreFacets.map(g => ({ value: g.name, label: g.name, count: formatNumber(g.count), disabled: g.count === 0 })),
   ];
   const decadeChoices: MultiSelectOption[] = [
     ...decades.filter(decade => !decadeFacets.some(d => d.decade === decade)).map(decade => ({ value: String(decade), label: decadeName(decade) })),
-    ...decadeFacets.map(d => ({ value: String(d.decade), label: decadeName(d.decade), count: formatNumber(d.count) })),
+    ...decadeFacets.map(d => ({ value: String(d.decade), label: decadeName(d.decade), count: formatNumber(d.count), disabled: d.count === 0 })),
   ];
   const showFilters = filtersActive || genreFacets.length > 0 || decadeFacets.length > 0;
 
@@ -244,8 +246,8 @@ function SuggestionsPanel() {
             )}
             active={activeFilters}
             isDefault={type === 'all' && !(onRanked && filtersActive)}
-            // A type change also clears the genre and the decade.
-            onReset={() => setType('all')}
+            // Resets what the sheet offers: the genre and the decade only on the ranked list.
+            onReset={() => { setType('all'); if (onRanked) clearFilters(); }}
           >
             <ChipGroup caption={t('typeSelector.label')} id="suggestions-filter-type" options={typeChips} value={type} onChange={v => setType(v as SuggestionType)} />
             {onRanked && showFilters && (

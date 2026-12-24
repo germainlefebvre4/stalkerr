@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"slices"
 	"sort"
 	"sync/atomic"
@@ -853,7 +854,7 @@ func TestSuggestions_FacetValuesAreThoseOfTheRequestedType(t *testing.T) {
 	server := NewServer()
 
 	_, tv, _ := getSuggestions(t, server, "?type=tv")
-	if got := genreCounts(tv.Facets); fmt.Sprint(got) != fmt.Sprint(map[string]int{"Action & Adventure": 1, "Drama": 1}) {
+	if got := genreCounts(tv.Facets); fmt.Sprint(got) != fmt.Sprint(map[string]int{"Action": 1, "Adventure": 1, "Drama": 1}) {
 		t.Errorf("tv genres = %v", got)
 	}
 	if got := decadeCounts(tv.Facets); fmt.Sprint(got) != fmt.Sprint(map[int]int{2010: 1}) {
@@ -864,7 +865,7 @@ func TestSuggestions_FacetValuesAreThoseOfTheRequestedType(t *testing.T) {
 		t.Errorf("movie genres = %v", got)
 	}
 	_, all, _ := getSuggestions(t, server, "?type=all")
-	if len(all.Facets.Genres) != 4 {
+	if len(all.Facets.Genres) != 3 {
 		t.Errorf("all genres = %v, want the union of both types", all.Facets.Genres)
 	}
 }
@@ -877,14 +878,90 @@ func TestSuggestions_SelectingAFacetDoesNotHideTheOthers(t *testing.T) {
 	server := NewServer()
 
 	_, base, _ := getSuggestions(t, server, "")
-	for _, q := range []string{"?genre=Thriller", "?decade=1980", "?recent=true", "?mode=discoveries", "?genre=Thriller&decade=1990&recent=true&mode=discoveries"} {
+	for _, q := range []string{"?recent=true", "?mode=discoveries"} {
 		_, body, _ := getSuggestions(t, server, q)
 		if fmt.Sprint(body.Facets) != fmt.Sprint(base.Facets) {
 			t.Errorf("%s: facets %+v, want the unfiltered %+v", q, body.Facets, base.Facets)
 		}
 	}
-	if len(base.Facets.Genres) != 3 || len(base.Facets.Decades) != 3 {
-		t.Errorf("facets = %+v, want 3 genres and 3 decades", base.Facets)
+	for _, q := range []string{"?genre=Thriller", "?decade=1980", "?genre=Thriller&decade=1980"} {
+		_, body, _ := getSuggestions(t, server, q)
+		if len(body.Facets.Genres) != 3 || len(body.Facets.Decades) != 3 {
+			t.Errorf("%s: facets %+v, want every genre and decade still listed", q, body.Facets)
+		}
+	}
+}
+
+func TestSuggestions_FacetCountsFollowTheOtherFacet(t *testing.T) {
+	s := newSuggestionsSeed(t)
+	s.rankedMovie(1, "Drama", 1985, sgDaysAgo(10))
+	s.rankedMovie(2, "Drama", 1994, sgDaysAgo(10))
+	s.rankedMovie(3, "Western", 1995, sgDaysAgo(10))
+	s.rankedMovie(4, "Comedy", 2005, sgDaysAgo(10))
+	server := NewServer()
+
+	cases := []struct {
+		query   string
+		genres  map[string]int
+		decades map[int]int
+	}{
+		{"?decade=1990", map[string]int{"Comedy": 0, "Drama": 1, "Western": 1}, map[int]int{2000: 1, 1990: 2, 1980: 1}},
+		{"?genre=Drama", map[string]int{"Comedy": 1, "Drama": 2, "Western": 1}, map[int]int{2000: 0, 1990: 1, 1980: 1}},
+		{"?genre=Drama&genre=Western&decade=1990&decade=2000", map[string]int{"Comedy": 1, "Drama": 1, "Western": 1}, map[int]int{2000: 0, 1990: 2, 1980: 1}},
+	}
+	for _, tc := range cases {
+		_, body, _ := getSuggestions(t, server, tc.query)
+		if got := genreCounts(body.Facets); fmt.Sprint(got) != fmt.Sprint(tc.genres) {
+			t.Errorf("%s: genres = %v, want %v", tc.query, got, tc.genres)
+		}
+		if got := decadeCounts(body.Facets); fmt.Sprint(got) != fmt.Sprint(tc.decades) {
+			t.Errorf("%s: decades = %v, want %v", tc.query, got, tc.decades)
+		}
+	}
+}
+
+func TestSuggestions_SeriesGenresCountAsMovieGenres(t *testing.T) {
+	cases := []struct {
+		language string
+		movie    string
+		series   string
+		want     []string
+	}{
+		{"en-US", "Action, Adventure", "Action & Adventure", []string{"Action", "Adventure"}},
+		{"en-US", "Science Fiction, Fantasy", "Sci-Fi & Fantasy", []string{"Fantasy", "Science Fiction"}},
+		{"en-US", "War", "War & Politics", []string{"War"}},
+		{"fr-FR,fr;q=0.9", "Action, Aventure", "Action & Aventure", []string{"Action", "Aventure"}},
+		{"fr-FR", "Science-Fiction, Fantastique", "Sci-Fi & Fantastique", []string{"Fantastique", "Science-Fiction"}},
+		{"fr-FR", "Science-Fiction, Fantastique", "Science-Fiction & Fantastique", []string{"Fantastique", "Science-Fiction"}},
+		{"fr-FR", "Guerre", "War & Politics", []string{"Guerre"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.language+" "+tc.series, func(t *testing.T) {
+			previous := suggestionsMetadataLanguage
+			suggestionsMetadataLanguage = func() string { return tc.language }
+			t.Cleanup(func() { suggestionsMetadataLanguage = previous })
+
+			s := newSuggestionsSeed(t)
+			s.rankedMovie(1, tc.movie, 1999, sgDaysAgo(10))
+			s.facetSeries(500, tc.series, 2012, 80, 1000, sgDaysAgo(10))
+			server := NewServer()
+
+			_, body, _ := getSuggestions(t, server, "")
+			want := map[string]int{}
+			for _, genre := range tc.want {
+				want[genre] = 2
+			}
+			if got := genreCounts(body.Facets); fmt.Sprint(got) != fmt.Sprint(want) {
+				t.Errorf("genres = %v, want %v", got, want)
+			}
+			// The stored series name keeps working for a client that sends it.
+			for genre, total := range map[string]int64{tc.want[0]: 2, tc.series: 1} {
+				_, filtered, _ := getSuggestions(t, server, "?genre="+url.QueryEscape(genre))
+				if filtered.Total != total {
+					t.Errorf("genre=%s: total = %d, want %d", genre, filtered.Total, total)
+				}
+			}
+		})
 	}
 }
 

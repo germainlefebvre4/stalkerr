@@ -277,10 +277,20 @@ describe('useSuggestions: ordering mode and filters', () => {
     expect(zoneCalls()).toEqual([{ type: 'all', recent: true, limit: 12 }]);
   });
 
-  it('clears both filters when the type changes, and the new request carries none', async () => {
+  /** Makes every list response offer these values. */
+  function offer(genres: string[], decades: number[]) {
+    vi.mocked(api.getSuggestions).mockResolvedValue({
+      ...page([movieEntry(1)], 100),
+      facets: { genres: genres.map(name => ({ name, count: 1 })), decades: decades.map(decade => ({ decade, count: 0 })) },
+    });
+  }
+
+  it('keeps the filters the new type also offers when the type changes, with one request', async () => {
+    offer(['Drama', 'Western'], [1990, 1960]);
     const { result } = await ready();
     act(() => {
-      result.current.setGenres(['Western']);
+      result.current.setMode('discoveries');
+      result.current.setGenres(['drama']);
       result.current.setDecades([1960]);
     });
     await waitFor(() => expect(result.current.loading).toBe(false));
@@ -289,15 +299,47 @@ describe('useSuggestions: ordering mode and filters', () => {
     act(() => result.current.setType('tv'));
     await waitFor(() => expect(result.current.loading).toBe(false));
 
-    expect(result.current.genres).toEqual([]);
-    expect(result.current.decades).toEqual([]);
-    expect(listCalls()).toEqual([{ type: 'tv', recent: false, limit: 20, offset: 0, mode: 'best' }]);
-    // The mode is kept across a type change.
-    act(() => result.current.setMode('discoveries'));
-    await waitFor(() => expect(result.current.loading).toBe(false));
-    act(() => result.current.setType('movie'));
-    await waitFor(() => expect(result.current.loading).toBe(false));
+    // A count of 0 still means the type has the value.
+    expect(result.current.genres).toEqual(['drama']);
+    expect(result.current.decades).toEqual([1960]);
     expect(result.current.mode).toBe('discoveries');
+    expect(listCalls()).toEqual([
+      { type: 'tv', recent: false, limit: 20, offset: 0, mode: 'discoveries', genres: ['drama'], decades: [1960] },
+    ]);
+  });
+
+  it('drops the values the new type does not offer, then asks again without them', async () => {
+    offer(['Drama', 'Western'], [1990, 1960]);
+    const { result } = await ready();
+    act(() => {
+      result.current.setGenres(['Drama', 'Western']);
+      result.current.setDecades([1960]);
+    });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    offer(['Drama'], [1990]);
+    vi.mocked(api.getSuggestions).mockClear();
+
+    act(() => result.current.setType('tv'));
+    await waitFor(() => expect(listCalls()).toHaveLength(2));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.genres).toEqual(['Drama']);
+    expect(result.current.decades).toEqual([]);
+    expect(listCalls()[1]).toEqual({ type: 'tv', recent: false, limit: 20, offset: 0, mode: 'best', genres: ['Drama'] });
+  });
+
+  it('keeps a selected value that leaves the facet values without a type change', async () => {
+    offer(['Western'], [1960]);
+    const { result } = await ready();
+    act(() => result.current.setGenres(['Western']));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    // Selecting the type already selected is not a type change.
+    act(() => result.current.setType('all'));
+    offer([], []);
+    act(() => result.current.reload());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.genres).toEqual(['Western']);
   });
 
   it('clears the filters and returns to page 1 with clearFilters()', async () => {

@@ -9,6 +9,8 @@ export interface MultiSelectOption {
   label: string;
   /** Number of titles behind the value, already formatted. */
   count?: string;
+  /** Cannot be ticked; a ticked value can always be unticked. */
+  disabled?: boolean;
 }
 
 interface MultiSelectFilterProps {
@@ -121,6 +123,7 @@ export function MultiSelectFilter({ id, caption, allLabel, countLabel, options, 
                   key={option.value}
                   className="multi-select-option"
                   checked={selected.includes(option.value)}
+                  disabled={option.disabled && !selected.includes(option.value)}
                   onCheckedChange={checked => setChecked(option.value, checked === true)}
                   onSelect={keepOpen}
                   textValue={option.label}

@@ -429,6 +429,11 @@
   background: var(--bg-active);
 }
 
+.multi-select-option[data-disabled] {
+  opacity: 0.55;
+  cursor: default;
+}
+
 .multi-select-option:focus-visible {
   outline-offset: -2px;
 }

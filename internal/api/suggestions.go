@@ -3,7 +3,6 @@ package api
 import (
 	"math"
 	"net/http"
-	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -226,10 +225,11 @@ func (s *Server) listSuggestions(c *gin.Context) {
 
 	// The facet values describe what the user can pick, so they are taken
 	// before the facet, recent and mode filters: selecting a value never hides
-	// the others.
-	facets := buildFacets(matching)
+	// the others. Only their counts follow the selection of the other facet.
+	vocabulary := newGenreVocabulary(suggestionsMetadataLanguage())
+	facets := buildFacets(matching, f, vocabulary)
 
-	matching = filterSuggestions(matching, f)
+	matching = filterSuggestions(matching, f, vocabulary)
 
 	// The ranking is bounded after the filters and the exclusions: the page,
 	// `total` and `total_pages` describe the N titles of the mode only. The
@@ -333,7 +333,7 @@ func parseSuggestionFilters(c *gin.Context) (f suggestionFilters, ok bool) {
 // ranking order. Several values of one filter widen it (any of them matches),
 // while the filters narrow each other. A title with no known genre never matches
 // a genre, and one with no known year never matches a decade.
-func filterSuggestions(ranked []rankedTitle, f suggestionFilters) []rankedTitle {
+func filterSuggestions(ranked []rankedTitle, f suggestionFilters, vocabulary genreVocabulary) []rankedTitle {
 	if !f.recentOnly && len(f.genres) == 0 && len(f.decades) == 0 {
 		return ranked
 	}
@@ -342,12 +342,7 @@ func filterSuggestions(ranked []rankedTitle, f suggestionFilters) []rankedTitle 
 		if f.recentOnly && !r.cand.Recent() {
 			continue
 		}
-		if len(f.genres) > 0 && !slices.ContainsFunc(f.genres, func(genre string) bool {
-			return hasGenre(r.cand.Genres, genre)
-		}) {
-			continue
-		}
-		if len(f.decades) > 0 && !slices.Contains(f.decades, decadeOf(r.cand.Year)) {
+		if !matchesGenres(r.cand.Genres, f.genres, vocabulary) || !matchesDecades(r.cand.Year, f.decades) {
 			continue
 		}
 		kept = append(kept, r)

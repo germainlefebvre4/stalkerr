@@ -681,7 +681,7 @@ describe('SuggestionsTab genre and decade filters', () => {
     expect(listRequests()[0]).toEqual({ type: 'all', recent: false, limit: 20, offset: 0, mode: 'best', genres: ['Thriller'], decades: [1990] });
   });
 
-  it('clears both filters when the media type changes', async () => {
+  it('keeps the filters the other media type also offers', async () => {
     mockFacetedResponses({ filtered: suggestionsPage([entryWithId(7, 'A Thriller')]) });
     renderTab();
     await screen.findByRole('button', { name: /^Genre / });
@@ -693,9 +693,31 @@ describe('SuggestionsTab genre and decade filters', () => {
     fireEvent.click(screen.getByRole('button', { name: 'TV shows' }));
 
     await waitFor(() => expect(listRequests()).toHaveLength(1));
-    expect(listRequests()[0]).toEqual({ type: 'tv', recent: false, limit: 20, offset: 0, mode: 'best' });
-    expect(filterButton('Genre')).toHaveAccessibleName('Genre All genres');
-    expect(filterButton('Decade')).toHaveAccessibleName('Decade All decades');
+    expect(listRequests()[0]).toEqual({ type: 'tv', recent: false, limit: 20, offset: 0, mode: 'best', genres: ['Thriller'], decades: [1990] });
+    expect(filterButton('Genre')).toHaveAccessibleName('Genre 1 genre');
+    expect(filterButton('Decade')).toHaveAccessibleName('Decade 1 decade');
+  });
+
+  it('does not let a value with no title be ticked, but lets a ticked one be unticked', async () => {
+    let count = 3;
+    vi.mocked(api.getSuggestions).mockImplementation(async options => ({
+      ...suggestionsPage(options?.recent ? [] : [entryWithId(2, 'Classic Movie')]),
+      facets: { genres: [{ name: 'Drama', count }, { name: 'Western', count: 0 }], decades: [] },
+    }));
+    renderTab();
+    await screen.findByRole('button', { name: /^Genre / });
+    let menu = openFilter('Genre');
+    expect(option(menu, 'Western')).toHaveAttribute('aria-disabled', 'true');
+    expect(option(menu, 'Drama')).not.toHaveAttribute('aria-disabled');
+
+    count = 0;
+    fireEvent.click(option(menu, 'Drama'));
+    await waitFor(() => expect(option(menu, 'Drama')).toHaveTextContent('0'));
+
+    expect(option(menu, 'Drama')).not.toHaveAttribute('aria-disabled');
+    fireEvent.click(option(menu, 'Drama'));
+    menu = screen.getByRole('menu');
+    expect(option(menu, 'Drama')).toHaveAttribute('aria-checked', 'false');
   });
 
   it('clears the filters with a control that only shows while one is active', async () => {
