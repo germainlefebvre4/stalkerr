@@ -182,12 +182,12 @@
   "preferences": {
     "startupTabLabel": "Onglet de démarrage",
     "startupTabHint": "Utilisé au prochain chargement de l'application. Ne change pas l'onglet actuellement affiché.",
+    "startupTabLast": "Dernier onglet visité",
     "playlistPageSizeLabel": "Taille de page par défaut (Playlist)",
-    "playlistViewLabel": "Vue par défaut (Playlist)",
+    "playlistDisplayLabel": "Affichage par défaut (Playlist)",
+    "playlistTitlesLabel": "Titres par défaut (Playlist)",
     "switchToItems": "Passer à la vue liste",
-    "switchToGrouped": "Passer à la vue groupée",
-    "viewItems": "Liste",
-    "viewGrouped": "Groupée"
+    "switchToGrouped": "Passer à la vue groupée"
   },
   "about": {
     "appName": "Stalkeer Dashboard",

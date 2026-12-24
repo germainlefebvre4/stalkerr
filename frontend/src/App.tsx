@@ -40,6 +40,11 @@ const CONFIGURATION_TAB = 'settings';
 // bar, so falling back off it while narrowing the viewport lands here.
 const MOBILE_FALLBACK_TAB = 'home';
 
+// `stalkeer_active_tab` follows navigation; the startup preference is stored
+// apart so that visiting another tab never overwrites the user's choice.
+const STARTUP_TAB_STORAGE_KEY = 'stalkeer_startup_tab';
+const LAST_VISITED_TAB = 'last';
+
 const TAB_URL_SCHEMA = {
   tab: {
     default: 'home',
@@ -49,21 +54,23 @@ const TAB_URL_SCHEMA = {
   },
 } satisfies URLStateSchema;
 
-function readInitialActiveTab(): string {
-  const urlTab = new URLSearchParams(window.location.search).get('tab');
-  if (urlTab && (VALID_TABS.includes(urlTab) || urlTab === CONFIGURATION_TAB)) return urlTab;
-
+function readLastVisitedTab(): string {
   const storedTab = localStorage.getItem('stalkeer_active_tab');
   return storedTab && VALID_TABS.includes(storedTab) ? storedTab : 'home';
 }
 
-// The Configuration page's Préférences card lets the user set this same
-// localStorage key without navigating the current session; this reads it
-// independently of any `?tab=` URL override, which only affects this load's
-// active tab, not the persisted startup default shown in that selector.
-function readStoredStartupTab(): string {
-  const storedTab = localStorage.getItem('stalkeer_active_tab');
-  return storedTab && VALID_TABS.includes(storedTab) ? storedTab : 'home';
+function readStartupTabPreference(): string {
+  const storedTab = localStorage.getItem(STARTUP_TAB_STORAGE_KEY);
+  return storedTab && VALID_TABS.includes(storedTab) ? storedTab : LAST_VISITED_TAB;
+}
+
+// Precedence: URL `tab` param > chosen startup tab > last visited tab > Home.
+function readInitialActiveTab(): string {
+  const urlTab = new URLSearchParams(window.location.search).get('tab');
+  if (urlTab && (VALID_TABS.includes(urlTab) || urlTab === CONFIGURATION_TAB)) return urlTab;
+
+  const preference = readStartupTabPreference();
+  return preference === LAST_VISITED_TAB ? readLastVisitedTab() : preference;
 }
 
 const STARTUP_TAB_LABEL_KEYS: Record<string, string> = {
@@ -107,7 +114,7 @@ export default function App() {
   // while Configuration is open) so Close always restores the right tab
   // regardless of which Configuration-page tab was last active.
   const previousMainTabRef = useRef(
-    activeTab === CONFIGURATION_TAB ? readStoredStartupTab() : activeTab
+    activeTab === CONFIGURATION_TAB ? readLastVisitedTab() : activeTab
   );
 
   useEffect(() => {
@@ -198,11 +205,11 @@ export default function App() {
   const overrideExtraSuccessRef = useRef<(() => void) | null>(null);
   const [isRunItemsOpen, setIsRunItemsOpen] = useState(false);
   const [selectedRunLog, setSelectedRunLog] = useState<ProcessingLog | null>(null);
-  const [startupTab, setStartupTabState] = useState<string>(readStoredStartupTab);
+  const [startupTab, setStartupTabState] = useState<string>(readStartupTabPreference);
 
   useEffect(() => {
     // The Configuration page's own "settings" value is deliberately excluded
-    // from this persisted startup-tab preference - see CONFIGURATION_TAB.
+    // from the persisted last visited tab - see CONFIGURATION_TAB.
     if (activeTab !== CONFIGURATION_TAB) {
       localStorage.setItem('stalkeer_active_tab', activeTab);
     }
@@ -210,12 +217,14 @@ export default function App() {
   }, [activeTab, patchTabURLState]);
 
   const setStartupTab = (tab: string) => {
-    localStorage.setItem('stalkeer_active_tab', tab);
+    localStorage.setItem(STARTUP_TAB_STORAGE_KEY, tab);
     setStartupTabState(tab);
   };
 
-  const startupTabOptions = VALID_TABS
-    .map(tab => ({ value: tab, label: t(STARTUP_TAB_LABEL_KEYS[tab]) }));
+  const startupTabOptions = [
+    { value: LAST_VISITED_TAB, label: t('settings:preferences.startupTabLast') },
+    ...VALID_TABS.map(tab => ({ value: tab, label: t(STARTUP_TAB_LABEL_KEYS[tab]) })),
+  ];
 
   useEffect(() => {
     document.documentElement.lang = i18n.language;
@@ -355,6 +364,7 @@ export default function App() {
           reduceMotion={reduceMotion} onSetReduceMotion={setReduceMotion}
           startupTab={startupTab} onSetStartupTab={setStartupTab} tabOptions={startupTabOptions}
           playlistLimit={playlistLimit} onSetPlaylistLimit={setPlaylistLimit}
+          playlistDisplay={playlistDisplay} onSetPlaylistDisplay={setPlaylistDisplay}
           playlistView={playlistView} onSetPlaylistView={setPlaylistView}
           filters={filters} filterOrigin={filterOrigin} filtersLoading={filtersLoading} onFetchFilters={fetchFilters}
           onDeleteFilter={handleDeleteFilter} onOpenCreateFilter={() => setIsCreateFilterOpen(true)}

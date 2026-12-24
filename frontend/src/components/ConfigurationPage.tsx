@@ -7,6 +7,7 @@ import { useIsMobile } from '../hooks/useMediaQuery';
 import { useAppSettings } from '../hooks/useAppSettings';
 import { useM3uSources } from '../hooks/useM3uSources';
 import { useBandwidthSchedule } from '../hooks/useBandwidthSchedule';
+import type { PlaylistDisplay } from '../hooks/usePlaylistDisplay';
 import { useURLState, URLStateSchema } from '../hooks/useURLState';
 import { ToggleSwitch } from './ToggleSwitch';
 import { SettingsPanel, SettingsRow } from './SettingsRow';
@@ -93,6 +94,8 @@ export interface ConfigurationPageProps {
 
   playlistLimit: number;
   onSetPlaylistLimit: (limit: number) => void;
+  playlistDisplay: PlaylistDisplay;
+  onSetPlaylistDisplay: (display: PlaylistDisplay) => void;
   playlistView: 'items' | 'grouped';
   onSetPlaylistView: (view: 'items' | 'grouped') => void;
 
@@ -119,6 +122,8 @@ export function ConfigurationPage({
   tabOptions,
   playlistLimit,
   onSetPlaylistLimit,
+  playlistDisplay,
+  onSetPlaylistDisplay,
   playlistView,
   onSetPlaylistView,
   filters,
@@ -278,9 +283,31 @@ export function ConfigurationPage({
       ),
     },
     {
-      label: t('preferences.playlistViewLabel'),
+      label: t('preferences.playlistDisplayLabel'),
       node: (
-        <SettingsRow key="playlistView" label={t('preferences.playlistViewLabel')} labelId="settings-playlist-view-label">
+        <SettingsRow key="playlistDisplay" label={t('preferences.playlistDisplayLabel')} labelId="settings-playlist-display-label">
+          <div className="segmented" role="radiogroup" aria-labelledby="settings-playlist-display-label">
+            {(['list', 'album'] as const).map(display => (
+              <button
+                key={display}
+                type="button"
+                role="radio"
+                aria-checked={playlistDisplay === display}
+                className="segmented-option"
+                data-state={playlistDisplay === display ? 'active' : 'inactive'}
+                onClick={() => onSetPlaylistDisplay(display)}
+              >
+                {t(`playlist:controls.display.${display}`)}
+              </button>
+            ))}
+          </div>
+        </SettingsRow>
+      ),
+    },
+    {
+      label: t('preferences.playlistTitlesLabel'),
+      node: (
+        <SettingsRow key="playlistView" label={t('preferences.playlistTitlesLabel')} labelId="settings-playlist-view-label">
           <div className="segmented" role="radiogroup" aria-labelledby="settings-playlist-view-label">
             {(['items', 'grouped'] as const).map(view => (
               <button
@@ -292,7 +319,7 @@ export function ConfigurationPage({
                 data-state={playlistView === view ? 'active' : 'inactive'}
                 onClick={() => onSetPlaylistView(view)}
               >
-                {t(view === 'items' ? 'preferences.viewItems' : 'preferences.viewGrouped')}
+                {t(view === 'items' ? 'playlist:controls.titles.loose' : 'playlist:controls.titles.bySeries')}
               </button>
             ))}
           </div>

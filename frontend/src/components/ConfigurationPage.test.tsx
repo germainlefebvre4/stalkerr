@@ -45,6 +45,7 @@ function baseProps(overrides: Partial<ConfigurationPageProps> = {}): Configurati
     startupTab: 'home', onSetStartupTab: vi.fn(), tabOptions: [{ value: 'home', label: 'Home' }],
     playlistLimit: 10, onSetPlaylistLimit: vi.fn(),
     playlistView: 'items', onSetPlaylistView: vi.fn(),
+    playlistDisplay: 'album', onSetPlaylistDisplay: vi.fn(),
     filters: [], filterOrigin: [], filtersLoading: false, onFetchFilters: vi.fn(),
     onDeleteFilter: vi.fn(), onOpenCreateFilter: vi.fn(),
     ...overrides,
@@ -103,15 +104,27 @@ describe('ConfigurationPage', () => {
     expect(onSetThemePreference).toHaveBeenCalledWith('light');
   });
 
-  it('offers the default playlist view as a List / Grouped choice and reports a selection', () => {
+  it('offers the default playlist display as a List / Album choice and reports a selection', () => {
+    const onSetPlaylistDisplay = vi.fn();
+    renderPage({ playlistDisplay: 'album', onSetPlaylistDisplay });
+
+    const group = screen.getByRole('radiogroup', { name: 'Default playlist display' });
+    expect(within(group).getAllByRole('radio').map(el => el.textContent)).toEqual(['List', 'Album']);
+    expect(within(group).getByRole('radio', { name: 'Album' })).toHaveAttribute('aria-checked', 'true');
+
+    fireEvent.click(within(group).getByRole('radio', { name: 'List' }));
+    expect(onSetPlaylistDisplay).toHaveBeenCalledWith('list');
+  });
+
+  it('offers the default playlist titles as a Loose / By series choice and reports a selection', () => {
     const onSetPlaylistView = vi.fn();
     renderPage({ playlistView: 'items', onSetPlaylistView });
 
-    const group = screen.getByRole('radiogroup', { name: 'Default playlist view' });
-    expect(within(group).getAllByRole('radio').map(el => el.textContent)).toEqual(['List', 'Grouped']);
-    expect(within(group).getByRole('radio', { name: 'List' })).toHaveAttribute('aria-checked', 'true');
+    const group = screen.getByRole('radiogroup', { name: 'Default playlist titles' });
+    expect(within(group).getAllByRole('radio').map(el => el.textContent)).toEqual(['Loose', 'By series']);
+    expect(within(group).getByRole('radio', { name: 'Loose' })).toHaveAttribute('aria-checked', 'true');
 
-    fireEvent.click(within(group).getByRole('radio', { name: 'Grouped' }));
+    fireEvent.click(within(group).getByRole('radio', { name: 'By series' }));
     expect(onSetPlaylistView).toHaveBeenCalledWith('grouped');
   });
 

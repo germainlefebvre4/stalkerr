@@ -395,3 +395,65 @@ describe('App scroll on navigation', () => {
     }
   });
 });
+
+describe('App startup tab preference', () => {
+  async function renderApp() {
+    await act(async () => {
+      render(
+        <I18nextProvider i18n={i18n}>
+          <App />
+        </I18nextProvider>
+      );
+    });
+  }
+
+  const activeTab = () => screen.getByRole('tab', { current: 'page' }).textContent;
+
+  beforeEach(() => setMatchMedia(false));
+
+  it('keeps the chosen tab when another tab was visited since', async () => {
+    localStorage.setItem('stalkeer_startup_tab', 'downloads');
+    localStorage.setItem('stalkeer_active_tab', 'playlist');
+
+    await renderApp();
+
+    expect(activeTab()).toContain('Downloads');
+  });
+
+  it('opens the last visited tab when no specific tab is chosen', async () => {
+    localStorage.setItem('stalkeer_startup_tab', 'last');
+    localStorage.setItem('stalkeer_active_tab', 'downloads');
+
+    await renderApp();
+
+    expect(activeTab()).toContain('Downloads');
+  });
+
+  it('lets the tab URL parameter win over the chosen tab', async () => {
+    localStorage.setItem('stalkeer_startup_tab', 'downloads');
+    window.history.replaceState(null, '', '/?tab=suggestions');
+
+    await renderApp();
+
+    expect(activeTab()).toContain('Suggestions');
+  });
+
+  it('stores the choice without navigating or being overwritten by navigation', async () => {
+    window.history.replaceState(null, '', '/?tab=settings');
+    await renderApp();
+
+    const select = screen.getByLabelText('Startup tab') as HTMLSelectElement;
+    expect(select.value).toBe('last');
+    await act(async () => {
+      fireEvent.change(select, { target: { value: 'downloads' } });
+    });
+    expect(select.value).toBe('downloads');
+    expect(localStorage.getItem('stalkeer_startup_tab')).toBe('downloads');
+    expect(window.location.search).toContain('tab=settings');
+
+    await act(async () => {
+      fireEvent.mouseDown(screen.getByRole('tab', { name: /Suggestions/ }));
+    });
+    expect(localStorage.getItem('stalkeer_startup_tab')).toBe('downloads');
+  });
+});
