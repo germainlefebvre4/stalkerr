@@ -138,7 +138,7 @@ components:
 
 **Creative North Star: "The Sticker Wall"**
 
-Stalkerr is a self-hosted bridge between an IPTV playlist and Radarr/Sonarr, read by a household on phones and desktops. The interface follows the Seerr family: cool-grey surfaces, a single indigo accent, soft tinted status chips, and rows or cards that each stand for one title. Dark is the default; a light theme carries the same token names at the same quality level. The audience, jobs and principles live in `PRODUCT.md`; the direction contract is in `.impeccable/surfaces/dashboard.md`. This file records what the stylesheets actually do.
+Stalkerr is a self-hosted bridge between an IPTV playlist and Radarr/Sonarr, read by a household on phones and desktops. The interface follows the Seerr family: cool-grey surfaces, a single indigo accent, soft tinted status chips, and rows or cards that each stand for one title. Dark is the default; a light theme carries the same token names at the same quality level. The audience, jobs and principles live in `PRODUCT.md`. This file records what the stylesheets actually do.
 
 Every title is read through colour and state. A poster slab in one of six card inks gives the title an identity (picked by hashing the title), and a status chip with a dot states what happened to it. Detail opens in a side drawer with a hero in the same ink, so fixing or retrying never leaves the page. Layout reflows on the width of its own container, not the viewport, because the navigation rail eats 232px.
 
