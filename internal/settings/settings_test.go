@@ -305,3 +305,45 @@ func TestSetOverride_MDBListAPIKey(t *testing.T) {
 		t.Errorf("mdblist.api_key = %q after clear, want empty", got)
 	}
 }
+
+func TestSetOverride_SuggestionsMaxResults(t *testing.T) {
+	setupTestDB(t)
+	cfg := baseTestConfig()
+	cfg.Suggestions.MaxResults = 200
+	cfg.Suggestions.DiscoveryWindow = 300
+	config.SetConfig(cfg)
+
+	field, ok := FieldByKey("suggestions.max_results")
+	if !ok || field.RestartRequired || field.Sensitive {
+		t.Fatalf("suggestions.max_results must be registered, neither sensitive nor restart-required, got %+v (found=%v)", field, ok)
+	}
+
+	if err := SetOverride("suggestions.max_results", json.RawMessage(`50`)); err != nil {
+		t.Fatalf("SetOverride failed: %v", err)
+	}
+	if got := Effective().Suggestions.MaxResults; got != 50 {
+		t.Errorf("suggestions.max_results = %d, want override 50", got)
+	}
+
+	for _, raw := range []string{`0`, `-5`, `1.5`, `"50"`, `null`} {
+		if err := SetOverride("suggestions.max_results", json.RawMessage(raw)); !errors.Is(err, ErrInvalidValue) {
+			t.Errorf("SetOverride(%s) error = %v, want ErrInvalidValue", raw, err)
+		}
+		if got := Effective().Suggestions.MaxResults; got != 50 {
+			t.Errorf("after refused value %s: suggestions.max_results = %d, want previous override 50", raw, got)
+		}
+	}
+
+	if err := SetOverride("suggestions.max_results", json.RawMessage(`1`)); err != nil {
+		t.Errorf("SetOverride(1) failed: %v", err)
+	}
+	if err := ClearOverride("suggestions.max_results"); err != nil {
+		t.Fatalf("ClearOverride failed: %v", err)
+	}
+	if got := Effective().Suggestions.MaxResults; got != 200 {
+		t.Errorf("suggestions.max_results = %d after clear, want file value 200", got)
+	}
+	if err := SetOverride("suggestions.discovery_window", json.RawMessage(`10`)); !errors.Is(err, ErrUnknownField) {
+		t.Errorf("discovery_window override error = %v, want ErrUnknownField", err)
+	}
+}

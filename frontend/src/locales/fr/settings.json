@@ -83,7 +83,8 @@
     "seerr": "Seerr",
     "downloads": "Téléchargements",
     "logging": "Journalisation",
-    "m3u": "M3U"
+    "m3u": "M3U",
+    "suggestions": "Suggestions"
   },
   "fields": {
     "seerr": {
@@ -146,6 +147,9 @@
     },
     "m3u": {
       "updateInterval": "Intervalle de rafraîchissement (secondes)"
+    },
+    "suggestions": {
+      "maxResults": "Titres dans le classement"
     },
     "bandwidthThrottle": {
       "throttleRateKbps": "Débit de limitation partagé (Kbps)",

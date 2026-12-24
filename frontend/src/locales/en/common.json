@@ -44,6 +44,7 @@
   "errors": {
     "not_found": "The requested resource was not found.",
     "invalid_request": "The request was invalid.",
+    "invalid_settings_value": "This value is not accepted for this setting.",
     "database_error": "A database error occurred. Please try again.",
     "tmdb_disabled": "TMDB integration is disabled or not configured.",
     "move_failed": "Failed to move the folder. Please try again.",

@@ -14,6 +14,7 @@ import (
 	"github.com/glefebvre/stalkeer/internal/external/tmdb"
 	"github.com/glefebvre/stalkeer/internal/models"
 	"github.com/glefebvre/stalkeer/internal/ratings"
+	"github.com/glefebvre/stalkeer/internal/settings"
 	"gorm.io/gorm"
 )
 
@@ -553,6 +554,38 @@ func TestSuggestions_FewerTitlesThanTheMaximum(t *testing.T) {
 	if body.Total != 7 {
 		t.Errorf("total = %d, want 7 with the default maximum of 100", body.Total)
 	}
+}
+
+func TestSuggestions_MaximumOverrideAppliesWithoutRestart(t *testing.T) {
+	s := newSuggestionsSeed(t)
+	for i := 1; i <= 25; i++ {
+		s.scoredMovie(i, fmt.Sprintf("Movie %d", i), 95-i, 200, sgDaysAgo(10))
+	}
+	// A window smaller than the override: the discoveries mode still fills the list.
+	suggestionsDiscoveryWindow = func() int { return 5 }
+	t.Cleanup(func() { suggestionsDiscoveryWindow = configuredDiscoveryWindow })
+	server := NewServer()
+
+	assertTotals := func(step string, want int64) {
+		t.Helper()
+		for _, mode := range []string{"best", "discoveries"} {
+			if _, body, _ := getSuggestions(t, server, "?mode="+mode); body.Total != want {
+				t.Errorf("%s, mode %s: total = %d, want %d", step, mode, body.Total, want)
+			}
+		}
+	}
+
+	assertTotals("no override", 25)
+
+	if err := settings.SetOverride("suggestions.max_results", json.RawMessage(`10`)); err != nil {
+		t.Fatalf("SetOverride failed: %v", err)
+	}
+	assertTotals("override of 10", 10)
+
+	if err := settings.ClearOverride("suggestions.max_results"); err != nil {
+		t.Fatalf("ClearOverride failed: %v", err)
+	}
+	assertTotals("override cleared", 25)
 }
 
 func TestSuggestionsMaxResults_DefaultsWhenUnset(t *testing.T) {

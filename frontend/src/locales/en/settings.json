@@ -83,7 +83,8 @@
     "seerr": "Seerr",
     "downloads": "Downloads",
     "logging": "Logging",
-    "m3u": "M3U"
+    "m3u": "M3U",
+    "suggestions": "Suggestions"
   },
   "fields": {
     "seerr": {
@@ -146,6 +147,9 @@
     },
     "m3u": {
       "updateInterval": "Refresh interval (seconds)"
+    },
+    "suggestions": {
+      "maxResults": "Titles in the ranking"
     },
     "bandwidthThrottle": {
       "throttleRateKbps": "Shared throttle rate (Kbps)",

@@ -31,6 +31,10 @@ var ErrUnknownField = errors.New("unknown settings field")
 // override for a Tier-0 (bootstrap) field, which is read-only by design.
 var ErrBootstrapField = errors.New("field is bootstrap configuration and cannot be overridden")
 
+// ErrInvalidValue is returned when a value cannot be stored for a field,
+// because of its type or because the field does not accept it.
+var ErrInvalidValue = errors.New("invalid value")
+
 // Origin values reported for a field's effective source. See the
 // app-settings spec's "Field Origin Exposure" requirement: file and
 // environment-variable origins are not distinguished from each other.
@@ -87,7 +91,7 @@ func Origin(key string) string {
 // spec's "Re-Overriding a Field Replaces Its Previous Value"). It rejects a
 // bootstrap key with ErrBootstrapField, a key outside the registry with
 // ErrUnknownField, and a value that does not decode to the field's
-// registered type.
+// registered type or that the field does not accept with ErrInvalidValue.
 func SetOverride(key string, raw json.RawMessage) error {
 	if IsBootstrapKey(key) {
 		return ErrBootstrapField
@@ -96,8 +100,12 @@ func SetOverride(key string, raw json.RawMessage) error {
 	if !ok {
 		return ErrUnknownField
 	}
-	if _, err := decodeValue(field.Kind, string(raw)); err != nil {
-		return fmt.Errorf("invalid value for %s: %w", key, err)
+	value, err := decodeValue(field.Kind, string(raw))
+	if err == nil && field.validate != nil {
+		err = field.validate(value)
+	}
+	if err != nil {
+		return fmt.Errorf("%w for %s: %w", ErrInvalidValue, key, err)
 	}
 
 	row := models.SettingsOverride{Key: key, Value: string(raw), UpdatedAt: time.Now()}

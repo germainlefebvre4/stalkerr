@@ -138,6 +138,8 @@ func respondSettingsError(c *gin.Context, key string, err error) {
 		respondError(c, http.StatusBadRequest, "bootstrap_field_readonly", fmt.Sprintf("%s is bootstrap configuration and cannot be overridden", key))
 	case errors.Is(err, settings.ErrUnknownField):
 		respondError(c, http.StatusNotFound, "unknown_settings_field", fmt.Sprintf("unknown settings field: %s", key))
+	case errors.Is(err, settings.ErrInvalidValue):
+		respondError(c, http.StatusBadRequest, "invalid_settings_value", err.Error())
 	default:
 		respondError(c, http.StatusInternalServerError, "database_error", "failed to update setting")
 	}

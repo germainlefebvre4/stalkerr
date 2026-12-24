@@ -475,27 +475,23 @@ func TestSuggestionsDiscoveryWindow_DefaultAndInvalid(t *testing.T) {
 		}
 	}
 	config.SetConfig(&config.Config{Suggestions: config.SuggestionsConfig{DiscoveryWindow: -1}})
-	if got := effectiveDiscoveryWindow(); got != 300 {
+	if got := effectiveDiscoveryWindow(100); got != 300 {
 		t.Errorf("effective window for an invalid value = %d, want 300", got)
 	}
 }
 
 func TestSuggestionsDiscoveryWindow_IsRaisedToTheMaximum(t *testing.T) {
 	suggestionsDiscoveryWindow = func() int { return 50 }
-	suggestionsMaxResults = func() int { return 100 }
-	t.Cleanup(func() {
-		suggestionsDiscoveryWindow = configuredDiscoveryWindow
-		suggestionsMaxResults = configuredSuggestionsMax
-	})
-	if got := effectiveDiscoveryWindow(); got != 100 {
+	t.Cleanup(func() { suggestionsDiscoveryWindow = configuredDiscoveryWindow })
+	if got := effectiveDiscoveryWindow(100); got != 100 {
 		t.Errorf("window 50 with maximum 100 = %d, want 100", got)
 	}
 	suggestionsDiscoveryWindow = func() int { return 100 }
-	if got := effectiveDiscoveryWindow(); got != 100 {
+	if got := effectiveDiscoveryWindow(100); got != 100 {
 		t.Errorf("window equal to the maximum = %d, want 100", got)
 	}
 	suggestionsDiscoveryWindow = func() int { return 400 }
-	if got := effectiveDiscoveryWindow(); got != 400 {
+	if got := effectiveDiscoveryWindow(100); got != 400 {
 		t.Errorf("window 400 = %d, want 400", got)
 	}
 }

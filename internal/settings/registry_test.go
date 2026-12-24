@@ -21,6 +21,7 @@ var expectedRegistryKeys = []string{
 	"downloads.throttle_rate_kbps",
 	"logging.app.level", "logging.database.level", "logging.format",
 	"m3u.update_interval",
+	"suggestions.max_results",
 }
 
 // expectedRestartRequiredKeys is the exact set the app-settings spec's

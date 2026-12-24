@@ -233,6 +233,17 @@ describe('ConfigurationPage', () => {
     });
   });
 
+  it('counts an overridden suggestions size on the "Advanced" tab badge', async () => {
+    vi.mocked(api.getSettings).mockResolvedValue({
+      settings: [
+        { key: 'suggestions.max_results', value: 50, sensitive: false, origin: 'interface', restart_required: false },
+      ],
+    });
+    renderPage();
+
+    await waitFor(() => expect(screen.getByRole('tab', { name: /Advanced/ })).toHaveTextContent('Advanced1'));
+  });
+
   describe('quick search', () => {
     it('filters visible fields while typing, clears on empty input, and persists across a tab switch', async () => {
       vi.mocked(api.getSettings).mockResolvedValue({

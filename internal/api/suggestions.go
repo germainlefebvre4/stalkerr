@@ -13,6 +13,7 @@ import (
 	"github.com/glefebvre/stalkeer/internal/database"
 	"github.com/glefebvre/stalkeer/internal/models"
 	"github.com/glefebvre/stalkeer/internal/ratings"
+	"github.com/glefebvre/stalkeer/internal/settings"
 )
 
 const (
@@ -39,11 +40,12 @@ const (
 var suggestionsNow = time.Now
 
 // suggestionsMaxResults returns how many best-ranked titles the endpoint
-// exposes; replaceable in tests.
+// exposes, the override stored from the interface included; replaceable in
+// tests. Call it once per request, so that a request applies a single value.
 var suggestionsMaxResults = configuredSuggestionsMax
 
 func configuredSuggestionsMax() int {
-	if cfg := config.Get(); cfg != nil && cfg.Suggestions.MaxResults >= 1 {
+	if cfg := settings.Effective(); cfg.Suggestions.MaxResults >= 1 {
 		return cfg.Suggestions.MaxResults
 	}
 	return defaultSuggestionsMax
@@ -62,10 +64,10 @@ func configuredDiscoveryWindow() int {
 }
 
 // effectiveDiscoveryWindow is the window the discoveries mode applies: the
-// configured size, raised to the maximum list size N when smaller, so the
-// selection can always fill the list.
-func effectiveDiscoveryWindow() int {
-	return max(suggestionsDiscoveryWindow(), suggestionsMaxResults())
+// configured size, raised to the maximum list size limitMax when smaller, so
+// the selection can always fill the list.
+func effectiveDiscoveryWindow(limitMax int) int {
+	return max(suggestionsDiscoveryWindow(), limitMax)
 }
 
 // rankedTitle is an eligible title with a usable TMDB score and its weighted
@@ -237,7 +239,7 @@ func (s *Server) listSuggestions(c *gin.Context) {
 	limitMax := suggestionsMaxResults()
 	switch f.mode {
 	case suggestionModeDiscoveries:
-		matching = discoveriesSelection(matching, effectiveDiscoveryWindow(), limitMax, suggestionsNow())
+		matching = discoveriesSelection(matching, effectiveDiscoveryWindow(limitMax), limitMax, suggestionsNow())
 	default:
 		if len(matching) > limitMax {
 			matching = matching[:limitMax]

@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
 import i18n from '../i18n';
 import { AdvancedSection } from './AdvancedSection';
 import { SettingsField } from '../types';
+import { ApiError } from '../services/api';
 
 const settings: SettingsField[] = [
   { key: 'downloads.movies_path', value: '/media/movies', sensitive: false, origin: 'config', restart_required: false },
@@ -11,6 +12,7 @@ const settings: SettingsField[] = [
   { key: 'logging.app.level', value: 'info', sensitive: false, origin: 'config', restart_required: false },
   { key: 'logging.database.level', value: 'warn', sensitive: false, origin: 'config', restart_required: false },
   { key: 'm3u.update_interval', value: 3600, sensitive: false, origin: 'config', restart_required: false },
+  { key: 'suggestions.max_results', value: 100, sensitive: false, origin: 'config', restart_required: false },
 ];
 
 const bandwidthScheduleProps = () => ({
@@ -25,6 +27,51 @@ const bandwidthScheduleProps = () => ({
 
 describe('AdvancedSection', () => {
   afterEach(() => cleanup());
+
+  const renderSection = (onSetSetting = vi.fn(), searchQuery?: string) =>
+    render(
+      <I18nextProvider i18n={i18n}>
+        <AdvancedSection
+          isExpanded
+          settings={settings}
+          loading={false}
+          onSetSetting={onSetSetting}
+          onClearSetting={vi.fn()}
+          searchQuery={searchQuery}
+          {...bandwidthScheduleProps()}
+        />
+      </I18nextProvider>
+    );
+
+  it('saves the size of the suggestions ranking as a number', async () => {
+    const onSetSetting = vi.fn().mockResolvedValue({});
+    renderSection(onSetSetting);
+
+    fireEvent.change(screen.getByLabelText('Titles in the ranking'), { target: { value: '50' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Save' })).not.toBeInTheDocument());
+    expect(onSetSetting).toHaveBeenCalledWith('suggestions.max_results', 50);
+  });
+
+  it('keeps a refused suggestions size pending and says it is not accepted', async () => {
+    const onSetSetting = vi.fn().mockRejectedValue(new ApiError('invalid_settings_value', 'invalid value'));
+    renderSection(onSetSetting);
+
+    fireEvent.change(screen.getByLabelText('Titles in the ranking'), { target: { value: '0' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('This value is not accepted for this setting.');
+    expect(screen.getByLabelText('Titles in the ranking')).toHaveValue(0);
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+  });
+
+  it('finds the suggestions card from the settings search', () => {
+    renderSection(vi.fn(), 'suggestions');
+
+    expect(screen.getByLabelText('Titles in the ranking')).toBeInTheDocument();
+    expect(screen.queryByDisplayValue('/media/movies')).not.toBeInTheDocument();
+  });
 
   it('renders Downloads, logging, and M3U fields as editable', () => {
     render(

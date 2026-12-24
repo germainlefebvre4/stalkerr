@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { EffectivePolicy, ScheduleWindow, ScheduleWindowInput, SettingsField } from '../types';
-import { DOWNLOADS_FIELDS, LOGGING_FIELDS, M3U_FIELDS } from '../settingsFieldGroups';
+import { DOWNLOADS_FIELDS, LOGGING_FIELDS, M3U_FIELDS, SUGGESTIONS_FIELDS } from '../settingsFieldGroups';
 import { SettingsGroupCard, SettingsGroupFieldSpec } from './SettingsGroupCard';
 import { BandwidthScheduleSection } from './BandwidthScheduleSection';
 
@@ -22,7 +22,7 @@ interface AdvancedSectionProps {
 }
 
 // Renders the Avancé tab's editable-only groups (Downloads tuning, Logging,
-// M3U update interval).
+// M3U update interval, Suggestions) and the bandwidth schedule.
 export function AdvancedSection({
   isExpanded, settings, loading, onSetSetting, onClearSetting, searchQuery,
   scheduleWindows, scheduleWindowsLoading, onCreateScheduleWindow, onUpdateScheduleWindow, onDeleteScheduleWindow,
@@ -60,6 +60,14 @@ export function AdvancedSection({
       <SettingsGroupCard
         title={t('groups.m3u')}
         fields={localizedFields('m3u', M3U_FIELDS)}
+        settings={settings}
+        onSetSetting={onSetSetting}
+        onClearSetting={onClearSetting}
+        searchQuery={searchQuery}
+      />
+      <SettingsGroupCard
+        title={t('groups.suggestions')}
+        fields={localizedFields('suggestions', SUGGESTIONS_FIELDS)}
         settings={settings}
         onSetSetting={onSetSetting}
         onClearSetting={onClearSetting}

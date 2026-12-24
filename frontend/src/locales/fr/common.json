@@ -44,6 +44,7 @@
   "errors": {
     "not_found": "La ressource demandée n'a pas été trouvée.",
     "invalid_request": "La requête est invalide.",
+    "invalid_settings_value": "Cette valeur n'est pas acceptée pour ce réglage.",
     "database_error": "Une erreur de base de données est survenue. Veuillez réessayer.",
     "tmdb_disabled": "L'intégration TMDB est désactivée ou non configurée.",
     "move_failed": "Le déplacement du dossier a échoué. Veuillez réessayer.",
