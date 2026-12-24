@@ -53,6 +53,43 @@ window.addEventListener('popstate', event => {
   scheduleSync();
 });
 
+// iOS only reads "back" from a thin strip along the screen edge, so a side panel
+// also takes a swipe to the right from anywhere inside it.
+const PANELS = '.drawer-content, .drawer-content--secondary';
+// Left to the system gesture: answering it too would close two layers at once.
+const EDGE_PX = 24;
+const SWIPE_PX = 70;
+
+let swipeStart: Touch | null = null;
+
+// A drag there moves the caret, or brings back what was scrolled out of view.
+function keepsTheDrag(element: Element | null): boolean {
+  for (; element && !element.matches(PANELS); element = element.parentElement) {
+    if (element.matches('input, textarea, select')) return true;
+    if (element.scrollWidth > element.clientWidth && element.scrollLeft > 0) return true;
+  }
+  return false;
+}
+
+document.addEventListener('touchstart', event => {
+  const target = event.target as Element;
+  const [touch] = event.touches;
+  const starts = event.touches.length === 1 && touch.clientX > EDGE_PX &&
+    !!target.closest(PANELS) && !keepsTheDrag(target);
+  swipeStart = starts ? touch : null;
+}, { passive: true });
+
+document.addEventListener('touchcancel', () => { swipeStart = null; });
+
+document.addEventListener('touchend', event => {
+  const from = swipeStart;
+  swipeStart = null;
+  if (!from || depth === 0 || unwinding) return;
+  const [to] = event.changedTouches;
+  const dx = to.clientX - from.clientX;
+  if (dx >= SWIPE_PX && Math.abs(to.clientY - from.clientY) <= dx / 2) window.history.back();
+});
+
 /** Replaces the current URL without losing the layer the entry stands for. */
 export function replaceURL(next: string) {
   window.history.replaceState(window.history.state, '', next);

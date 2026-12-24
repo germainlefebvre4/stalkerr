@@ -34,7 +34,13 @@ function Panels() {
       <button onClick={() => setPanel(true)}>open panel</button>
       <button onClick={() => setPanel(false)}>close panel</button>
       <button onClick={() => setDialog(true)}>open dialog</button>
-      {panel && <p>panel</p>}
+      {panel && (
+        <div className="drawer-content">
+          <p>panel</p>
+          <input aria-label="search" />
+          <div data-testid="scroller" style={{ overflowX: 'auto' }}>wide table</div>
+        </div>
+      )}
       {dialog && <p>dialog</p>}
     </>
   );
@@ -44,6 +50,13 @@ const click = async (name: string) => {
   fireEvent.click(screen.getByText(name));
   await settle();
 };
+
+async function swipe(target: Element, from: [number, number], to: [number, number]) {
+  const touch = ([clientX, clientY]: [number, number]) => [{ clientX, clientY }];
+  fireEvent.touchStart(target, { touches: touch(from) });
+  fireEvent.touchEnd(target, { touches: [], changedTouches: touch(to) });
+  await settle();
+}
 
 describe('useBackToClose', () => {
   beforeEach(() => setMobile(true));
@@ -96,6 +109,46 @@ describe('useBackToClose', () => {
     await goBack();
 
     expect(window.location.search).toBe('?page=2');
+  });
+
+  it('closes the panel on a swipe to the right from inside it', async () => {
+    render(<Panels />);
+    await click('open panel');
+
+    await swipe(screen.getByText('panel'), [150, 300], [260, 320]);
+
+    expect(screen.queryByText('panel')).not.toBeInTheDocument();
+    expect(depth()).toBe(0);
+  });
+
+  it.each<[string, [number, number], [number, number]]>([
+    ['to the left', [260, 300], [150, 300]],
+    ['too short', [150, 300], [190, 300]],
+    ['mostly vertical', [150, 300], [230, 450]],
+    ['from the edge, which belongs to the system', [10, 300], [200, 300]],
+  ])('keeps the panel open on a swipe %s', async (_, from, to) => {
+    render(<Panels />);
+    await click('open panel');
+
+    await swipe(screen.getByText('panel'), from, to);
+
+    expect(screen.getByText('panel')).toBeInTheDocument();
+  });
+
+  it('leaves a swipe to a text field or to content that can scroll back', async () => {
+    render(<Panels />);
+    await click('open panel');
+    const scroller = screen.getByTestId('scroller');
+    Object.defineProperties(scroller, {
+      scrollWidth: { value: 600 },
+      clientWidth: { value: 300 },
+      scrollLeft: { value: 100 },
+    });
+
+    await swipe(scroller, [150, 300], [260, 300]);
+    await swipe(screen.getByLabelText('search'), [150, 300], [260, 300]);
+
+    expect(screen.getByText('panel')).toBeInTheDocument();
   });
 
   it('leaves the history alone on desktop', async () => {
