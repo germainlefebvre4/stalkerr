@@ -64,7 +64,7 @@ The ranked list is deliberately stable, so renewing it is explicit. All three me
 
 - **Not interested (dismissals)**: the "Not interested" button on a card, or in the details panel opened from a suggestion, removes a title for good. It is removed before the limit, so the next best title takes its place. The application has a single user, so a dismissal is global and has no expiry. It identifies a title, not a playlist line: dismissing a series dismisses the whole series. It only writes a row of its own, and never touches a playlist item, Radarr, Sonarr, TMDB or MDBList. The "Dismissed titles" view lists them, newest first, with a "Restore" button (a title no longer stored is still listed, by media type and TMDB id).
 - **Best / Discoveries**: "Best" is the strict ranking and the default. "Discoveries" takes the best `suggestions.discovery_window` titles (default 300, never below `suggestions.max_results`), after the filters, the library exclusion and the dismissals, and shows `suggestions.max_results` of them in a weekly order. The order depends only on the ISO week (UTC), the media type and the TMDB id, so it is the same all week, pages never repeat or skip a title, and dismissing a title does not reshuffle the others. It changes on Monday 00:00 UTC. Scores shown are always the real ones.
-- **Genre and decade filters**: restrict the list to a genre (whole name, case-insensitive) and/or a decade. The limit is applied after the filter, so a filter shows its own best titles, including ones the global list never reaches. Titles with no stored genre or year are only in the unfiltered list. The values offered come from the stored data of the selected type, with their counts, and genre names are in the TMDB language of your deployment (`tmdb.language`), so they are not translated by the page. A genre and a decade are matched on the item shown on the card.
+- **Genre and decade filters**: restrict the list to one or several genres (whole name, case-insensitive) and/or decades. A title matches when it has at least one of the ticked genres and belongs to one of the ticked decades. The limit is applied after the filter, so a filter shows its own best titles, including ones the global list never reaches. Titles with no stored genre or year are only in the unfiltered list. The values offered come from the stored data of the selected type, with their counts, and genre names are in the TMDB language of your deployment (`tmdb.language`), so they are not translated by the page. Genres and decades are matched on the item shown on the card.
 
 The "Recently processed" zone ignores the mode and the filters (it keeps the selected media type) but never shows a dismissed title.
 
@@ -77,8 +77,8 @@ The "Recently processed" zone ignores the mode and the filters (it keeps the sel
 | Parameter | Values | Default | Effect |
 |-----------|--------|---------|--------|
 | `mode` | `best`, `discoveries` | `best` | Ordering mode; any other value answers `400` (`invalid_mode`) |
-| `genre` | a genre name | none | Only titles that have this genre; an empty value is the same as none |
-| `decade` | a year that is a multiple of 10, such as `1980` | none | Only titles from `decade` to `decade + 9`; anything else answers `400` (`invalid_decade`) |
+| `genre` | a genre name, repeatable | none | Only titles that have at least one of these genres; an empty value is ignored |
+| `decade` | a year that is a multiple of 10, such as `1980`, repeatable | none | Only titles from `decade` to `decade + 9` for one of these decades; any other value answers `400` (`invalid_decade`) |
 
 The response gains a `facets` field next to `coverage` and `library`: `{"genres": [{"name": "Drama", "count": 412}], "decades": [{"decade": 1990, "count": 230}]}`. Genres are sorted by name and decades from the most recent. The values are those of the requested `type` after the library and dismissal exclusions, before the limit, and do not depend on `genre`, `decade`, `recent` or `mode`. `GET /api/v1/suggestions` still reads only: it writes nothing and never calls TMDB or MDBList.
 
@@ -91,7 +91,7 @@ Dismissals have their own endpoints, under the same authentication as the rest o
 | `DELETE /api/v1/suggestions/dismissals/{media_type}/{tmdb_id}` | `204`, also for a title that is not dismissed; `400` for an invalid media type or id |
 
 ```bash
-curl -s 'http://localhost:8080/api/v1/suggestions?mode=discoveries&genre=Thriller&decade=1990&limit=20'
+curl -s 'http://localhost:8080/api/v1/suggestions?mode=discoveries&genre=Thriller&genre=Crime&decade=1990&decade=2000&limit=20'
 curl -s -X POST 'http://localhost:8080/api/v1/suggestions/dismissals' \
   -H 'Content-Type: application/json' -d '{"media_type":"movie","tmdb_id":603}'
 curl -s 'http://localhost:8080/api/v1/suggestions/dismissals'

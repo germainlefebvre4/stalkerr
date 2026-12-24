@@ -374,6 +374,106 @@
   border-color: var(--accent-button);
 }
 
+/* ---------- A filter holding several values: menu button and chips ---------- */
+
+.multi-select-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  width: auto;
+  min-width: 11rem;
+  min-height: 2rem;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.85rem;
+  text-align: left;
+}
+
+.multi-select-trigger > svg {
+  flex: none;
+  color: var(--text-secondary);
+}
+
+.multi-select .filter-chip--remove {
+  min-height: 2rem;
+}
+
+.multi-select-menu {
+  z-index: 110; /* above the phone filter sheet */
+  min-width: max(14rem, var(--radix-dropdown-menu-trigger-width));
+  max-width: var(--radix-dropdown-menu-content-available-width);
+  max-height: min(28rem, var(--radix-dropdown-menu-content-available-height));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.25rem;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+}
+
+.multi-select-option {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 2rem;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.85rem;
+  color: var(--text-main);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  user-select: none;
+}
+
+.multi-select-option[data-highlighted] {
+  background: var(--bg-active);
+}
+
+.multi-select-option:focus-visible {
+  outline-offset: -2px;
+}
+
+.multi-select-box {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1rem;
+  height: 1rem;
+  color: var(--on-accent);
+  border: 1px solid var(--slot-border);
+  border-radius: 4px;
+}
+
+.multi-select-box > span {
+  display: inline-flex;
+}
+
+.multi-select-option[data-state="checked"] .multi-select-box {
+  background: var(--accent-button);
+  border-color: var(--accent-button);
+}
+
+.multi-select-count {
+  margin-left: auto;
+  padding-left: 1rem;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.multi-select-separator {
+  height: 1px;
+  margin: 0.25rem 0;
+  background: var(--border-color);
+}
+
+@media (pointer: coarse) {
+  .multi-select-trigger,
+  .multi-select-option {
+    min-height: 2.75rem;
+  }
+}
+
 .arr-reset,
 .arr-filter-main > .arr-refresh {
   padding: 0.35rem 0.8rem;
@@ -519,6 +619,16 @@
   width: 100%;
   min-height: 2.75rem;
   font-size: 1rem;
+}
+
+.filter-sheet-body .multi-select-trigger {
+  width: 100%;
+  min-height: 2.75rem;
+  font-size: 1rem;
+}
+
+.filter-sheet-body .multi-select .filter-chip--remove {
+  min-height: 2.75rem;
 }
 
 .filter-sheet-footer {

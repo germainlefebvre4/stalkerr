@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, cleanup, fireEvent, waitFor, within } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, waitFor, within, act } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
 import * as Tabs from '@radix-ui/react-tabs';
 import i18n from '../i18n';
@@ -104,12 +104,12 @@ describe('SuggestionsTab sections', () => {
     localStorage.setItem(SUGGESTIONS_MODE_STORAGE_KEY, 'discoveries');
     mockFacetedResponses();
     renderTab();
-    await screen.findByRole('combobox', { name: 'Genre' });
+    await screen.findByRole('button', { name: /^Genre / });
 
     openSection(RECENT);
 
     expect(screen.getByRole('button', { name: 'TV shows' })).toBeInTheDocument();
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(queryFilterButtons()).toEqual([]);
     expect(screen.queryByRole('button', { name: 'Best' })).not.toBeInTheDocument();
     expect(screen.queryByText(/changes every week/)).not.toBeInTheDocument();
   });
@@ -412,6 +412,27 @@ describe('SuggestionsTab bounded list', () => {
   });
 });
 
+type FilterName = 'Genre' | 'Decade';
+
+const filterButton = (filter: FilterName) => screen.getByRole('button', { name: new RegExp(`^${filter} `) });
+const queryFilterButtons = () => screen.queryAllByRole('button', { name: /^(Genre|Decade) / });
+
+/** Opens the checkbox menu of a filter from the keyboard. */
+function openFilter(filter: FilterName) {
+  fireEvent.keyDown(filterButton(filter), { key: 'Enter' });
+  return screen.getByRole('menu');
+}
+
+const option = (menu: HTMLElement, label: string) =>
+  within(menu).getByRole('menuitemcheckbox', { name: new RegExp(`^${label}`) });
+
+/** Ticks or unticks values, then closes the menu. */
+function toggle(filter: FilterName, ...labels: string[]) {
+  const menu = openFilter(filter);
+  labels.forEach(label => fireEvent.click(option(menu, label)));
+  fireEvent.keyDown(menu, { key: 'Escape' });
+}
+
 const facets: SuggestionsFacets = {
   genres: [{ name: 'Drama', count: 40 }, { name: 'Thriller', count: 12 }],
   decades: [{ decade: 2000, count: 8 }, { decade: 1990, count: 5 }],
@@ -421,7 +442,7 @@ const facets: SuggestionsFacets = {
 function mockFacetedResponses(opts: { filtered?: ReturnType<typeof suggestionsPage> } = {}) {
   vi.mocked(api.getSuggestions).mockImplementation(async options => {
     if (options?.recent) return suggestionsPage([]);
-    const filtered = options?.genre || options?.decade;
+    const filtered = options?.genres || options?.decades;
     const base = filtered && opts.filtered ? opts.filtered : suggestionsPage([entryWithId(2, 'Classic Movie')]);
     return { ...base, facets };
   });
@@ -500,15 +521,27 @@ describe('SuggestionsTab ordering mode', () => {
   });
 });
 
+// jsdom has no PointerEvent, so the pointer type is set by hand.
+function touchDown(target: Element) {
+  const event = new MouseEvent('pointerdown', { bubbles: true, cancelable: true, button: 0 });
+  Object.defineProperty(event, 'pointerType', { value: 'touch' });
+  fireEvent(target, event);
+}
+
 describe('SuggestionsTab genre and decade filters', () => {
   it('offers the genres and decades of the API, each with its count', async () => {
     mockFacetedResponses();
     renderTab();
+    await screen.findByRole('button', { name: /^Genre / });
+    const entries = (filter: FilterName) => {
+      const menu = openFilter(filter);
+      const texts = within(menu).getAllByRole('menuitemcheckbox').map(o => o.textContent);
+      fireEvent.keyDown(menu, { key: 'Escape' });
+      return texts;
+    };
 
-    const genre = await screen.findByRole('combobox', { name: 'Genre' });
-    const decade = screen.getByRole('combobox', { name: 'Decade' });
-    expect(within(genre).getAllByRole('option').map(o => o.textContent)).toEqual(['All genres', 'Drama (40)', 'Thriller (12)']);
-    expect(within(decade).getAllByRole('option').map(o => o.textContent)).toEqual(['All decades', '2000s (8)', '1990s (5)']);
+    expect(entries('Genre')).toEqual(['All genres', 'Drama40', 'Thriller12']);
+    expect(entries('Decade')).toEqual(['All decades', '2000s8', '1990s5']);
     expect(screen.queryByRole('button', { name: 'Clear filters' })).not.toBeInTheDocument();
   });
 
@@ -517,43 +550,143 @@ describe('SuggestionsTab genre and decade filters', () => {
     renderTab();
 
     await screen.findByText('Classic Movie');
-    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
+    expect(queryFilterButtons()).toEqual([]);
+  });
+
+  it('keeps the menu open while several values are ticked, and unticks one', async () => {
+    mockFacetedResponses();
+    renderTab();
+    await screen.findByRole('button', { name: /^Genre / });
+    const menu = openFilter('Genre');
+
+    fireEvent.click(option(menu, 'Drama'));
+    fireEvent.click(option(menu, 'Thriller'));
+
+    await waitFor(() => expect(listRequests().at(-1)?.genres).toEqual(['Drama', 'Thriller']));
+    expect(option(menu, 'Drama')).toHaveAttribute('aria-checked', 'true');
+    expect(option(menu, 'Thriller')).toHaveAttribute('aria-checked', 'true');
+    expect(option(menu, 'All genres')).toHaveAttribute('aria-checked', 'false');
+
+    fireEvent.click(option(menu, 'Drama'));
+
+    await waitFor(() => expect(listRequests().at(-1)?.genres).toEqual(['Thriller']));
+    expect(option(menu, 'Drama')).toHaveAttribute('aria-checked', 'false');
+  });
+
+  it('unticks every value of a filter with its "All" entry', async () => {
+    mockFacetedResponses();
+    renderTab();
+    await screen.findByRole('button', { name: /^Decade / });
+    toggle('Decade', '2000s', '1990s');
+    expect(filterButton('Decade')).toHaveAccessibleName('Decade 2 decades');
+
+    toggle('Decade', 'All decades');
+
+    expect(filterButton('Decade')).toHaveAccessibleName('Decade All decades');
+    await waitFor(() => expect(listRequests().at(-1)?.decades).toBeUndefined());
+  });
+
+  it('on a phone, leaves the chips of the sheet alone while the menu is open', async () => {
+    const matchMedia = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: true, media: query, addEventListener: () => {}, removeEventListener: () => {},
+    })) as unknown as typeof window.matchMedia;
+    try {
+      mockFacetedResponses();
+      renderTab();
+      fireEvent.click(await screen.findByRole('button', { name: 'Filters' }));
+      const sheet = await screen.findByRole('dialog');
+      await within(sheet).findByRole('button', { name: /^Genre / });
+      const chip = () => within(sheet).queryByRole('button', { name: 'Remove filter: Drama', hidden: true });
+      const menu = openFilter('Genre');
+
+      fireEvent.click(option(menu, 'Drama'));
+      expect(chip()).not.toBeInTheDocument();
+      fireEvent.keyDown(menu, { key: 'Escape' });
+
+      expect(chip()).toBeInTheDocument();
+    } finally {
+      window.matchMedia = matchMedia;
+    }
+  });
+
+  it('under a finger, opens the menu on the tap rather than on contact', async () => {
+    mockFacetedResponses();
+    renderTab();
+    const button = await screen.findByRole('button', { name: /^Genre / });
+
+    // A swipe that starts on the button ends without a click.
+    touchDown(button);
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+
+    fireEvent.click(button);
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+  });
+
+  it('under a finger, closes the menu only once the tap outside has ended', async () => {
+    mockFacetedResponses();
+    renderTab();
+    await screen.findByRole('button', { name: /^Genre / });
+    openFilter('Genre');
+    // The menu listens for outside presses from the next tick on.
+    await act(() => new Promise(resolve => setTimeout(resolve, 0)));
+
+    touchDown(document.body);
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+
+    fireEvent.click(document.body);
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('removes one value with its chip and moves focus to the menu button', async () => {
+    mockFacetedResponses();
+    renderTab();
+    await screen.findByRole('button', { name: /^Genre / });
+    toggle('Genre', 'Drama', 'Thriller');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove filter: Drama' }));
+
+    await waitFor(() => expect(listRequests().at(-1)?.genres).toEqual(['Thriller']));
+    expect(screen.queryByRole('button', { name: 'Remove filter: Drama' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Remove filter: Thriller' })).toBeInTheDocument();
+    expect(filterButton('Genre')).toHaveFocus();
   });
 
   it('filters by genre on page 1 and still offers every genre', async () => {
     mockFacetedResponses({ filtered: suggestionsPage([entryWithId(7, 'A Thriller')]) });
     renderTab();
-    const genre = await screen.findByRole('combobox', { name: 'Genre' });
+    await screen.findByRole('button', { name: /^Genre / });
     vi.mocked(api.getSuggestions).mockClear();
 
-    fireEvent.change(genre, { target: { value: 'Thriller' } });
+    toggle('Genre', 'Thriller');
 
     await screen.findByText('A Thriller');
-    expect(listRequests()).toEqual([{ type: 'all', recent: false, limit: 20, offset: 0, mode: 'best', genre: 'Thriller' }]);
+    expect(listRequests()).toEqual([{ type: 'all', recent: false, limit: 20, offset: 0, mode: 'best', genres: ['Thriller'] }]);
     expect(zoneRequests()).toEqual([]);
-    expect(within(screen.getByRole('combobox', { name: 'Genre' })).getAllByRole('option')).toHaveLength(3);
-    expect(screen.getByRole('combobox', { name: 'Genre' })).toHaveValue('Thriller');
+    expect(filterButton('Genre')).toHaveAccessibleName('Genre 1 genre');
+    expect(within(openFilter('Genre')).getAllByRole('menuitemcheckbox')).toHaveLength(3);
   });
 
-  it('combines a genre and a decade', async () => {
+  it('combines genres and decades', async () => {
     mockFacetedResponses({ filtered: suggestionsPage([entryWithId(7, 'A Thriller')]) });
     renderTab();
-    const genre = await screen.findByRole('combobox', { name: 'Genre' });
+    await screen.findByRole('button', { name: /^Genre / });
 
-    fireEvent.change(genre, { target: { value: 'Thriller' } });
+    toggle('Genre', 'Thriller');
     await screen.findByText('A Thriller');
     vi.mocked(api.getSuggestions).mockClear();
-    fireEvent.change(screen.getByRole('combobox', { name: 'Decade' }), { target: { value: '1990' } });
+    toggle('Decade', '1990s');
 
     await waitFor(() => expect(listRequests()).toHaveLength(1));
-    expect(listRequests()[0]).toEqual({ type: 'all', recent: false, limit: 20, offset: 0, mode: 'best', genre: 'Thriller', decade: 1990 });
+    expect(listRequests()[0]).toEqual({ type: 'all', recent: false, limit: 20, offset: 0, mode: 'best', genres: ['Thriller'], decades: [1990] });
   });
 
   it('clears both filters when the media type changes', async () => {
     mockFacetedResponses({ filtered: suggestionsPage([entryWithId(7, 'A Thriller')]) });
     renderTab();
-    fireEvent.change(await screen.findByRole('combobox', { name: 'Genre' }), { target: { value: 'Thriller' } });
-    fireEvent.change(screen.getByRole('combobox', { name: 'Decade' }), { target: { value: '1990' } });
+    await screen.findByRole('button', { name: /^Genre / });
+    toggle('Genre', 'Thriller');
+    toggle('Decade', '1990s');
     await screen.findByText('A Thriller');
     vi.mocked(api.getSuggestions).mockClear();
 
@@ -561,14 +694,15 @@ describe('SuggestionsTab genre and decade filters', () => {
 
     await waitFor(() => expect(listRequests()).toHaveLength(1));
     expect(listRequests()[0]).toEqual({ type: 'tv', recent: false, limit: 20, offset: 0, mode: 'best' });
-    expect(screen.getByRole('combobox', { name: 'Genre' })).toHaveValue('');
-    expect(screen.getByRole('combobox', { name: 'Decade' })).toHaveValue('');
+    expect(filterButton('Genre')).toHaveAccessibleName('Genre All genres');
+    expect(filterButton('Decade')).toHaveAccessibleName('Decade All decades');
   });
 
   it('clears the filters with a control that only shows while one is active', async () => {
     mockFacetedResponses({ filtered: suggestionsPage([entryWithId(7, 'A Thriller')]) });
     renderTab();
-    fireEvent.change(await screen.findByRole('combobox', { name: 'Genre' }), { target: { value: 'Thriller' } });
+    await screen.findByRole('button', { name: /^Genre / });
+    toggle('Genre', 'Thriller');
     await screen.findByText('A Thriller');
     vi.mocked(api.getSuggestions).mockClear();
 
@@ -582,11 +716,12 @@ describe('SuggestionsTab genre and decade filters', () => {
   it('shows a dedicated empty state that names the filters and offers to clear them', async () => {
     mockFacetedResponses({ filtered: suggestionsPage([]) });
     renderTab();
-    fireEvent.change(await screen.findByRole('combobox', { name: 'Genre' }), { target: { value: 'Thriller' } });
-    fireEvent.change(screen.getByRole('combobox', { name: 'Decade' }), { target: { value: '1990' } });
+    await screen.findByRole('button', { name: /^Genre / });
+    toggle('Genre', 'Drama', 'Thriller');
+    toggle('Decade', '1990s');
 
     expect(await screen.findByText('No suggestion matches these filters')).toBeInTheDocument();
-    expect(screen.getByText(/No title matches the genre Thriller and the 1990s/)).toBeInTheDocument();
+    expect(screen.getByText(/No title matches the genres Drama or Thriller and the 1990s/)).toBeInTheDocument();
     // Distinct from the "no suggestion for this type" state.
     expect(screen.queryByText('No suggestion for this type')).not.toBeInTheDocument();
     vi.mocked(api.getSuggestions).mockClear();
@@ -604,12 +739,13 @@ describe('SuggestionsTab genre and decade filters', () => {
       return { ...suggestionsPage([entryWithId(2, 'Classic Movie')]), facets };
     });
     renderTab();
-    fireEvent.change(await screen.findByRole('combobox', { name: 'Genre' }), { target: { value: 'Drama' } });
-    await waitFor(() => expect(listRequests().some(o => o?.genre === 'Drama')).toBe(true));
+    await screen.findByRole('button', { name: /^Genre / });
+    toggle('Genre', 'Drama');
+    await waitFor(() => expect(listRequests().some(o => o?.genres?.includes('Drama'))).toBe(true));
 
     openSection(RECENT);
     expect(screen.getByText('Fresh Movie')).toBeInTheDocument();
-    expect(zoneRequests().every(o => o?.genre === undefined && o?.decade === undefined && o?.mode === undefined)).toBe(true);
+    expect(zoneRequests().every(o => o?.genres === undefined && o?.decades === undefined && o?.mode === undefined)).toBe(true);
   });
 });
 

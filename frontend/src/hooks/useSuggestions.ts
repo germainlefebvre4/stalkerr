@@ -27,6 +27,10 @@ export type SuggestionSection = 'recent' | 'ranked';
 export const SUGGESTIONS_ZONE_LIMIT = 12;
 export const SUGGESTIONS_PAGE_SIZE = 20;
 
+// Shared empty selections: clearing an already empty filter must not reload the list.
+const NO_GENRES: readonly string[] = [];
+const NO_DECADES: readonly number[] = [];
+
 const VALID_TYPES: SuggestionType[] = ['all', 'movie', 'tv'];
 const VALID_MODES: SuggestionMode[] = ['best', 'discoveries'];
 
@@ -63,9 +67,9 @@ export function suggestionKey(entry: Pick<SuggestionEntry, 'media_type' | 'tmdb_
  *
  * The type and the ordering mode are read from localStorage in the state
  * initializers, so the very first request already uses the remembered values.
- * The genre and decade filters are not remembered. Any change of type, mode or
- * filter returns the list to page 1, and a type change also clears both
- * filters since the values on offer differ by type; paging only reloads the
+ * The genre and decade filters each hold any number of values and are not
+ * remembered. Any change of type, mode or filter returns the list to page 1, and
+ * a type change also clears both filters since the values on offer differ by type; paging only reloads the
  * list, leaving the zone untouched. The zone always asks for the type alone:
  * it ignores the mode and the filters.
  *
@@ -78,8 +82,8 @@ export function useSuggestions(isActive: boolean) {
   const [mode, setModeState] = useState<SuggestionMode>(readStoredMode);
   const [display, setDisplayState] = useState<PlaylistDisplay>(readStoredDisplay);
   const [section, setSectionState] = useState<SuggestionSection>(readStoredSection);
-  const [genre, setGenreState] = useState('');
-  const [decade, setDecadeState] = useState<number | null>(null);
+  const [genres, setGenresState] = useState(NO_GENRES);
+  const [decades, setDecadesState] = useState(NO_DECADES);
   const [page, setPage] = useState(1);
   const [reloadToken, setReloadToken] = useState(0);
 
@@ -104,8 +108,8 @@ export function useSuggestions(isActive: boolean) {
   const setType = useCallback((next: SuggestionType) => {
     localStorage.setItem(SUGGESTIONS_TYPE_STORAGE_KEY, next);
     setTypeState(next);
-    setGenreState('');
-    setDecadeState(null);
+    setGenresState(NO_GENRES);
+    setDecadesState(NO_DECADES);
     setPage(1);
   }, []);
 
@@ -125,19 +129,19 @@ export function useSuggestions(isActive: boolean) {
     setSectionState(next);
   }, []);
 
-  const setGenre = useCallback((next: string) => {
-    setGenreState(next);
+  const setGenres = useCallback((next: readonly string[]) => {
+    setGenresState(next.length > 0 ? next : NO_GENRES);
     setPage(1);
   }, []);
 
-  const setDecade = useCallback((next: number | null) => {
-    setDecadeState(next);
+  const setDecades = useCallback((next: readonly number[]) => {
+    setDecadesState(next.length > 0 ? next : NO_DECADES);
     setPage(1);
   }, []);
 
   const clearFilters = useCallback(() => {
-    setGenreState('');
-    setDecadeState(null);
+    setGenresState(NO_GENRES);
+    setDecadesState(NO_DECADES);
     setPage(1);
   }, []);
 
@@ -182,8 +186,8 @@ export function useSuggestions(isActive: boolean) {
             limit: SUGGESTIONS_PAGE_SIZE,
             offset: (page - 1) * SUGGESTIONS_PAGE_SIZE,
             mode,
-            ...(genre ? { genre } : {}),
-            ...(decade !== null ? { decade } : {}),
+            ...(genres.length > 0 ? { genres } : {}),
+            ...(decades.length > 0 ? { decades } : {}),
           },
           controller.signal
         );
@@ -212,7 +216,7 @@ export function useSuggestions(isActive: boolean) {
         if (!controller.signal.aborted) setListLoading(false);
       });
     return () => controller.abort();
-  }, [isActive, type, mode, genre, decade, page, reloadToken]);
+  }, [isActive, type, mode, genres, decades, page, reloadToken]);
 
   // The number of dismissed titles, shown on the control of the dismissed titles view.
   useEffect(() => {
@@ -265,10 +269,10 @@ export function useSuggestions(isActive: boolean) {
     setDisplay,
     section,
     setSection,
-    genre,
-    setGenre,
-    decade,
-    setDecade,
+    genres,
+    setGenres,
+    decades,
+    setDecades,
     clearFilters,
     page,
     setPage,

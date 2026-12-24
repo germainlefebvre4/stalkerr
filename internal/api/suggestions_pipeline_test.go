@@ -141,6 +141,7 @@ func TestSuggestions_InvalidParametersAreRejected(t *testing.T) {
 		{"?decade=0", "invalid_decade"},
 		{"?decade=-1980", "invalid_decade"},
 		{"?decade=1980.0", "invalid_decade"},
+		{"?decade=1980&decade=1993", "invalid_decade"},
 	}
 	for _, tc := range cases {
 		code, body, raw := getSuggestions(t, server, tc.query)
@@ -249,6 +250,37 @@ func TestSuggestions_GenreAndDecadeTogether(t *testing.T) {
 	_, got, _ := getSuggestions(t, server, "?genre=Drama&decade=1970")
 	if !sameInts(tmdbIDs(got.Data), []int{1, 4}) {
 		t.Errorf("genre=Drama&decade=1970 = %v, want [1 4]", tmdbIDs(got.Data))
+	}
+}
+
+func TestSuggestions_SeveralGenresAndDecades(t *testing.T) {
+	s := newSuggestionsSeed(t)
+	s.rankedMovie(1, "Drama", 1975, sgDaysAgo(10))
+	s.rankedMovie(2, "Comedy", 1985, sgDaysAgo(10))
+	s.rankedMovie(3, "Western", 1975, sgDaysAgo(10))
+	s.rankedMovie(4, "Drama, Comedy", 1995, sgDaysAgo(10))
+	server := NewServer()
+
+	cases := []struct {
+		query string
+		want  []int
+	}{
+		// Several values of one filter widen it, and a title is listed once.
+		{"?genre=Drama&genre=Comedy", []int{1, 2, 4}},
+		{"?decade=1970&decade=1990", []int{1, 3, 4}},
+		// The two filters narrow each other.
+		{"?genre=Drama&genre=Comedy&decade=1970&decade=1980", []int{1, 2}},
+		// Empty values are ignored among the others.
+		{"?genre=&genre=Western&decade=&decade=1970", []int{3}},
+	}
+	for _, tc := range cases {
+		code, body, raw := getSuggestions(t, server, tc.query)
+		if code != http.StatusOK {
+			t.Fatalf("%s: status %d: %s", tc.query, code, raw)
+		}
+		if got := tmdbIDs(body.Data); !sameInts(got, tc.want) || body.Total != int64(len(tc.want)) {
+			t.Errorf("%s: ids %v total %d, want %v", tc.query, got, body.Total, tc.want)
+		}
 	}
 }
 

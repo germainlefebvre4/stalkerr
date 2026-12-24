@@ -204,8 +204,8 @@ describe('useSuggestions: ordering mode and filters', () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
 
     expect(result.current.mode).toBe('best');
-    expect(result.current.genre).toBe('');
-    expect(result.current.decade).toBeNull();
+    expect(result.current.genres).toEqual([]);
+    expect(result.current.decades).toEqual([]);
     expect(listCalls()).toEqual([{ type: 'all', recent: false, limit: 20, offset: 0, mode: 'best' }]);
     expect(zoneCalls()).toEqual([{ type: 'all', recent: true, limit: 12 }]);
   });
@@ -246,18 +246,18 @@ describe('useSuggestions: ordering mode and filters', () => {
     await waitFor(() => expect(result.current.loading).toBe(false));
     vi.mocked(api.getSuggestions).mockClear();
 
-    act(() => result.current.setGenre('Thriller'));
+    act(() => result.current.setGenres(['Thriller']));
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.page).toBe(1);
-    expect(listCalls()).toEqual([{ type: 'all', recent: false, limit: 20, offset: 0, mode: 'best', genre: 'Thriller' }]);
+    expect(listCalls()).toEqual([{ type: 'all', recent: false, limit: 20, offset: 0, mode: 'best', genres: ['Thriller'] }]);
 
     act(() => result.current.setPage(2));
     await waitFor(() => expect(result.current.loading).toBe(false));
     vi.mocked(api.getSuggestions).mockClear();
-    act(() => result.current.setDecade(1990));
+    act(() => result.current.setDecades([1990]));
     await waitFor(() => expect(result.current.loading).toBe(false));
     expect(result.current.page).toBe(1);
-    expect(listCalls()).toEqual([{ type: 'all', recent: false, limit: 20, offset: 0, mode: 'best', genre: 'Thriller', decade: 1990 }]);
+    expect(listCalls()).toEqual([{ type: 'all', recent: false, limit: 20, offset: 0, mode: 'best', genres: ['Thriller'], decades: [1990] }]);
     expect(zoneCalls()).toEqual([]);
   });
 
@@ -265,8 +265,8 @@ describe('useSuggestions: ordering mode and filters', () => {
     const { result } = await ready();
     act(() => {
       result.current.setMode('discoveries');
-      result.current.setGenre('Drama');
-      result.current.setDecade(1980);
+      result.current.setGenres(['Drama']);
+      result.current.setDecades([1980]);
     });
     await waitFor(() => expect(result.current.loading).toBe(false));
     vi.mocked(api.getSuggestions).mockClear();
@@ -280,8 +280,8 @@ describe('useSuggestions: ordering mode and filters', () => {
   it('clears both filters when the type changes, and the new request carries none', async () => {
     const { result } = await ready();
     act(() => {
-      result.current.setGenre('Western');
-      result.current.setDecade(1960);
+      result.current.setGenres(['Western']);
+      result.current.setDecades([1960]);
     });
     await waitFor(() => expect(result.current.loading).toBe(false));
     vi.mocked(api.getSuggestions).mockClear();
@@ -289,8 +289,8 @@ describe('useSuggestions: ordering mode and filters', () => {
     act(() => result.current.setType('tv'));
     await waitFor(() => expect(result.current.loading).toBe(false));
 
-    expect(result.current.genre).toBe('');
-    expect(result.current.decade).toBeNull();
+    expect(result.current.genres).toEqual([]);
+    expect(result.current.decades).toEqual([]);
     expect(listCalls()).toEqual([{ type: 'tv', recent: false, limit: 20, offset: 0, mode: 'best' }]);
     // The mode is kept across a type change.
     act(() => result.current.setMode('discoveries'));
@@ -303,8 +303,8 @@ describe('useSuggestions: ordering mode and filters', () => {
   it('clears the filters and returns to page 1 with clearFilters()', async () => {
     const { result } = await ready();
     act(() => {
-      result.current.setGenre('Drama');
-      result.current.setDecade(1970);
+      result.current.setGenres(['Drama']);
+      result.current.setDecades([1970]);
     });
     await waitFor(() => expect(result.current.loading).toBe(false));
     act(() => result.current.setPage(2));
@@ -314,21 +314,34 @@ describe('useSuggestions: ordering mode and filters', () => {
     act(() => result.current.clearFilters());
     await waitFor(() => expect(result.current.loading).toBe(false));
 
-    expect(result.current.genre).toBe('');
-    expect(result.current.decade).toBeNull();
+    expect(result.current.genres).toEqual([]);
+    expect(result.current.decades).toEqual([]);
     expect(result.current.page).toBe(1);
     expect(listCalls()).toEqual([{ type: 'all', recent: false, limit: 20, offset: 0, mode: 'best' }]);
   });
 
+  it('does not reload when already empty filters are cleared', async () => {
+    const { result } = await ready();
+
+    act(() => {
+      result.current.clearFilters();
+      result.current.setGenres([]);
+      result.current.setDecades([]);
+    });
+
+    expect(result.current.loading).toBe(false);
+    expect(listCalls()).toEqual([]);
+  });
+
   it('does not remember the filters', async () => {
     const first = await ready();
-    act(() => first.result.current.setGenre('Drama'));
+    act(() => first.result.current.setGenres(['Drama']));
     await waitFor(() => expect(first.result.current.loading).toBe(false));
     first.unmount();
 
     const second = renderHook(() => useSuggestions(true));
     await waitFor(() => expect(second.result.current.loading).toBe(false));
-    expect(second.result.current.genre).toBe('');
+    expect(second.result.current.genres).toEqual([]);
   });
 
   it('exposes the facet values of the list response, or null when absent', async () => {

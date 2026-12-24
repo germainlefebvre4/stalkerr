@@ -3,6 +3,7 @@ package api
 import (
 	"math"
 	"net/http"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -271,15 +272,17 @@ type suggestionFilters struct {
 	mediaType  string
 	recentOnly bool
 	mode       string
-	// genre is the requested genre name, "" for none.
-	genre string
-	// decade is the requested decade (1980), 0 for none.
-	decade int
+	// genres are the requested genre names, empty for none. A title matches
+	// when it has at least one of them.
+	genres []string
+	// decades are the requested decades (1980), empty for none. A title matches
+	// when it belongs to one of them.
+	decades []int
 }
 
 // parseSuggestionFilters reads and validates the `type`, `recent`, `mode`,
-// `genre` and `decade` query parameters. It answers `400` itself and returns
-// ok=false when one is invalid.
+// `genre` and `decade` query parameters, the last two repeatable. It answers
+// `400` itself and returns ok=false when a value is invalid.
 func parseSuggestionFilters(c *gin.Context) (f suggestionFilters, ok bool) {
 	f.mediaType = c.DefaultQuery("type", suggestionTypeAll)
 	switch f.mediaType {
@@ -307,23 +310,31 @@ func parseSuggestionFilters(c *gin.Context) (f suggestionFilters, ok bool) {
 	}
 
 	// An empty genre or decade is the same as none.
-	f.genre = strings.TrimSpace(c.Query("genre"))
-	if v := c.Query("decade"); v != "" {
+	for _, v := range c.QueryArray("genre") {
+		if genre := strings.TrimSpace(v); genre != "" {
+			f.genres = append(f.genres, genre)
+		}
+	}
+	for _, v := range c.QueryArray("decade") {
+		if v == "" {
+			continue
+		}
 		decade, err := strconv.Atoi(v)
 		if err != nil || decade <= 0 || decade%10 != 0 {
 			respondError(c, http.StatusBadRequest, "invalid_decade", "invalid decade: "+v+" (expected a year that is a multiple of 10, such as 1980)")
 			return f, false
 		}
-		f.decade = decade
+		f.decades = append(f.decades, decade)
 	}
 	return f, true
 }
 
 // filterSuggestions applies the recent, genre and decade filters, keeping the
-// ranking order. A title with no known genre never matches a genre, and one with
-// no known year never matches a decade.
+// ranking order. Several values of one filter widen it (any of them matches),
+// while the filters narrow each other. A title with no known genre never matches
+// a genre, and one with no known year never matches a decade.
 func filterSuggestions(ranked []rankedTitle, f suggestionFilters) []rankedTitle {
-	if !f.recentOnly && f.genre == "" && f.decade == 0 {
+	if !f.recentOnly && len(f.genres) == 0 && len(f.decades) == 0 {
 		return ranked
 	}
 	kept := make([]rankedTitle, 0, len(ranked))
@@ -331,10 +342,12 @@ func filterSuggestions(ranked []rankedTitle, f suggestionFilters) []rankedTitle 
 		if f.recentOnly && !r.cand.Recent() {
 			continue
 		}
-		if f.genre != "" && !hasGenre(r.cand.Genres, f.genre) {
+		if len(f.genres) > 0 && !slices.ContainsFunc(f.genres, func(genre string) bool {
+			return hasGenre(r.cand.Genres, genre)
+		}) {
 			continue
 		}
-		if f.decade != 0 && decadeOf(r.cand.Year) != f.decade {
+		if len(f.decades) > 0 && !slices.Contains(f.decades, decadeOf(r.cand.Year)) {
 			continue
 		}
 		kept = append(kept, r)
